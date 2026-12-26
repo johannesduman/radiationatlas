@@ -1,0 +1,22 @@
+# RadiationAtlas - https://radiationatlas.org
+# Search engines, AI search and AI assistants are welcome.
+# Values are provisional and only valid with their timestamp.
+# This is an educational resource, not a warning service.
+
+# Rules for all crawlers: pages are open.
+# Blocked: the 1.5 GB map archive and database-heavy single queries.
+User-agent: *
+Disallow: /tiles/
+Disallow: /api/v1/stations/
+Disallow: /api/v1/stations?
+Disallow: /api/v1/measurements?
+
+# Preference on generative AI training (IETF draft, not yet a standard):
+# explanatory texts yes, time-critical readings no.
+User-agent: __usage_ai-training
+Disallow: /station/
+Disallow: /de/station/
+Disallow: /api/
+Allow: /
+
+Sitemap: https://radiationatlas.org/sitemap.xml

@@ -1,0 +1,183 @@
+/*
+ * Zentrale Design-Tokens (Single Source of Truth) — RadiationAtlas.
+ *
+ * Alle Farben, Schriftgrößen, Abstände, Radien, Linien und Zustände
+ * (Loading, Success, Warning, Error, Info) werden hier einmal definiert.
+ * Änderungen an --text-base, --space-unit, --color-accent oder --color-canvas
+ * wirken konsistent auf die gesamte Website (Hell- und Dunkelmodus).
+ *
+ * Farbverteilung (60 / 30 / 10):
+ *   60 %  Gedecktes Weiß & ruhige Flächen (--color-canvas / --color-surface)
+ *   30 %  Feine 1px-Trennlinien, Nebelgrau & Graphit-Text (--color-line / --color-ink)
+ *   <=10% Marken-Petrol (--color-accent) sparsam für Fokus, Links, Kurve & Hauptaktion
+ */
+
+:root {
+  /* --- 1. Typografie-Ursprung (alle Größen skalieren mit --text-base) --- */
+  --font-display: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-base: 1.0625rem; /* 17 px — angenehm lesbarer Grundtext */
+  --text-xs: calc(var(--text-base) * 0.78);
+  --text-sm: calc(var(--text-base) * 0.88);
+  --text-md: var(--text-base);
+  --text-lg: calc(var(--text-base) * 1.14);
+  --text-h3: calc(var(--text-base) * 1.24);
+  --text-h2: calc(var(--text-base) * 1.48);
+  --text-h1: clamp(calc(var(--text-base) * 1.6), 3vw, calc(var(--text-base) * 2.15));
+  --text-kpi: calc(var(--text-base) * 1.6);
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-body: 1.65;
+  --tracking-tight: -0.02em;
+  --tracking-label: 0.05em;
+
+  /* --- 2. Abstands- & Layout-Ursprung (skaliert mit --space-unit) --- */
+  --space-unit: 0.25rem; /* 4 px */
+  --space-1: calc(var(--space-unit) * 1);
+  --space-2: calc(var(--space-unit) * 2);
+  --space-3: calc(var(--space-unit) * 3);
+  --space-4: calc(var(--space-unit) * 4);
+  --space-5: calc(var(--space-unit) * 5);
+  --space-6: calc(var(--space-unit) * 6);
+  --space-8: calc(var(--space-unit) * 8);
+  --space-10: calc(var(--space-unit) * 10);
+
+  --header-height: 56px;
+  --container-max: 1120px;
+  --docs-nav-width: 224px;
+  --panel-width: 368px;
+  --touch-min: 44px;
+
+  /* --- 3. Radien & Linien (weniger Rundungen, kaum Schatten) --- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-sheet: 12px;
+
+  --border-thin: 1px;
+  --border-accent: 2px;
+
+  --shadow-none: none;
+  --shadow-float: 0 1px 3px rgba(15, 23, 24, 0.07);
+
+  /* --- 4. Farben — Hellmodus (60 / 30 / 10) --- */
+  --color-canvas: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f5f5;
+  --color-surface-float: rgba(255, 255, 255, 0.96);
+
+  --color-ink: #171c1d;
+  --color-ink-muted: #525e60; /* > 6.4:1 auf #fafafa (WCAG AA) */
+  --color-line: #e5e8e9;
+  --color-line-strong: #cfd6d8;
+  --color-logo-grey: #7b838c;
+
+  /* Marken-Petrol (<= 10 % Highlight) */
+  --color-accent: #0f5c5c; /* > 7.5:1 auf #ffffff */
+  --color-accent-hover: #0b4747;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: rgba(15, 92, 92, 0.06);
+  --color-accent-line: rgba(15, 92, 92, 0.28);
+
+  /* --- 5. Semantische Zustände (Success, Loading, Warning, Error, Info) --- */
+  --status-success: #1b6536;
+  --status-success-bg: rgba(27, 101, 54, 0.07);
+  --status-success-line: rgba(27, 101, 54, 0.32);
+
+  --status-warning: #9a4800;
+  --status-warning-bg: rgba(154, 72, 0, 0.07);
+  --status-warning-line: rgba(154, 72, 0, 0.30);
+
+  --status-error: #a62626;
+  --status-error-bg: rgba(166, 38, 38, 0.07);
+  --status-error-line: rgba(166, 38, 38, 0.30);
+
+  --status-info: var(--color-accent);
+  --status-info-bg: var(--color-accent-soft);
+  --status-info-line: var(--color-accent-line);
+
+  --skeleton-base: #eaeeef;
+  --skeleton-shine: #f4f7f7;
+
+  /* Ampel- & Diagramm-Tokens (fachliche Datenfarben) */
+  --farbe-normal: #1f6b3b;
+  --farbe-leicht: #b59112;
+  --farbe-deutlich: #c2620f;
+  --farbe-stark: #b83227;
+  --farbe-keine: #7a8385;
+
+  --diagramm-linie: var(--color-accent);
+  --normalband: rgba(15, 92, 92, 0.11);
+
+  /* --- 6. Kompatibilitäts-Aliase (alles zeigt auf dieselbe Ursprungsquelle) --- */
+  --bg: var(--color-canvas);
+  --bg-card: var(--color-surface);
+  --bg-header: var(--color-surface);
+  --text: var(--color-ink);
+  --text-mute: var(--color-ink-muted);
+  --rand: var(--color-line);
+  --link: var(--color-accent);
+  --logo-grau: var(--color-logo-grey);
+  --logo-akzent: var(--color-accent);
+  --radius: var(--radius-sm);
+  --schatten: var(--shadow-none);
+
+  --glas-bg: var(--color-surface-float);
+  --glas-border: var(--color-line);
+  --glas-blur: blur(8px);
+  --glas-schatten: var(--shadow-float);
+  --glas-radius: var(--radius-md);
+}
+
+[data-theme="dunkel"] {
+  /* --- 4. Farben — Dunkelmodus (Graphit + sparsames Marken-Petrol) --- */
+  --color-canvas: #131617;
+  --color-surface: #171b1c;
+  --color-surface-subtle: #1d2325;
+  --color-surface-float: rgba(23, 27, 28, 0.96);
+
+  --color-ink: #eceff0;
+  --color-ink-muted: #98a6a8; /* > 6.6:1 auf #131617 (WCAG AA) */
+  --color-line: rgba(255, 255, 255, 0.10);
+  --color-line-strong: rgba(255, 255, 255, 0.18);
+  --color-logo-grey: #8b949d;
+
+  --color-accent: #4fc3bd; /* > 8.2:1 auf #131617 */
+  --color-accent-hover: #6ad0ca;
+  --color-accent-ink: #07191a;
+  --color-accent-soft: rgba(79, 195, 189, 0.10);
+  --color-accent-line: rgba(79, 195, 189, 0.34);
+
+  /* --- 5. Semantische Zustände (Dunkelmodus) --- */
+  --status-success: #47c473;
+  --status-success-bg: rgba(71, 196, 115, 0.10);
+  --status-success-line: rgba(71, 196, 115, 0.34);
+
+  --status-warning: #f59a45;
+  --status-warning-bg: rgba(245, 154, 69, 0.10);
+  --status-warning-line: rgba(245, 154, 69, 0.34);
+
+  --status-error: #f27474;
+  --status-error-bg: rgba(242, 116, 116, 0.10);
+  --status-error-line: rgba(242, 116, 116, 0.36);
+
+  --skeleton-base: #1f2527;
+  --skeleton-shine: #283033;
+
+  --farbe-normal: #47c473;
+  --farbe-leicht: #e6c235;
+  --farbe-deutlich: #f59a45;
+  --farbe-stark: #f27474;
+  --farbe-keine: #9aa5a8;
+
+  --normalband: rgba(79, 195, 189, 0.14);
+  --shadow-float: 0 1px 4px rgba(0, 0, 0, 0.34);
+}

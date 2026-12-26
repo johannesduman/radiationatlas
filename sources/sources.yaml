@@ -1,0 +1,555 @@
+# sources.yaml — Quellen-Register für Strahlungskarte (RadiationAtlas)
+# Stand: 2026-12-05. Jede aktive Quelle hat einen Live-Abruf und einen Lizenzbeleg (lizenz_url).
+# Status: aktiv | nur_link | anfrage_offen | ungeprueft
+# Feld `anfrage:` = Anfrage-Mail versandt (Datum + Kontakt). 12 versandt 2026-12-05; ES (CSN) blockiert.
+
+sources:
+  - id: bfs_odl
+    name: "BfS ODL — Integriertes Mess- und Informationssystem"
+    land: DE
+    betreiber: "Bundesamt für Strahlenschutz (BfS)"
+    typ: amtlich
+    endpoint: "https://www.imis.bfs.de/ogc/opendata/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=opendata:odlinfo_odl_1h_latest&outputFormat=application/json"
+    endpoint_timeseries: "Layer odlinfo_timeseries_odl_1h mit viewparams=kenn:<id>"
+    format: WFS 1.1.0 / GeoJSON
+    einheit: "µSv/h"
+    messgroesse: "Gamma-Ortsdosisleistung (1h-Mittel)"
+    intervall: "1h"
+    stationen_ca: 1700
+    lizenz: "Datenlizenz Deutschland Namensnennung 2.0 (dl-de/by-2-0)"
+    lizenz_url: "https://www.govdata.de/dl-de/by-2-0"
+    attribution: "© Bundesamt für Strahlenschutz (BfS), dl-de/by-2-0"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "id, kenn, plz, name, site_status, site_status_text, kid, height_above_sea, start_measure, end_measure, value, value_cosmic, value_terrestrial, unit, validated, nuclide, duration"
+    letzter_prueftermin: "2026-12-04"
+    status: aktiv
+
+  - id: stuk_fmi
+    name: "STUK External Radiation — FMI Open Data"
+    land: FI
+    betreiber: "Säteilyturvakeskus (STUK) / Ilmatieteen laitos (FMI)"
+    typ: amtlich
+    endpoint: "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=GetFeature&storedquery_id=stuk::observations::external-radiation::latest::simple"
+    format: WFS 2.0.0 / XML (GML)
+    einheit: "µSv/h (Dosisleistung, aus FMI-Doku: 'dose rate of external radiation'; Wert 0.108 entspricht finnischem Hintergrund)"
+    messgroesse: "Dosisleistung externer Strahlung (DR_PT10M_avg = 10-Min-Mittel)"
+    intervall: "10 min"
+    stationen_ca: 255
+    lizenz: "CC BY 4.0 (Creative Commons Namensnennung 4.0 International)"
+    lizenz_url: "https://en.ilmatieteenlaitos.fi/open-data-licence"
+    attribution: "© FMI / STUK, CC BY 4.0"
+    live_abruf: "2026-12-04, HTTP 200, 492 features"
+    felder: "BsWfs:Location (gml:Point EPSG:4258), BsWfs:Time, BsWfs:ParameterName, BsWfs:ParameterValue"
+    letzter_prueftermin: "2026-12-04"
+    status: aktiv
+    hinweis: "Einheit nicht explizit im XML; aus FMI-Doku-Titel und Wertelage als µSv/h abgeleitet. In Adapter-Doku belegen."
+
+  - id: safecast
+    name: "Safecast"
+    land: weltweit
+    betreiber: "Safecast (Bürgerwissenschafts-Organisation)"
+    typ: Buergernetz
+    endpoint: "https://api.safecast.org/measurements.json"
+    endpoint_fixed_docs: "https://simplemap.safecast.org/docs/"
+    format: REST JSON
+    einheit: "cpm (Zählrate) — NICHT µSv/h"
+    messgroesse: "Gamma-Zählrate (Geiger-Müller); Umrechnung nur bei bekanntem Zählrohr+Faktor, sonst nur Verlauf relativ"
+    intervall: "variabel (Echtzeit-Uploads)"
+    lizenz: "CC0 (Public Domain) für Daten; MIT für Code"
+    lizenz_url: "https://creativecommons.org/publicdomain/zero/1.0/"  # Beleg: https://safecast.org/about/
+    attribution: "© Safecast, CC0"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "id, user_id, value, unit (cpm), captured_at, height, latitude, longitude, device_id"
+    letzter_prueftermin: "2026-12-04"
+    status: aktiv
+    hinweis: "CORS-Header restrictiert auf safecast.org — Server-seitiger Abruf nötig. Mobile Messungen (Fahrten) getrennt von festen Stationen führen. CPM → Qualitätsflag 'Bürgermessung'."
+
+  - id: health_canada_fps
+    name: "Health Canada Fixed Point Surveillance Network"
+    land: CA
+    betreiber: "Health Canada, Radiation Surveillance Division"
+    typ: amtlich
+    endpoint: "https://maps-cartes.services.geo.ca/server_serveur/rest/services/HC/fpsn_en/MapServer/1/query?where=1=1&outFields=*&returnGeometry=true&f=json"
+    format: ESRI REST JSON
+    einheit: "nSv/h"
+    messgroesse: "Gamma-Dosisleistung (Terrestrial Gamma), latest_value_nSvHr"
+    intervall: "Echtzeit"
+    lizenz: "Open Government Licence Canada"
+    lizenz_url: "https://open.canada.ca/en/open-government-licence-canada"
+    attribution: "© Government of Canada / Health Canada, Open Government Licence Canada"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "OBJECTID, location_name, latest_value_nSvHr, time (epoch ms), max_nSvHr, min_nSvHr, mean_nSvHr, download_link, dose_rate_type"
+    letzter_prueftermin: "2026-12-04"
+    status: aktiv
+    hinweis: "Geometrie in projiziertem CRS (nicht Lat/Lon) — WKID aus MapServer ablesen und konvertieren. nSv/h → µSv/h: /1000."
+
+  - id: epa_radnet
+    name: "EPA RadNet Fixed Air Monitoring"
+    land: US
+    betreiber: "U.S. Environmental Protection Agency"
+    typ: amtlich
+    endpoint: "https://radnet.epa.gov/cdx-radnet-rest/api/rest/csv/<JAHR>/fixed/<STATE>/<CITY>"
+    endpoint_index: "https://www.epa.gov/radnet/radnet-csv-file-downloads"
+    format: REST CSV (pro Station)
+    einheit: "nSv/h (DOSE EQUIVALENT RATE) + CPM (GAMMA COUNT RATE R02–R09)"
+    messgroesse: "Dosisleistung + Gamma-Zählraten"
+    intervall: "6h"
+    stationen_ca: 140
+    lizenz: "Public Domain (Werk der US-Bundesregierung)"
+    lizenz_url: "https://www.usa.gov/government-works"
+    attribution: "U.S. EPA RadNet, Public Domain"
+    live_abruf: "2026-12-24, 140 Stationen abgerufen, 124 mit Werten der letzten 14 Tage"
+    felder: "LOCATION_NAME, SAMPLE COLLECTION TIME, DOSE EQUIVALENT RATE (nSv/h), GAMMA COUNT RATE R02-R09 (CPM), STATUS"
+    letzter_prueftermin: "2026-12-24"
+    status: aktiv
+    hinweis: "Stationsregister sources/epa_stations.csv (scripts/build_epa_stations.py). Koordinaten = Ortsmittelpunkte (US Census Gazetteer 2024 / USGS GNIS), EPA veröffentlicht keine Sensorstandorte. CPM in Tabelle epa_cpm, nur relativ. Historie: python -m app.ingest.epa_backfill."
+
+  - id: hko_hongkong
+    name: "Hong Kong Observatory — Hourly Ambient Gamma Radiation"
+    land: HK
+    betreiber: "Hong Kong Observatory (HKO)"
+    typ: amtlich
+    endpoint: "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_hourly_rmn.csv"
+    format: CSV
+    einheit: "µSv/h"
+    messgroesse: "Stündliche mittlere Gamma-Dosisleistung"
+    intervall: "1h"
+    lizenz: "DATA.GOV.HK Terms and Conditions of Use v1.2"
+    lizenz_url: "https://data.gov.hk/en/terms-and-conditions"
+    attribution: "Hong Kong Observatory / Government of the Hong Kong SAR, via DATA.GOV.HK (vorläufige Werte)"
+    live_abruf: "2026-12-24, HTTP 200, 12 Stationen"
+    felder: "Date time, Station, Hourly mean ambient gamma radiation dose rate (microsievert per hour)"
+    letzter_prueftermin: "2026-12-24"
+    status: anfrage_offen  # Lizenz geklärt, kein Adapter enthalten.
+    anfrage: "versandt 2026-12-05"
+    antwort: "2026-12-07: keine eigene Lizenz nötig, data.gov.hk Terms (https://data.gov.hk/en/terms-and-conditions); Quelle HKO + DATA.GOV.HK nennen; Werte vorläufig"
+    hinweis: "Werte vorläufig. Terms enthalten Haftungsfreistellung und Hongkonger Recht. Die CSV enthält keine Koordinaten."
+
+  # --- anfrage_offen ---
+  - id: es_csn_rea
+    name: "CSN REA — Red de Estaciones de Alerta"
+    land: ES
+    betreiber: "Consejo de Seguridad Nuclear (CSN)"
+    typ: amtlich
+    endpoint: "https://rea.csn.es/rea-api/V1.0/mapa/estaciones"
+    endpoint_timeseries: "https://rea.csn.es/rea-api/V1.0/mapa/estaciones/{id}/dataseries/{10min|1h|1d}"
+    format: REST JSON / GeoJSON
+    einheit: "nSv/h"
+    messgroesse: "Gamma-Dosisleistung (Echtzeit)"
+    intervall: "10 min"
+    stationen_ca: 183
+    lizenz: "Keine explizite Lizenz gefunden (API öffentlich zugänglich, per Reverse-Engineering des JS-Bundles entdeckt)"
+    lizenz_url: "—"
+    attribution: "© Consejo de Seguridad Nuclear (CSN)"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "GeoJSON-FeatureCollection mit Stationen + nSv/h-Werten; Zeitserie als JSON-Array"
+    letzter_prueftermin: "2026-12-04"
+    status: anfrage_offen
+    hinweis: "API nicht offiziell dokumentiert, per JS-Bundle-Analyse gefunden. Keine Lizenz belegt — „öffentlich zugänglich“ ist keine Erlaubnis. Anfrage an CSN stellen, bevor Daten verwendet werden. Wäre technisch die beste europäische Echtzeitquelle."
+
+  - id: openradiation
+    name: "OpenRadiation"
+    land: FR
+    betreiber: "OpenRadiation (Bürgernetz, ASN-verbunden)"
+    typ: Buergernetz
+    endpoint: "https://request.openradiation.net/ / https://submit.openradiation.net/"
+    format: REST JSON (API-Key nötig)
+    einheit: "µSv/h + CPS"
+    intervall: "variabel"
+    lizenz: "ODbL (Open Database License, Share-Alike!)"
+    lizenz_url: "https://github.com/openradiation/openradiation-api"
+    attribution: "© OpenRadiation, ODbL"
+    status: anfrage_offen
+    anfrage: "Anfrage noch offen"
+    hinweis: "API-Schlüssel per Mail anfragen. ODbL-Daten separat ausliefern. Keine Fotos, keine Nutzernamen speichern."
+
+  - id: asnr_teleray
+    name: "ASNR Téléray"
+    land: FR
+    betreiber: "Autorité de Sûreté Nucléaire et de Radioprotection (ASNR)"
+    typ: amtlich
+    endpoint: "https://teleray.asnr.fr"
+    format: "JavaScript-SPA (kein offener Datenfeed erkennbar)"
+    lizenz: "widersprüchlich: Licence Ouverte 2.0 vs. kein Feed"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05 an Formular asnr.fr/contact"
+    hinweis: "SPA lädt Daten intern; kein maschinenlesbarer Feed. Anfrage an ASNR stellen."
+
+  - id: uradmonitor
+    name: "uRADMonitor"
+    land: RO / weltweit
+    betreiber: "uRADMonitor (Rumänien)"
+    typ: Buergernetz
+    endpoint: "https://www.uradmonitor.com"
+    format: "API (Bedingungen prüfen)"
+    lizenz: "Daten CC BY 4.0; API-Bedingungen prüfen"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+    antwort: "2026-12-09: CC BY 4.0 inkl. Dosisleistung; Community-API 100/Tag, 12/h; Attribution 'Radiation data: uRADMonitor (https://www.uradmonitor.com), licensed under CC BY 4.0'"
+    hinweis: "Community access aktiv, Abruf 2026-12-25 ok (933 Strahlungsstationen)."
+
+  - id: radmon_org
+    name: "Radmon.org"
+    land: UK / weltweit
+    betreiber: "Radmon.org (Community)"
+    typ: Buergernetz
+    endpoint: "https://radmon.org"
+    format: "API (Teile eingeschränkt)"
+    lizenz: "Bedingungen prüfen"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+
+  - id: saveecobot
+    name: "SaveEcoBot"
+    land: UA / weltweit
+    betreiber: "SaveEcoBot (Aggregator)"
+    typ: Aggregator
+    endpoint: "https://www.saveecobot.com/en/docs/api"
+    format: "API (Key nötig, Abruf lieferte 403)"
+    lizenz: "Bedingungen prüfen"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+    hinweis: "Selbst Aggregator — Herkunft der Werte klären."
+
+  - id: asnr_proben
+    name: "ASNR Probenmessungen"
+    land: FR
+    betreiber: "ASNR"
+    typ: amtlich
+    endpoint: "data.gouv.fr"
+    format: CSV
+    lizenz: "Licence Ouverte 2.0"
+    status: anfrage_offen
+    hinweis: "Laborwerte, nicht auf Live-Karte. Eigene Kategorie."
+
+  # --- nur_link ---
+  - id: eurdep
+    name: "EURDEP — European Radiological Data Exchange Platform"
+    land: EU
+    betreiber: "JRC / Europäische Kommission"
+    typ: amtlich
+    endpoint: "https://remap.jrc.ec.europa.eu"
+    format: "Karte (kein offener Datenfeed)"
+    lizenz: "Urheberrecht der Lieferanten; Weiterverwendung nur mit vorheriger Zustimmung"
+    status: nur_link
+    hinweis: "~5.500 Stationen. Nur Verweis, kein Abruf, kein Scraping, kein iframe."
+
+  - id: iaea_irmis
+    name: "IAEA IRMIS"
+    land: weltweit
+    betreiber: "IAEA"
+    typ: amtlich
+    lizenz: "Nur autorisierte Nutzer"
+    status: nur_link
+
+  - id: ctbto_ims
+    name: "CTBTO IMS"
+    land: weltweit
+    betreiber: "CTBTO"
+    typ: Forschung
+    lizenz: "vDEC-Vertrag, nur bewilligte Forschung"
+    status: nur_link
+
+  # --- ungeprueft ---
+  - id: norge_radnett
+    name: "Norwegen Radnett (DSA)"
+    land: "NO"
+    betreiber: "Direktoratet for strålevern og atomsikkerhet (DSA)"
+    typ: amtlich
+    endpoint: "http://radnett.nrpa.no/radnett.xml (veraltet, leitet auf HTML um)"
+    format: "kein maschinenlesbarer Feed gefunden"
+    lizenz: "NLOD (angestrebt, nicht belegt)"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+    hinweis: "Alter XML-Feed existiert nicht mehr; DSA-Seite ist HTML ohne Datenfeed. Anfrage stellen oder alternative Quelle suchen."
+
+  - id: rivm_nl
+    name: "RIVM Radioactiviteit"
+    land: NL
+    betreiber: "Rijksinstituut voor Volksgezondheid en Milieu (RIVM)"
+    typ: amtlich
+    endpoint: "https://data.rivm.nl/data/radioactiviteit/"
+    format: "Verzeichnislisting (spärlich, keine Datenfiles direkt erkennbar)"
+    status: ungeprueft
+    hinweis: "Listing zeigt nur Unterverzeichnisse; eigentlicher Datenpfad offen."
+
+  - id: tw_aec_gammamonitor
+    name: "核能安全委員會 Gamma-Monitoring"
+    land: TW
+    betreiber: "核能安全委員會 (Nuclear Safety Commission / AEC)"
+    typ: amtlich
+    endpoint: "https://www.nusc.gov.tw/open/gammamonitor_u.csv"
+    format: CSV
+    einheit: "µSv/h"
+    messgroesse: "Gamma-Ortsdosisleistung (Echtzeit)"
+    intervall: "Echtzeit (Minuten)"
+    stationen_ca: 62
+    lizenz: "Open Government Data License 1.0 (政府資料開放授權條款 第1版)"
+    lizenz_url: "https://data.gov.tw/license"
+    attribution: "Radiation Monitoring Center, Nuclear Safety Commission (NSC) – Environmental Radiation Monitoring, data.gov.tw, Open Government Data License 1.0"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "監測站 (Station), 監測站(英文) (Name EN), 監測值(微西弗/時) (value µSv/h), 時間 (time), GPS經度 (lon), GPS緯度 (lat)"
+    letzter_prueftermin: "2026-12-04"
+    status: aktiv
+    anfrage: "versandt 2026-12-05 an Formular nusc.gov.tw/english/contactus.html"
+    antwort: "2026-12-08: OGDL 1.0 (https://data.gov.tw/license); nennen: Radiation Monitoring Center, NSC + Datensatz 'Environmental Radiation Monitoring'"
+    hinweis: "Endpunkt über data.gov.tw dataset 119233 verlinkt. UTF-8 mit BOM. Lizenz entspricht CC BY 4.0."
+
+  - id: cn_rmtc_doserate
+    name: "全国空气吸收剂量率发布系统 (RMTC)"
+    land: CN
+    betreiber: "生态环境部核与辐射安全中心 (Nuclear and Radiation Safety Center, MEE)"
+    typ: amtlich
+    endpoint: "http://data.rmtc.org.cn:8080/gis/DoAction.action"
+    format: "REST JSON (GET mit jsoncallback)"
+    einheit: "nGy/h (NanoGray/h, Luft-Energisdosis)"
+    messgroesse: "Luft-Energisdosisleistung (空气吸收剂量率)"
+    intervall: "täglich aktualisiert"
+    stationen_ca: 262
+    provinzen_ca: 31
+    lizenz: "Keine formelle Lizenz (chinesische Regierungsdaten, öffentlich zugänglich)"
+    lizenz_url: "—"
+    attribution: "© 生态环境部核与辐射安全中心"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "val (Messwert), unit (nGy/h), name (Stationsname), provname (Provinz), xPos (Lon), yPos (Lat), lastcheck, fulltime, code, status"
+    letzter_prueftermin: "2026-12-04"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+    hinweis: "GET mit json= als URL-encoded JSON. nGy/h ≈ nSv/h für Gamma (÷1000 = µSv/h). KEINE formelle Lizenz — „öffentlich zugänglich“ ist keine Erlaubnis. Anfrage an RMTC stellen, bevor Daten verwendet werden."
+
+  - id: japan_nra
+    name: "Japan NRA Environmental Monitoring"
+    land: JP
+    betreiber: "Nuclear Regulation Authority (NRA)"
+    typ: amtlich
+    endpoint: "https://radioactivity.nra.go.jp/"
+    format: "Nuxt.js SPA (kein offener Datenfeed für Dosisrate)"
+    lizenz: "Keine offene API-Lizenz"
+    status: nur_link
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "Website 2024-2026 neu als Nuxt-SPA aufgebaut. Alte Endpunkte (list1.html etc.) liefern 404. sea-data.json enthält nur Seewasser-Messdaten (Bq/L, 2013+). RAMDAS-Monitoringdaten um Kernkraftwerke nur über SPA-Rendering zugänglich. EMDB Download-Endpunkt HTTP 500."
+
+  - id: kr_kins
+    name: "KINS 공공데이터 (Public Data)"
+    land: KR
+    betreiber: "한국원자력안전기술원 (Korea Institute of Nuclear Safety)"
+    typ: amtlich
+    endpoint: "https://www.kins.re.kr/public-data"
+    format: "Verweis auf data.go.kr (Registrierung nötig)"
+    lizenz: "Korean Open Data License (via data.go.kr)"
+    status: nur_link
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "KINS verweist auf data.go.kr-Portal. Kein direkter Feed ohne Registrierung. radiation01-Seite vorhanden, aber Daten nur über Form-Submit."
+
+  - id: ru_roshydromet
+    name: "Roshydromet Radiation Monitoring"
+    land: RU
+    betreiber: "Roshydromet (Federal Service for Hydrometeorology)"
+    typ: amtlich
+    endpoint: "https://www.meteorf.gov.ru/radiation/ (404 — nach Domain-Umzug entfernt)"
+    endpoint_opendata: "https://www.meteorf.gov.ru/opendata/ (15+ Datasets, keines Strahlung)"
+    format: "kein Feed identifiziert (frühere JS-Karte entfernt)"
+    lizenz: "Nicht identifiziert"
+    status: ungeprueft
+    letzter_prueftermin: "2026-12-04 (vertieft)"
+    hinweis: "meteorf.ru/radiation leitet auf meteorf.gov.ru/radiation/ → 404 (Seite nach Domain-Umzug entfernt). OpenData list.csv hat 15+ Datasets (terorg, meteo, climat, pollut …), KEIN Strahlungs-Dataset. Rospotrebnadzor, Gosmonitor, TAIFUN nicht erreichbar. Staatliche Datenlieferung an westliches OS-Projekt realistisch nicht zu erwarten — Bürger-Netzwerke als alternative RU-Abdeckung prüfen."
+
+  # --- Russland-Nachbarn (vertieft geprüft 2026-12-04, alle ungeprueft) ---
+  - id: by_belgidromet
+    name: "Belgidromet Strahlungsmonitoring-Karte"
+    land: BY
+    betreiber: "Belgidromet (Республиканский центр по гидрометеорологии, контролю радиоактивного загрязнения)"
+    typ: amtlich
+    endpoint: "http://rad.org.by/function/rad-map"
+    endpoint_rss: "http://rad.org.by/radiation.xml (leer, keine Items)"
+    format: "Leaflet-Karte (HTML/JS), Daten in posts[]-Array eingebettet"
+    einheit: "µSv/h (мкЗв/ч)"
+    messgroesse: "Gamma-Ortsdosisleistung"
+    lizenz: "nicht belegt"
+    lizenz_url: ""
+    attribution: "© Belgidromet"
+    live_abruf: "2026-12-04, HTTP 200"
+    letzter_prueftermin: "2026-12-04"
+    status: anfrage_offen
+    anfrage: "2026-12-05, nicht zugestellt"
+    hinweis: "Leaflet-Karte mit µSv/h-Datenstruktur (posts[i]: value, lat, lon, name, date, group; Farbklassen >0.5/0.3–0.5/0.2–0.3/0.1–0.2/<0.1 µSv/h), aber posts[] aktuell leer — Server-Rendering defekt. RSS-Feed ebenfalls leer. Infrastruktur vorhanden, Daten nicht abrufbar. Besonders wichtig wegen Tschernobyl/Gomel. Anfrage hohe Priorität."
+
+  - id: kz_kazhydromet
+    name: "Kazhydromet Gamma-Hintergrundmonitoring"
+    land: KZ
+    betreiber: "Қазгидромет (Kazhydromet)"
+    typ: amtlich
+    endpoint: "https://www.kazhydromet.kz/ecology/monitoring-sostoyaniya-okruzhayuschey-sredy"
+    endpoint_portal: "https://data.egov.kz (keine dokumentierte API für Strahlung)"
+    format: "HTML-Bulletin / PDF (kein maschinenlesbarer Feed)"
+    einheit: "µSv/h (vermutlich, aus Beschreibung abgeleitet)"
+    messgroesse: "Gamma-Dosisleistung (гамма-фон), Beta-Aktivität"
+    stationen_ca: 104
+    lizenz: "nicht belegt"
+    lizenz_url: ""
+    attribution: "© Қазгидромет"
+    live_abruf: "2026-12-04, HTTP 200"
+    letzter_prueftermin: "2026-12-04"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+    hinweis: "Kazhydromet misst Gamma-Hintergrund an 89+6+9=104 Stationen und Beta-Aktivität an 43 Stationen (laut Ecology-Seite bestätigt). Daten nur als HTML/PDF-Bulletins, kein Feed. data.egov.kz ohne dokumentierte Strahlungs-API. Wichtig wegen Semipalatinsk-Testgebiet. Anfrage hohe Priorität."
+
+  - id: ge_anrs
+    name: "ANRS Monitoring Map"
+    land: GE
+    betreiber: "ბირთვული და რადიაციული უსაფრთხოების სააგენტო (Nuclear and Radiation Safety Agency)"
+    typ: amtlich
+    endpoint: "https://anrs.gov.ge/ka/response/monitoring-map"
+    format: "Next.js RSC (Monitoring-Karte, Daten nicht extrahiert)"
+    einheit: "k.A. (nicht extrahiert)"
+    messgroesse: "Gamma-Dosisleistung (vermutlich)"
+    lizenz: "nicht belegt"
+    lizenz_url: ""
+    attribution: "© ANRS Georgia"
+    live_abruf: "2026-12-04, HTTP 200"
+    letzter_prueftermin: "2026-12-04"
+    status: anfrage_offen
+    anfrage: "versandt 2026-12-05"
+    hinweis: "ANRS betreibt Monitoring-Karte unter /response/monitoring-map (Next.js RSC mit Leaflet/Maplibre). Alle /api/*-Pfade liefern 404. Daten im RSC-Payload eingebettet, ohne Browser-Analyse nicht extrahierbar. Benötigt --http1.1 für TLS. Anfrage mittlere Priorität; ggf. Headless-Browser-Analyse."
+
+  - id: az_eco
+    name: "Aserbaidschan Ministerium für Ökologie"
+    land: AZ
+    betreiber: "Ekologiya və Təbii Sərvətlər Nazirliyi"
+    typ: amtlich
+    endpoint: "https://eco.gov.az"
+    format: "HTML-Portal, keine Strahlungsdaten"
+    einheit: "k.A."
+    messgroesse: "k.A."
+    lizenz: "nicht belegt"
+    lizenz_url: ""
+    attribution: "© eco.gov.az"
+    live_abruf: "2026-12-04, HTTP 200"
+    letzter_prueftermin: "2026-12-04"
+    status: ungeprueft
+    hinweis: "Ministerium existiert, aber keine Strahlungsdaten auf eco.gov.az. ARAS (Agentur für Strahlungssicherheit) hat keine auffindbare Website. Anfrage möglich, aber geringe Erfolgswahrscheinlichkeit."
+
+  - id: mn_nema
+    name: "Mongolei NEMA"
+    land: MN
+    betreiber: "Онцгой байдлын ерөнхий газар (National Emergency Management Agency)"
+    typ: amtlich
+    endpoint: "https://nema.gov.mn"
+    format: "HTML-Portal, keine Strahlungsdaten"
+    einheit: "k.A."
+    messgroesse: "k.A."
+    lizenz: "nicht belegt"
+    lizenz_url: ""
+    attribution: "© NEMA Mongolia"
+    live_abruf: "2026-12-04, HTTP 200"
+    letzter_prueftermin: "2026-12-04"
+    status: ungeprueft
+    hinweis: "NEMA verweist auf disaster-nemamng.opendata.arcgis.com, der aber versehentlich Boulder/Colorado-Daten hostet (nicht Mongolei). data.gov.mn nicht erreichbar. opendata.mn ist Next.js-Portal ohne Strahlungsdatensatz. Anfrage möglich, aber keine Infrastruktur erkennbar."
+
+  - id: in_aerb
+    name: "AERB / BARC Radiation Monitoring"
+    land: IN
+    betreiber: "Atomic Energy Regulatory Board / Bhabha Atomic Research Centre"
+    typ: amtlich
+    endpoint: "http://www.aerb.gov.in/"
+    format: "Kein offener Feed (Behördenseite nicht erreichbar)"
+    lizenz: "—"
+    status: ungeprueft
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "data.gov.in Connection refused; AERB Connection Reset; BARC keine offenen Daten. Keine maschinenlesbare Quelle identifiziert."
+
+  - id: au_arpansa
+    name: "ARPANSA Environmental Monitoring"
+    land: AU
+    betreiber: "Australian Radiation Protection and Nuclear Safety Agency"
+    typ: amtlich
+    endpoint: "https://arpansa.gov.au/our-work/radiation-monitoring"
+    format: "Kein Echtzeit-Feed identifiziert"
+    lizenz: "—"
+    status: ungeprueft
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "ARPANSA-Website Timeout; data.gov.au keine relevanten Echtzeit-Datensätze. Geoscience Australia hat terrestrische Dosisratenkarten (geologisch, nicht Echtzeit)."
+
+  - id: nz_radiation
+    name: "Neuseeland Radiation Monitoring"
+    land: NZ
+    betreiber: "Ministry for the Environment / GNS Science"
+    typ: amtlich
+    endpoint: "https://catalogue.data.govt.nz"
+    format: "Kein Feed identifiziert"
+    lizenz: "—"
+    status: ungeprueft
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "catalogue.data.govt.nz Incapsula-Schutz; 0 Treffer für Gamma-Dosisrate. Kein nationales Echtzeit-Monitoring identifiziert."
+
+  - id: br_cnen
+    name: "CNEN Radiation Monitoring"
+    land: BR
+    betreiber: "Comissão Nacional de Energia Nuclear"
+    typ: amtlich
+    endpoint: "https://www.gov.br/cnen/pt-br"
+    format: "Kein Feed identifiziert"
+    lizenz: "—"
+    status: ungeprueft
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "Nur Nachrichten und Regulierung. Kein Echtzeit-Monitoring-Feed erkennbar."
+
+  - id: ar_arn_vigilancia
+    name: "ARN Vigilancia Radiológica Ambiental"
+    land: AR
+    betreiber: "Autoridad Regulatoria Nuclear"
+    typ: amtlich
+    endpoint: "https://www.argentina.gob.ar/arn/informacion-para-la-comunidad/vigilancia-radiologica-ambiental"
+    format: "PDF-Berichte (kein Echtzeit-Feed)"
+    lizenz: "Argentine Government Open Data (allgemein)"
+    status: nur_link
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "ARN führt Umweltüberwachung durch (Proben + tasa de dosis ambiental), Ergebnisse nur als PDF-Berichte. Kein maschinenlesbarer Live-Feed."
+
+  - id: za_nnr
+    name: "NNR South Africa"
+    land: ZA
+    betreiber: "National Nuclear Regulator"
+    typ: amtlich
+    endpoint: "https://nnr.co.za/"
+    format: "Kein Umwelt-Gamma-Feed"
+    lizenz: "—"
+    status: nur_link
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "NNR hat National Dose Register (Personendosimetrie). Kein Umwelt-Gamma-Ortsdosisleistungs-Feed."
+
+  - id: gmcmap
+    name: "GMCmap (GQ Electronics)"
+    land: weltweit
+    betreiber: "GQ Electronics LLC"
+    typ: Buergernetz
+    endpoint: "https://www.gmcmap.com/ajaxm.php"
+    format: "JavaScript-Array (AJAX)"
+    einheit: "CPM (µSv/h meist 0)"
+    messgroesse: "Gamma-Zählrate (Geiger-Müller); µSv/h meist 0 oder unkalibriert"
+    intervall: "variabel (Echtzeit-Uploads)"
+    lizenz: "Keine Lizenz/ToS-Seite gefunden"
+    lizenz_url: "—"
+    attribution: "© GQ Electronics LLC"
+    live_abruf: "2026-12-04, HTTP 200"
+    felder: "[HTML-String, lat, lon, CPM, color]"
+    letzter_prueftermin: "2026-12-04"
+    status: nur_link
+    hinweis: "CPM-basiert wie Safecast. µSv/h meist 0 (unkalibriert/unknown tube). Nur relativ als Verlauf. Keine Lizenz-Seite identifiziert."
+
+  # --- Separate Kategorie: Laborproben, nicht auf Live-Karte ---
+  - id: ireland_epa
+    name: "Ireland EPA Radmon"
+    land: IE
+    betreiber: "Environmental Protection Agency Ireland"
+    typ: amtlich
+    endpoint: "https://data.epa.ie/radmon/api/v1/measurements"
+    format: REST JSON
+    einheit: "BQ/KG (Becquerel pro Kilogramm)"
+    messgroesse: "Laborproben (Radionuklid-Aktivitätskonzentration), KEINE Dosisleistung"
+    status: anfrage_offen
+    kategorie: laborproben
+    live_abruf: "2026-12-04, HTTP 200"
+    lizenz: "nicht belegt (kein Lizenzfeld vorhanden)"
+    lizenz_url: "—"
+    hinweis: "NICHT auf Live-Karte. Eigene Kategorie (Laborproben, BQ/KG). Dosisleistung vs. Laborproben geklärt: es sind Proben. Lizenz vor Verwendung belegen oder Anfrage an EPA Ireland stellen."

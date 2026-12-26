@@ -1,0 +1,5 @@
+{
+  "aktiv": true,
+  "de": "Werte der Quelle [Name] sind seit [Zeit] wahrscheinlich fehlerhaft. Wir prüfen die Ursache.",
+  "en": "Values from [source] have probably been wrong since [time]. We are looking into the cause."
+}

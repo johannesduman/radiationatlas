@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+
+# Editor / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Lokale Test- und Cache-Dateien
+*.log
+.cache/
+.pytest_cache/
+.ruff_cache/
+
+# Geschalteter Hinweis, liegt nur auf dem Server
+hinweis/hinweis.json
+
+# Betriebsdaten auf dem Server
+backups/
+raw-archive/
+pmtiles/
+
+# Playwright
+test-results/
+playwright-report/
+
+# Schlüssel
+*.pem
+*.key

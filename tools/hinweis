@@ -1,0 +1,62 @@
+#!/bin/zsh
+# hinweis — Hinweisbanner auf dem Server schalten, ohne Auslieferung.
+# Nutzung:
+#   tools/hinweis pruefen <datei.json>   nur prüfen, nichts senden
+#   tools/hinweis an <datei.json>        prüfen, nachfragen, einschalten oder ändern
+#   tools/hinweis aus                    ausschalten
+#   tools/hinweis zeigen                 aktuellen Hinweis anzeigen
+# Server: RA_SSH_HOST (SSH-Ziel), RA_DIR (Ordner, Standard /opt/radiationatlas).
+# Vorlagen: hinweis/vorlagen/. Kopieren, Text in eckigen Klammern ersetzen.
+set -euo pipefail
+
+ZIEL=${RA_DIR:-/opt/radiationatlas}/hinweis/hinweis.json
+server() { ssh "${RA_SSH_HOST:?RA_SSH_HOST setzen, z. B. user@example.org}" "$1"; }
+
+pruefen() {
+  python3 -I - "$1" <<'PY'
+import json, sys
+from datetime import datetime, timezone
+try:
+    h = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError) as e:
+    sys.exit(f"Datei nicht lesbar oder kein gültiges JSON: {e}")
+if h.get("aktiv") is not True:
+    sys.exit('"aktiv" muss true sein.')
+for k in ("de", "en"):
+    if not str(h.get(k) or "").strip():
+        sys.exit(f'Text "{k}" fehlt.')
+if "link" in h:
+    if not h["link"].startswith("https://"):
+        sys.exit("Der Link muss mit https:// beginnen.")
+    if not all(h.get("linktext", {}).get(k) for k in ("de", "en")):
+        sys.exit("linktext braucht de und en.")
+if "[" in json.dumps(h):
+    sys.exit("Es steht noch ein Platzhalter in eckigen Klammern im Text.")
+h["stand"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+print(json.dumps(h, ensure_ascii=False, indent=2))
+PY
+}
+
+case "${1:-}" in
+  pruefen)
+    pruefen "${2:?Nutzung: tools/hinweis pruefen <datei.json>}"
+    ;;
+  an)
+    inhalt=$(pruefen "${2:?Nutzung: tools/hinweis an <datei.json>}")
+    print -r -- "$inhalt"
+    read -q "?So auf der Seite zeigen? [y/n] " || { print "\nAbgebrochen."; exit 1; }
+    print -r -- "$inhalt" | server "cat > $ZIEL.neu && chmod 644 $ZIEL.neu && mv $ZIEL.neu $ZIEL"
+    print "\nAn. Offene Seiten übernehmen es in höchstens 5 Minuten."
+    ;;
+  aus)
+    server "rm -f $ZIEL"
+    print "Aus. Offene Seiten übernehmen es in höchstens 5 Minuten."
+    ;;
+  zeigen)
+    server "cat $ZIEL 2>/dev/null || echo 'Kein Hinweis geschaltet.'"
+    ;;
+  *)
+    sed -n '2,9p' "$0"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,61 @@
+{
+ "displayFieldName": "location_name",
+ "geometryType": "esriGeometryPoint",
+ "spatialReference": {
+  "wkid": 3978,
+  "latestWkid": 3978
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 1,
+    "location_name": "9000_1_45.1_-75.2",
+    "latest_value_nSvHr": 29,
+    "time": 1796231700000,
+    "max_nSvHr": 69,
+    "min_nSvHr": 26,
+    "mean_nSvHr": 30,
+    "download_link": "https://example.org/readings.csv",
+    "dose_rate_type": "Terrestrial Gamma "
+   },
+   "geometry": {
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2,
+    "location_name": "9000_2_46.3_-76.4",
+    "latest_value_nSvHr": 44,
+    "time": 1796231700000,
+    "max_nSvHr": 84,
+    "min_nSvHr": 41,
+    "mean_nSvHr": 45,
+    "download_link": "https://example.org/readings.csv",
+    "dose_rate_type": "Terrestrial Gamma "
+   },
+   "geometry": {
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 3,
+    "location_name": "9000_3_47.5_-77.6",
+    "latest_value_nSvHr": 35,
+    "time": 1796231700000,
+    "max_nSvHr": 75,
+    "min_nSvHr": 32,
+    "mean_nSvHr": 36,
+    "download_link": "https://example.org/readings.csv",
+    "dose_rate_type": "Terrestrial Gamma "
+   },
+   "geometry": {
+    "x": 0.0,
+    "y": 0.0
+   }
+  }
+ ]
+}
