@@ -1,0 +1,143 @@
+# RadiationAtlas — Caddyfile
+#
+# HTTPS mit automatischem Let's-Encrypt-Zertifikat. Domain aus .env (DOMAIN).
+# Vor dem Go-live geschuetzt durch Passwort (basic_auth). Benutzer und
+# Passwort-Hash kommen aus .env auf dem Server, nie aus dem Repository.
+# GO-LIVE: den basic_auth-Block loeschen, dann
+#   docker compose up -d --force-recreate --no-deps caddy
+# Fehlt der Hash, startet Caddy nicht (Seite bleibt zu statt offen).
+
+{
+	admin off
+
+	# Fehlerprotokoll ohne volle IP-Adresse und ohne Kopfzeilen (Datenschutz).
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 16 32
+				request>client_ip ip_mask 16 32
+				request>remote_port delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	basic_auth {
+		{$SITE_USER} {$SITE_PASSWORD_HASH}
+	}
+
+	# Komprimierung (JS, CSS, JSON).
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self), autoplay=(), usb=(), webauthn=(), interest-cohort=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	# PMTiles — selbst gehostet. handle_path strippt den /tiles/-Prefix.
+	handle_path /tiles/* {
+		header Cache-Control "private, max-age=31536000, immutable"
+		root * /srv/pmtiles
+		file_server
+	}
+
+	# Hinweisbanner: Datei aus ./hinweis, ohne Auslieferung aenderbar (tools/hinweis).
+	handle /hinweis.json {
+		root * /srv/hinweis
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	# API → Backend-Container (Backend setzt Cache-Control: no-store).
+	handle /api/* {
+		header X-Robots-Tag noindex
+		reverse_proxy backend:8000
+	}
+
+	# Frontend: je Seite eine HTML-Datei aus dem Bau (frontend/scripts/vorab.mjs).
+	handle {
+		root * /srv/frontend
+
+		redir /de /de/ permanent
+		# Alte Adressen aus der Zeit vor den Sprachpfaden.
+		redir /einfach-erklaert /de/strahlungswerte-erklaert permanent
+		redir /quellen /de/quellen permanent
+		redir /impressum /de/impressum permanent
+		# Entfallene Seiten führen zu „Daten & Quellen".
+		redir /zusammenfassung /de/quellen permanent
+		redir /dopplungen /de/quellen permanent
+		redir /de/zusammenfassung /de/quellen permanent
+		redir /de/dopplungen /de/quellen permanent
+		redir /summary /sources permanent
+		redir /duplicates /sources permanent
+		redir /methodology /radiation-levels-explained/methodology permanent
+		redir /de/methodik /de/strahlungswerte-erklaert/methodik permanent
+		redir /methodik /de/strahlungswerte-erklaert/methodik permanent
+
+		# Schrägstrich am Ende entfernen, außer bei / und /de/
+		@slash {
+			path_regexp s ^/(.+)/$
+			not path /de/
+		}
+		redir @slash /{re.s.1} permanent
+
+		@index path_regexp i ^/(.*/)?index(\.html)?$
+		redir @index /{re.i.1} permanent
+
+		# App-Hülle und Fehlerseite nicht direkt ausliefern
+		@huelle path /app /app.html /404 /404.html
+		handle @huelle {
+			error 404
+		}
+
+		@html {
+			path_regexp h ^/(.*)\.html$
+			not path /app.html /404.html
+		}
+		redir @html /{re.h.1} permanent
+
+		# Nur vorhandene Dateien ein Jahr speichern lassen
+		@assets {
+			path /assets/*
+			file
+		}
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		# Rechtsseiten nicht in den Index
+		@recht path /legal-notice /de/impressum /privacy /de/datenschutz /accessibility /de/barrierefreiheit
+		header @recht X-Robots-Tag noindex
+
+		# Ohne Vorab-HTML: App-Hülle, nicht in den Index
+		@app path_regexp ^/(de/)?station/[0-9]+$
+		handle @app {
+			header X-Robots-Tag noindex
+			header Cache-Control "no-cache"
+			rewrite * /app.html
+			file_server
+		}
+
+		handle {
+			@seite not path /assets/*
+			header @seite Cache-Control "no-cache"
+			try_files {path} {path}.html {path}/index.html
+			file_server
+		}
+	}
+
+	handle_errors 404 {
+		root * /srv/frontend
+		header X-Robots-Tag noindex
+		rewrite * /404.html
+		file_server
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "aktiv": true,
+  "de": "Die Karte ist gerade überlastet. In anderen Ländern hilft die Strahlenschutzbehörde. Für Deutschland:",
+  "en": "The map is currently overloaded. Please contact your national radiation protection authority. For Germany:",
+  "link": "https://www.bfs.de/",
+  "linktext": {
+    "de": "Bundesamt für Strahlenschutz",
+    "en": "German Federal Office for Radiation Protection"
+  }
+}

@@ -1,0 +1,108 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "example.1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0,
+     52.0
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "id": "DEZ9001",
+    "kenn": "999000001",
+    "plz": "00000",
+    "name": "Beispielort A",
+    "site_status": 1,
+    "site_status_text": "in Betrieb",
+    "kid": 1,
+    "height_above_sea": 100,
+    "start_measure": "2026-12-04T10:00:00Z",
+    "end_measure": "2026-12-04T11:00:00Z",
+    "value": 0.1,
+    "value_cosmic": 0.04,
+    "value_terrestrial": 0.06,
+    "unit": "µSv/h",
+    "validated": 1,
+    "nuclide": "Gamma-ODL-Brutto",
+    "duration": "1h"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "example.2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.0,
+     50.0
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "id": "DEZ9002",
+    "kenn": "999000002",
+    "plz": "00000",
+    "name": "Beispielort B",
+    "site_status": 1,
+    "site_status_text": "in Betrieb",
+    "kid": 1,
+    "height_above_sea": 100,
+    "start_measure": "2026-12-04T10:00:00Z",
+    "end_measure": "2026-12-04T11:00:00Z",
+    "value": 0.12,
+    "value_cosmic": 0.04,
+    "value_terrestrial": 0.08,
+    "unit": "µSv/h",
+    "validated": 1,
+    "nuclide": "Gamma-ODL-Brutto",
+    "duration": "1h"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "example.3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.0,
+     49.0
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "id": "DEZ9003",
+    "kenn": "999000003",
+    "plz": "00000",
+    "name": "Beispielort C",
+    "site_status": 1,
+    "site_status_text": "in Betrieb",
+    "kid": 1,
+    "height_above_sea": 100,
+    "start_measure": "2026-12-04T10:00:00Z",
+    "end_measure": "2026-12-04T11:00:00Z",
+    "value": 0.09,
+    "value_cosmic": 0.04,
+    "value_terrestrial": 0.05,
+    "unit": "µSv/h",
+    "validated": 1,
+    "nuclide": "Gamma-ODL-Brutto",
+    "duration": "1h"
+   }
+  }
+ ],
+ "totalFeatures": 3,
+ "numberMatched": 3,
+ "numberReturned": 3,
+ "timeStamp": "2026-12-04T12:00:00Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

@@ -1,0 +1,23 @@
+RadiationAtlas
+Copyright 2026 Jo-ReverseLab
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+The project name and logo are not covered by this licence.
+
+This repository contains third-party material:
+
+Place names (frontend/public/orte/, frontend/public/staedte.json)
+  GeoNames, https://www.geonames.org/, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Shortened and converted.
+
+Fonts (frontend/public/schriften/)
+  Noto Sans, Copyright 2022 The Noto Project Authors,
+  https://github.com/notofonts, SIL Open Font License 1.1.
+  Converted to map glyph files. Licence text: frontend/public/schriften/OFL.txt
+
+Station register (sources/epa_stations.csv)
+  Station names from U.S. EPA RadNet; coordinates from the US Census Gazetteer
+  and USGS GNIS. Public domain.
+
+Licences of the bundled JavaScript libraries:
+frontend/public/third-party-notices.txt

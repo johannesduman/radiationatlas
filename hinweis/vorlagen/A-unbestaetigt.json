@@ -1,0 +1,10 @@
+{
+  "aktiv": true,
+  "de": "Es gibt Berichte über einen möglichen Vorfall in [Region]. Wir können sie nicht bestätigen. Diese Karte ist kein Warndienst. Amtliche Informationen:",
+  "en": "There are reports of a possible incident in [region]. We cannot confirm them. This map is not a warning service. Official information:",
+  "link": "https://www.bfs.de/",
+  "linktext": {
+    "de": "Bundesamt für Strahlenschutz",
+    "en": "German Federal Office for Radiation Protection"
+  }
+}

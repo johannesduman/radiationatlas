@@ -1,0 +1,141 @@
+location_name,pfad,lat,lon,genauigkeit,koordinaten_quelle
+AK: FAIRBANKS,AK/FAIRBANKS,64.836531,-147.651745,ort,US Census Gazetteer 2024 (place): Fairbanks city
+AL: BIRMINGHAM,AL/BIRMINGHAM,33.527174,-86.797036,ort,US Census Gazetteer 2024 (place): Birmingham city
+AL: MOBILE,AL/MOBILE,30.668246,-88.107853,ort,US Census Gazetteer 2024 (place): Mobile city
+AL: MONTGOMERY,AL/MONTGOMERY,32.348503,-86.267307,ort,US Census Gazetteer 2024 (place): Montgomery city
+AR: FORT SMITH,AR/FT%20SMITH,35.349276,-94.370883,ort,US Census Gazetteer 2024 (place): Fort Smith city
+AR: LITTLE ROCK,AR/LITTLE%20ROCK,34.725393,-92.358556,ort,US Census Gazetteer 2024 (place): Little Rock city
+AZ: PHOENIX,AZ/PHOENIX,33.572154,-112.090132,ort,US Census Gazetteer 2024 (place): Phoenix city
+AZ: YUMA,AZ/YUMA,32.516286,-114.521782,ort,US Census Gazetteer 2024 (place): Yuma city
+CA: ANAHEIM,CA/ANAHEIM,33.855502,-117.758657,ort,US Census Gazetteer 2024 (place): Anaheim city
+CA: BAKERSFIELD,CA/BAKERSFIELD,35.353171,-119.037919,ort,US Census Gazetteer 2024 (place): Bakersfield city
+CA: EUREKA,CA/EUREKA,40.797594,-124.154191,ort,US Census Gazetteer 2024 (place): Eureka city
+CA: FRESNO,CA/FRESNO,36.782684,-119.793359,ort,US Census Gazetteer 2024 (place): Fresno city
+CA: LOS ANGELES,CA/LOS%20ANGELES,34.019394,-118.410825,ort,US Census Gazetteer 2024 (place): Los Angeles city
+CA: RIVERSIDE,CA/RIVERSIDE,33.938143,-117.393168,ort,US Census Gazetteer 2024 (place): Riverside city
+CA: SAN BERNARDINO,CA/SAN%20BERNARDINO%20COUNTY,34.14114,-117.294635,ort,US Census Gazetteer 2024 (place): San Bernardino city
+CA: SAN DIEGO,CA/SAN%20DIEGO,32.814977,-117.135562,ort,US Census Gazetteer 2024 (place): San Diego city
+CA: SAN FRANCISCO,CA/SAN%20FRANCISCO,37.727239,-123.032229,ort,US Census Gazetteer 2024 (place): San Francisco city
+CA: SAN JOSE,CA/SAN%20JOSE,37.296011,-121.814552,ort,US Census Gazetteer 2024 (place): San Jose city
+CO: COLORADO SPRINGS,CO/COLORADO%20SPRINGS,38.867255,-104.760749,ort,US Census Gazetteer 2024 (place): Colorado Springs city
+CO: DENVER,CO/DENVER,39.76185,-104.881105,ort,US Census Gazetteer 2024 (place): Denver city
+CO: GRAND JUNCTION,CO/GRAND%20JUNCTION,39.089062,-108.567452,ort,US Census Gazetteer 2024 (place): Grand Junction city
+CT: HARTFORD,CT/HARTFORD,41.765933,-72.681579,ort,US Census Gazetteer 2024 (place): Hartford city
+DC: WASHINGTON,DC/WASHINGTON,38.904247,-77.016517,ort,US Census Gazetteer 2024 (place): Washington city
+DE: DOVER,DE/DOVER,39.160602,-75.521659,ort,US Census Gazetteer 2024 (place): Dover city
+FL: JACKSONVILLE,FL/JACKSONVILLE,30.336864,-81.661603,ort,US Census Gazetteer 2024 (place): Jacksonville city
+FL: ORLANDO,FL/ORLANDO,28.40865,-81.254805,ort,US Census Gazetteer 2024 (place): Orlando city
+FL: TALLAHASSEE,FL/TALLAHASSEE,30.453529,-84.252272,ort,US Census Gazetteer 2024 (place): Tallahassee city
+FL: TAMPA,FL/TAMPA,27.970086,-82.479673,ort,US Census Gazetteer 2024 (place): Tampa city
+GA: ATLANTA,GA/ATLANTA,33.762909,-84.422675,ort,US Census Gazetteer 2024 (place): Atlanta city
+HI: HONOLULU,HI/HONOLULU,21.324347,-157.84764,ort,US Census Gazetteer 2024 (place): Urban Honolulu CDP
+IA: FORT MADISON,IA/FORT%20MADISON,40.621463,-91.346257,ort,US Census Gazetteer 2024 (place): Fort Madison city
+IA: MASON CITY,IA/MASON%20CITY,43.147762,-93.200403,ort,US Census Gazetteer 2024 (place): Mason City city
+ID: BOISE,ID/BOISE,43.599335,-116.229817,ort,US Census Gazetteer 2024 (place): Boise City city
+ID: IDAHO FALLS,ID/IDAHO%20FALLS,43.489616,-112.03534,ort,US Census Gazetteer 2024 (place): Idaho Falls city
+IN: INDIANAPOLIS,IN/INDIANAPOLIS,39.776664,-86.145935,ort,US Census Gazetteer 2024 (place): Indianapolis city (balance)
+KS: KANSAS CITY,KS/KANSAS%20CITY,39.122539,-94.741781,ort,US Census Gazetteer 2024 (place): Kansas City city
+KS: WICHITA,KS/WICHITA,37.690638,-97.345836,ort,US Census Gazetteer 2024 (place): Wichita city
+KY: LOUISVILLE,KY/LOUISVILLE,38.224728,-85.740614,ort,US Census Gazetteer 2024 (place): Louisville city
+LA: BATON ROUGE,LA/BATON%20ROUGE,30.440443,-91.133166,ort,US Census Gazetteer 2024 (place): Baton Rouge city
+LA: SHREVEPORT,LA/SHREVEPORT,32.466879,-93.792193,ort,US Census Gazetteer 2024 (place): Shreveport city
+MA: BOSTON,MA/BOSTON,42.338551,-71.018253,ort,US Census Gazetteer 2024 (place): Boston city
+MA: WORCESTER,MA/WORCESTER,42.269478,-71.807783,ort,US Census Gazetteer 2024 (place): Worcester city
+MD: BALTIMORE,MD/BALTIMORE,39.300032,-76.610476,ort,US Census Gazetteer 2024 (place): Baltimore city
+ME: ORONO,ME/ORONO,44.878261,-68.688144,ort,US Census Gazetteer 2024 (place): Orono CDP
+MI: DETROIT,MI/DETROIT,42.383037,-83.102237,ort,US Census Gazetteer 2024 (place): Detroit city
+MI: GRAND RAPIDS,MI/GRAND%20RAPIDS,42.961156,-85.65557,ort,US Census Gazetteer 2024 (place): Grand Rapids city
+MN: ST. PAUL,MN/ST.%20PAUL,44.948901,-93.104063,ort,US Census Gazetteer 2024 (place): St. Paul city
+MO: JEFFERSON CITY,MO/JEFFERSON%20CITY,38.567461,-92.175254,ort,US Census Gazetteer 2024 (place): Jefferson City city
+MO: SPRINGFIELD,MO/SPRINGFIELD,37.194157,-93.292642,ort,US Census Gazetteer 2024 (place): Springfield city
+MT: KALISPELL,MT/KALISPELL,48.216152,-114.327645,ort,US Census Gazetteer 2024 (place): Kalispell city
+NC: WILMINGTON,NC/WILMINGTON,34.209225,-77.885767,ort,US Census Gazetteer 2024 (place): Wilmington city
+NE: OMAHA,NE/OMAHA,41.262705,-96.053475,ort,US Census Gazetteer 2024 (place): Omaha city
+NH: CONCORD,NH/CONCORD,43.232493,-71.561252,ort,US Census Gazetteer 2024 (place): Concord city
+NH: PORTSMOUTH,NH/PORTSMOUTH,43.060594,-70.780349,ort,US Census Gazetteer 2024 (place): Portsmouth city
+NM: CARLSBAD,NM/CARLSBAD,32.40079,-104.241012,ort,US Census Gazetteer 2024 (place): Carlsbad city
+NM: NAVAJO LAKE,NM/NAVAJO%20LAKE,36.6717657,-107.051753,gewaesser,USGS GNIS: Navajo Lake
+NY: NEW YORK CITY,NY/NYC%20(EML),40.662712,-73.938677,ort,US Census Gazetteer 2024 (place): New York city
+NY: SYRACUSE,NY/SYRACUSE,43.040998,-76.143554,ort,US Census Gazetteer 2024 (place): Syracuse city
+NY: YAPHANK,NY/YAPHANK,40.83101,-72.93165,ort,US Census Gazetteer 2024 (place): Yaphank CDP
+OH: COLUMBUS,OH/COLUMBUS,39.983938,-82.984882,ort,US Census Gazetteer 2024 (place): Columbus city
+OK: TULSA,OK/TULSA,36.127949,-95.902316,ort,US Census Gazetteer 2024 (place): Tulsa city
+OR: CORVALLIS,OR/CORVALLIS,44.569949,-123.278285,ort,US Census Gazetteer 2024 (place): Corvallis city
+PA: BLOOMSBURG,PA/BLOOMSBURG,41.002717,-76.45658,ort,US Census Gazetteer 2024 (place): Bloomsburg town
+PR: SAN JUAN,PR/SAN%20JUAN,18.404559,-66.063746,ort,US Census Gazetteer 2024 (place): San Juan zona urbana
+TN: MEMPHIS,TN/MEMPHIS,35.109164,-89.968511,ort,US Census Gazetteer 2024 (place): Memphis city
+TX: EL PASO,TX/EL%20PASO,31.84778,-106.431106,ort,US Census Gazetteer 2024 (place): El Paso city
+TX: FORT WORTH,TX/FT.%20WORTH,32.781954,-97.348573,ort,US Census Gazetteer 2024 (place): Fort Worth city
+TX: HARLINGEN,TX/HARLINGEN,26.191204,-97.697383,ort,US Census Gazetteer 2024 (place): Harlingen city
+TX: HOUSTON,TX/HOUSTON,29.785743,-95.388806,ort,US Census Gazetteer 2024 (place): Houston city
+TX: LAREDO,TX/LAREDO,27.560379,-99.489181,ort,US Census Gazetteer 2024 (place): Laredo city
+TX: LUBBOCK,TX/LUBBOCK,33.561901,-101.888883,ort,US Census Gazetteer 2024 (place): Lubbock city
+TX: SAN ANGELO,TX/SAN%20ANGELO,31.441078,-100.450499,ort,US Census Gazetteer 2024 (place): San Angelo city
+WA: RICHLAND,WA/RICHLAND,46.28698,-119.294045,ort,US Census Gazetteer 2024 (place): Richland city
+WI: MILWAUKEE,WI/MILWAUKEE,43.063348,-87.966695,ort,US Census Gazetteer 2024 (place): Milwaukee city
+WI: SHAWANO,WI/SHAWANO,44.777894,-88.586019,ort,US Census Gazetteer 2024 (place): Shawano city
+WY: CASPER,WY/CASPER,42.84212,-106.321282,ort,US Census Gazetteer 2024 (place): Casper city
+AK: ANCHORAGE,ak/anchorage,61.17425,-149.284329,ort,US Census Gazetteer 2024 (place): Anchorage municipality
+AK: JUNEAU,ak/juneau,58.37291,-134.178445,ort,US Census Gazetteer 2024 (place): Juneau city and borough
+AZ: TUCSON,az/tucson,32.153036,-110.870773,ort,US Census Gazetteer 2024 (place): Tucson city
+CA: SACRAMENTO,ca/sacramento,38.567694,-121.468161,ort,US Census Gazetteer 2024 (place): Sacramento city
+FL: MIAMI,fl/miami,25.775163,-80.208615,ort,US Census Gazetteer 2024 (place): Miami city
+GA: AUGUSTA,ga/augusta,33.365531,-82.073422,ort,US Census Gazetteer 2024 (place): Augusta-Richmond County consolidated government (balance)
+IA: DES MOINES,ia/des%20moines,41.57259,-93.610243,ort,US Census Gazetteer 2024 (place): Des Moines city
+IL: AURORA,il/aurora,41.763455,-88.290099,ort,US Census Gazetteer 2024 (place): Aurora city
+IL: CHAMPAIGN,il/champaign,40.114099,-88.274619,ort,US Census Gazetteer 2024 (place): Champaign city
+IL: CHICAGO,il/chicago,41.837045,-87.684939,ort,US Census Gazetteer 2024 (place): Chicago city
+IN: FORT WAYNE,in/fort%20wayne,41.088193,-85.142791,ort,US Census Gazetteer 2024 (place): Fort Wayne city
+KS: DODGE CITY,ks/dodge%20city,37.76067,-100.017863,ort,US Census Gazetteer 2024 (place): Dodge City city
+KY: LEXINGTON,ky/lexington,38.040678,-84.458272,ort,US Census Gazetteer 2024 (place): Lexington-Fayette urban county
+KY: PADUCAH,ky/paducah,37.070892,-88.644477,ort,US Census Gazetteer 2024 (place): Paducah city
+ME: PORTLAND,me/portland,43.633157,-70.185305,ort,US Census Gazetteer 2024 (place): Portland city
+MI: BAY CITY,mi/bay%20city,43.590062,-83.888421,ort,US Census Gazetteer 2024 (place): Bay City city
+MN: DULUTH,mn/duluth,46.774458,-92.134135,ort,US Census Gazetteer 2024 (place): Duluth city
+MO: ST. LOUIS,mo/st.%20louis,38.635699,-90.244582,ort,US Census Gazetteer 2024 (place): St. Louis city
+MS: JACKSON,ms/jackson,32.315834,-90.21285,ort,US Census Gazetteer 2024 (place): Jackson city
+MT: BILLINGS,mt/billings,45.788538,-108.552475,ort,US Census Gazetteer 2024 (place): Billings city
+NC: CHARLOTTE,nc/charlotte,35.209045,-80.83099,ort,US Census Gazetteer 2024 (place): Charlotte city
+NC: GREENSBORO,nc/greensboro,36.09485,-79.823624,ort,US Census Gazetteer 2024 (place): Greensboro city
+NC: RALEIGH,nc/raleigh,35.831868,-78.641042,ort,US Census Gazetteer 2024 (place): Raleigh city
+ND: BISMARCK,nd/bismarck,46.814583,-100.770089,ort,US Census Gazetteer 2024 (place): Bismarck city
+NE: KEARNEY,ne/kearney,40.701745,-99.082312,ort,US Census Gazetteer 2024 (place): Kearney city
+NE: LINCOLN,ne/lincoln,40.810284,-96.674856,ort,US Census Gazetteer 2024 (place): Lincoln city
+NJ: EDISON,nj/edison,40.504396,-74.348843,ort,US Census Gazetteer 2024 (cousubs): Edison township
+NM: ALBUQUERQUE,nm/albuquerque,35.10478,-106.646809,ort,US Census Gazetteer 2024 (place): Albuquerque city
+NV: LAS VEGAS,nv/las%20vegas,36.233499,-115.264037,ort,US Census Gazetteer 2024 (place): Las Vegas city
+NV: RENO,nv/reno,39.549097,-119.849907,ort,US Census Gazetteer 2024 (place): Reno city
+NY: ALBANY,ny/albany,42.665745,-73.798353,ort,US Census Gazetteer 2024 (place): Albany city
+NY: LOCKPORT,ny/buffalo,42.892492,-78.859686,ort,US Census Gazetteer 2024 (place): Buffalo city
+NY: ROCHESTER,ny/rochester,43.169927,-77.616891,ort,US Census Gazetteer 2024 (place): Rochester city
+OH: CINCINNATI,oh/cincinnati,39.140183,-84.505829,ort,US Census Gazetteer 2024 (place): Cincinnati city
+OH: CLEVELAND,oh/cleveland,41.478462,-81.679435,ort,US Census Gazetteer 2024 (place): Cleveland city
+OH: TOLEDO,oh/toledo,41.664071,-83.581861,ort,US Census Gazetteer 2024 (place): Toledo city
+OK: OKLAHOMA CITY,ok/oklahoma%20city,35.467079,-97.513657,ort,US Census Gazetteer 2024 (place): Oklahoma City city
+OR: PORTLAND,or/portland,45.536951,-122.649971,ort,US Census Gazetteer 2024 (place): Portland city
+PA: PHILADELPHIA,pa/philadelphia,40.009376,-75.133346,ort,US Census Gazetteer 2024 (place): Philadelphia city
+PA: PITTSBURGH,pa/pittsburgh,40.439936,-79.975676,ort,US Census Gazetteer 2024 (place): Pittsburgh city
+RI: PROVIDENCE,ri/providence,41.823056,-71.418784,ort,US Census Gazetteer 2024 (place): Providence city
+SC: COLUMBIA,sc/columbia,34.040519,-80.906099,ort,US Census Gazetteer 2024 (place): Columbia city
+SD: PIERRE,sd/pierre,44.375163,-100.319996,ort,US Census Gazetteer 2024 (place): Pierre city
+SD: RAPID CITY,sd/rapid%20city,44.071071,-103.217924,ort,US Census Gazetteer 2024 (place): Rapid City city
+TN: KNOXVILLE,tn/knoxville,35.97068,-83.94927,ort,US Census Gazetteer 2024 (place): Knoxville city
+TN: NASHVILLE,tn/nashville,36.1718,-86.785002,ort,US Census Gazetteer 2024 (place): Nashville-Davidson metropolitan government (balance)
+TX: AMARILLO,tx/amarillo,35.198064,-101.833107,ort,US Census Gazetteer 2024 (place): Amarillo city
+TX: AUSTIN,tx/austin,30.298622,-97.754134,ort,US Census Gazetteer 2024 (place): Austin city
+TX: CORPUS CHRISTI,tx/corpus%20christi,27.754252,-97.173385,ort,US Census Gazetteer 2024 (place): Corpus Christi city
+TX: DALLAS,tx/dallas,32.793333,-96.766513,ort,US Census Gazetteer 2024 (place): Dallas city
+TX: SAN ANTONIO,tx/san%20antonio,29.462809,-98.524635,ort,US Census Gazetteer 2024 (place): San Antonio city
+UT: SALT LAKE CITY,ut/salt%20lake%20city,40.776928,-111.930991,ort,US Census Gazetteer 2024 (place): Salt Lake City city
+UT: ST. GEORGE,ut/st.%20george,37.077006,-113.576534,ort,US Census Gazetteer 2024 (place): St. George city
+VA: HARRISONBURG,va/harrisonburg,38.436255,-78.873303,ort,US Census Gazetteer 2024 (place): Harrisonburg city
+VA: RICHMOND,va/richmond,37.531399,-77.476009,ort,US Census Gazetteer 2024 (place): Richmond city
+VA: VIRGINIA BEACH,va/virginia%20beach,36.779525,-76.029142,ort,US Census Gazetteer 2024 (place): Virginia Beach city
+VT: BURLINGTON,vt/burlington,44.491927,-73.238882,ort,US Census Gazetteer 2024 (place): Burlington city
+WA: ELLENSBURG,wa/ellensburg,47.000124,-120.54954,ort,US Census Gazetteer 2024 (place): Ellensburg city
+WA: OLYMPIA,wa/olympia,47.040604,-122.895,ort,US Census Gazetteer 2024 (place): Olympia city
+WA: SEATTLE,wa/seattle,47.619335,-122.351538,ort,US Census Gazetteer 2024 (place): Seattle city
+WA: SPOKANE,wa/spokane,47.666935,-117.433322,ort,US Census Gazetteer 2024 (place): Spokane city
+WI: LA CROSSE,wi/la%20crosse,43.824685,-91.224616,ort,US Census Gazetteer 2024 (place): La Crosse city
+WI: MADISON,wi/madison,43.087815,-89.429856,ort,US Census Gazetteer 2024 (place): Madison city
+WV: CHARLESTON,wv/charleston,38.348692,-81.632324,ort,US Census Gazetteer 2024 (place): Charleston city

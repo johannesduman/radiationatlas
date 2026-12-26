@@ -1,0 +1,333 @@
+/*
+ * Lernbereich („Simply explained“ / „Strahlung verstehen“) & Methodik:
+ * Supabase-Docs-Layout: ruhige linke Inhaltsleiste auf breiten Bildschirmen,
+ * offene Abschnitte mit feinen 1px-Trennlinien statt Card-Stapeln,
+ * invertierte Modulnummern und dezent gerahmte interaktive Übungen.
+ */
+
+.docs-layout {
+  display: grid;
+  grid-template-columns: var(--docs-nav-width) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-5));
+  border-right: var(--border-thin) solid var(--color-line);
+  padding-right: var(--space-4);
+}
+
+.docs-sidebar-titel {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-ink-muted);
+  margin: 0 0 var(--space-2);
+}
+
+.docs-inhalt {
+  min-width: 0;
+}
+
+/* Ankerliste: vertikal in der Docs-Sidebar, horizontal auf Mobil */
+.lern-anker {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+}
+
+.lern-anker a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border-left: var(--border-accent) solid transparent;
+  text-decoration: none;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.lern-anker a:hover {
+  color: var(--color-ink);
+  border-left-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.lern-anker-nr {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+  flex: none;
+  min-width: 1.5rem;
+}
+
+/* Offene Lernmodule: nur feine 1px-Trennlinie statt gekapselter Cards */
+.lern-karte {
+  padding: var(--space-6) 0;
+  border-top: var(--border-thin) solid var(--color-line);
+  background: transparent;
+}
+
+.lern-karte:first-of-type {
+  margin-top: var(--space-2);
+}
+
+.lern-modul-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.lern-karte h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.lern-modul-kopf h2 {
+  margin: 0;
+}
+
+.lern-grafik {
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.lern-grafik svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lern-grafik figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.lern-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.lern-tabelle th {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line-strong);
+}
+
+.lern-tabelle td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line);
+  vertical-align: top;
+}
+
+.lern-hinweis {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-accent) solid var(--color-accent);
+  background: var(--color-accent-soft);
+  font-size: var(--text-sm);
+}
+
+/* --- Interaktive Spiele / Labore (dezenter 1px-Kasten wie Supabase Docs Prompt-Box) --- */
+
+.spiel-box {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+}
+
+.spiel-box h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-h3);
+}
+
+.spiel-intro {
+  margin: 0 0 var(--space-4);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.spiel-gruppe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.spiel-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-ink-muted);
+  margin: 0 0 var(--space-2);
+}
+
+.spiel-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.spiel-knopf:hover:not(:disabled) {
+  background: var(--color-surface-subtle);
+}
+
+.spiel-knopf[aria-pressed="true"],
+.spiel-knopf--aktiv {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.spiel-knopf:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.spiel-ergebnis {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-accent) solid var(--color-line-strong);
+  background: var(--color-surface-subtle);
+  font-size: var(--text-sm);
+}
+
+.spiel-ergebnis--ok {
+  border-left-color: var(--status-success);
+  background: var(--status-success-bg);
+}
+
+.spiel-ergebnis--hinweis {
+  border-left-color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+/* Sortierer: Hairline-Zeilen statt gekapselter Einzelboxen */
+.sort-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.sort-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line);
+  border-left: var(--border-accent) solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sort-zeile--richtig {
+  background: var(--status-success-bg);
+  border-left-color: var(--status-success);
+}
+
+.sort-ok {
+  color: var(--status-success);
+  font-weight: var(--weight-semibold);
+}
+
+.sort-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sort-text small {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.sort-aktionen {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.sort-aktionen .spiel-knopf {
+  min-width: var(--touch-min);
+  padding: 0;
+}
+
+/* Detektiv-Quiz */
+.detektiv-optionen {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.detektiv-option {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: var(--space-2) var(--space-4);
+}
+
+.detektiv-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+/* Schmale Bildschirme: Docs-Sidebar klappt zu kompakter horizontaler Ankerleiste */
+@media (max-width: 959px) {
+  .docs-layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .docs-sidebar {
+    position: static;
+    border-right: 0;
+    border-bottom: var(--border-thin) solid var(--color-line);
+    padding: 0 0 var(--space-3);
+  }
+  .lern-anker {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .lern-anker a {
+    border-left: 0;
+    border: var(--border-thin) solid var(--color-line);
+    border-radius: var(--radius-sm);
+    padding: 0 var(--space-3);
+    background: var(--color-surface);
+  }
+}

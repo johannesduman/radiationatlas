@@ -1,0 +1,10 @@
+{
+  "aktiv": true,
+  "de": "[Behörde] meldet einen Vorfall in [Region]. Folge den Anweisungen der Behörden, nicht dieser Karte. Werte hier können verspätet, unvollständig oder falsch sein.",
+  "en": "[Authority] has reported an incident in [region]. Follow the authorities, not this map. Values here may be delayed, incomplete or wrong.",
+  "link": "https://[Link zur Meldung]",
+  "linktext": {
+    "de": "Zur Behörde",
+    "en": "Go to the authority"
+  }
+}

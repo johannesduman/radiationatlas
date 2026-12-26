@@ -1,0 +1,111 @@
+# RadiationAtlas — Produktions-Stack
+# Dienste: db (PostGIS), backend (FastAPI), caddy (Reverse Proxy + statisches Frontend).
+# Nur Caddy öffnet Ports nach außen (80/443). DB und Backend sind intern.
+#
+# Vor dem ersten Start: .env aus .env.example anlegen und ausfüllen
+# (mindestens POSTGRES_PASSWORD und DOMAIN). Siehe docs/DEPLOYMENT.md.
+
+# Protokolle begrenzen: höchstens 3 × 10 MB je Dienst.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgis/postgis:17-3.7
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
+      POSTGRES_DB: ${POSTGRES_DB:-radiationatlas}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ra} -d ${POSTGRES_DB:-radiationatlas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+    networks: [internal]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      # DSN wird aus den Postgres-Werten zusammengesetzt (+psycopg-Treiber).
+      RADAR_DB_DSN: postgresql+psycopg://${POSTGRES_USER:-ra}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-radiationatlas}
+      RADAR_ADAPTER_DEFAULT_INTERVALL_SEC: "3600"
+      RADAR_ADAPTER_DEFAULT_TIMEOUT_SEC: "30"
+      RADAR_ADAPTER_DEFAULT_RETRY: "3"
+      RADAR_ADAPTER_CIRCUIT_BREAKER_THRESHOLD: "5"
+      # sources.yaml im Container: per Volume gemountet, Pfad hier.
+      RADAR_SOURCES_YAML_PATH: "/sources/sources.yaml"
+      # Rohdaten-Archiv: jeder Quellen-Abruf wird gzip-komprimiert
+      # unter /srv/raw-archive gespeichert (append-only, host-volume persistent).
+      RADAR_RAW_ARCHIVE_DIR: "/srv/raw-archive"
+      # Alarm-Mails: Zugangsdaten und Empfaenger aus .env (leer = aus).
+      RADAR_SMTP_HOST: ${RADAR_SMTP_HOST:-}
+      RADAR_SMTP_PORT: ${RADAR_SMTP_PORT:-465}
+      RADAR_SMTP_USER: ${RADAR_SMTP_USER:-}
+      RADAR_SMTP_PASSWORD: ${RADAR_SMTP_PASSWORD:-}
+      RADAR_ALERT_RECIPIENTS: ${RADAR_ALERT_RECIPIENTS:-}
+    volumes:
+      # Quellen-Register live mountbar → Aenderungen ohne Image-Rebuild.
+      - ./sources:/sources:ro
+      # Rohdaten-Archiv auf dem Host → überlebt Container-Rebuilds.
+      - ./raw-archive:/srv/raw-archive
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+    # Ausgelegt auf 2 GB RAM: bei Speicherproblemen soll nur das Backend
+    # neu starten, nicht der ganze Server haengen.
+    mem_limit: 950m
+    memswap_limit: 950m
+    networks: [internal]
+
+  caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_OPERATOR_NAME: ${VITE_OPERATOR_NAME:-}
+        VITE_OPERATOR_ADDRESS: ${VITE_OPERATOR_ADDRESS:-}
+        VITE_OPERATOR_EMAIL: ${VITE_OPERATOR_EMAIL:-}
+        VITE_OPERATOR_CONTACT_FORM_URL: ${VITE_OPERATOR_CONTACT_FORM_URL:-}
+        VITE_HOSTING_PROVIDER: ${VITE_HOSTING_PROVIDER:-}
+        VITE_SUPERVISORY_AUTHORITY: ${VITE_SUPERVISORY_AUTHORITY:-}
+    ports:
+      # Oeffentlich erreichbar; Zugang per Passwort (siehe Caddyfile).
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Caddyfile live mountbar → Config-Änderungen ohne Image-Rebuild.
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Selbst gehostete PMTiles: ./pmtiles/*.pmtiles hier ablegen.
+      - ./pmtiles:/srv/pmtiles:ro
+      # Hinweisbanner (tools/hinweis): Ordner statt Datei, damit Aenderungen sofort gelten.
+      - ./hinweis:/srv/hinweis:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN in .env setzen}
+      SITE_USER: ${SITE_USER:-admin}
+      SITE_PASSWORD_HASH: ${SITE_PASSWORD_HASH:-}
+    depends_on:
+      - backend
+    restart: unless-stopped
+    logging: *logging
+    networks: [internal]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
