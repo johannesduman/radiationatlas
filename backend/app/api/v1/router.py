@@ -37,14 +37,15 @@ router = APIRouter()
 router.include_router(chat_router)
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse)
 async def health():
     """Health check."""
     return HealthResponse(status="ok", version="0.1.0")
 
 
+# HEAD: monitoring services such as UptimeRobot check with HEAD.
 # For external monitoring: the HTTP code alone is enough for the monitoring service.
-@router.get("/status", response_model=StatusResponse)
+@router.api_route("/status", methods=["GET", "HEAD"], response_model=StatusResponse)
 def status(antwort: Response, repo: Repository = Depends(get_repository)):
     """Most recent measurement time per active source. 503 if a source is outdated."""
     daten = repo.karte_stationen()

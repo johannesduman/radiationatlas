@@ -563,3 +563,11 @@ def test_stale_und_rejected_sind_nie_letzter_messwert():
     alle_ids = [m.id for m in repo.list_measurements()]
     assert 100 in alle_ids
     assert 101 in alle_ids
+
+
+@pytest.mark.parametrize("path", ["/api/v1/health", "/api/v1/status"])
+def test_head_returns_same_code_as_get(client: TestClient, path: str):
+    """Monitoring services such as UptimeRobot check with HEAD."""
+    antwort = client.head(path)
+    assert antwort.status_code == client.get(path).status_code
+    assert antwort.status_code != 405
