@@ -2,7 +2,7 @@
 # Multi-stage, so that the final image contains no Node.
 
 # --- Stage 1: build the frontend (Vite + React + TypeScript) ---
-FROM node:22-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 
 WORKDIR /fe
 
