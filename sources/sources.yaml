@@ -1,7 +1,7 @@
-# sources.yaml — source register for Strahlungskarte (RadiationAtlas)
+# sources.yaml — source register for RadiationAtlas
 # As of: 2026-12-05. Every active source has a live fetch and a license reference (lizenz_url).
 # Status: aktiv | nur_link | anfrage_offen | ungeprueft
-# Field `anfrage:` = inquiry mail sent (date + contact). 12 sent 2026-12-05; ES (CSN) blocked.
+# Field `anfrage:` = inquiry status.
 
 sources:
   - id: bfs_odl
@@ -138,14 +138,14 @@ sources:
     messgroesse: "Gamma-Dosisleistung (Echtzeit)"
     intervall: "10 min"
     stationen_ca: 183
-    lizenz: "Keine explizite Lizenz gefunden (API öffentlich zugänglich, per Reverse-Engineering des JS-Bundles entdeckt)"
+    lizenz: "Keine explizite Lizenz belegt"
     lizenz_url: "—"
     attribution: "© Consejo de Seguridad Nuclear (CSN)"
     live_abruf: "2026-12-04, HTTP 200"
     felder: "GeoJSON-FeatureCollection mit Stationen + nSv/h-Werten; Zeitserie als JSON-Array"
     letzter_prueftermin: "2026-12-04"
     status: anfrage_offen
-    hinweis: "API nicht offiziell dokumentiert, per JS-Bundle-Analyse gefunden. Keine Lizenz belegt — „öffentlich zugänglich“ ist keine Erlaubnis. Anfrage an CSN stellen, bevor Daten verwendet werden. Wäre technisch die beste europäische Echtzeitquelle."
+    hinweis: "Keine Lizenz belegt — nicht eingebunden, bis eine schriftliche Freigabe vorliegt."
 
   - id: openradiation
     name: "OpenRadiation"
@@ -351,10 +351,10 @@ sources:
     format: "kein Feed identifiziert (frühere JS-Karte entfernt)"
     lizenz: "Nicht identifiziert"
     status: ungeprueft
-    letzter_prueftermin: "2026-12-04 (vertieft)"
-    hinweis: "meteorf.ru/radiation leitet auf meteorf.gov.ru/radiation/ → 404 (Seite nach Domain-Umzug entfernt). OpenData list.csv hat 15+ Datasets (terorg, meteo, climat, pollut …), KEIN Strahlungs-Dataset. Rospotrebnadzor, Gosmonitor, TAIFUN nicht erreichbar. Staatliche Datenlieferung an westliches OS-Projekt realistisch nicht zu erwarten — Bürger-Netzwerke als alternative RU-Abdeckung prüfen."
+    letzter_prueftermin: "2026-12-04"
+    hinweis: "meteorf.ru/radiation leitet auf meteorf.gov.ru/radiation/ → 404. OpenData-Verzeichnis enthält keinen Strahlungs-Datensatz; kein offener Feed gefunden."
 
-  # --- Russia's neighbors (checked in depth 2026-12-04, all ungeprueft) ---
+  # --- Further national networks ---
   - id: by_belgidromet
     name: "Belgidromet Strahlungsmonitoring-Karte"
     land: BY
@@ -372,7 +372,7 @@ sources:
     letzter_prueftermin: "2026-12-04"
     status: anfrage_offen
     anfrage: "2026-12-05, nicht zugestellt"
-    hinweis: "Leaflet-Karte mit µSv/h-Datenstruktur (posts[i]: value, lat, lon, name, date, group; Farbklassen >0.5/0.3–0.5/0.2–0.3/0.1–0.2/<0.1 µSv/h), aber posts[] aktuell leer — Server-Rendering defekt. RSS-Feed ebenfalls leer. Infrastruktur vorhanden, Daten nicht abrufbar. Besonders wichtig wegen Tschernobyl/Gomel. Anfrage hohe Priorität."
+    hinweis: "Leaflet-Karte und RSS-Feed liefern derzeit keine Daten."
 
   - id: kz_kazhydromet
     name: "Kazhydromet Gamma-Hintergrundmonitoring"
@@ -392,7 +392,7 @@ sources:
     letzter_prueftermin: "2026-12-04"
     status: anfrage_offen
     anfrage: "versandt 2026-12-05"
-    hinweis: "Kazhydromet misst Gamma-Hintergrund an 89+6+9=104 Stationen und Beta-Aktivität an 43 Stationen (laut Ecology-Seite bestätigt). Daten nur als HTML/PDF-Bulletins, kein Feed. data.egov.kz ohne dokumentierte Strahlungs-API. Wichtig wegen Semipalatinsk-Testgebiet. Anfrage hohe Priorität."
+    hinweis: "Daten nur als HTML/PDF-Bulletins, kein maschinenlesbarer Feed. data.egov.kz ohne dokumentierte Strahlungs-API."
 
   - id: ge_anrs
     name: "ANRS Monitoring Map"
@@ -410,7 +410,7 @@ sources:
     letzter_prueftermin: "2026-12-04"
     status: anfrage_offen
     anfrage: "versandt 2026-12-05"
-    hinweis: "ANRS betreibt Monitoring-Karte unter /response/monitoring-map (Next.js RSC mit Leaflet/Maplibre). Alle /api/*-Pfade liefern 404. Daten im RSC-Payload eingebettet, ohne Browser-Analyse nicht extrahierbar. Benötigt --http1.1 für TLS. Anfrage mittlere Priorität; ggf. Headless-Browser-Analyse."
+    hinweis: "Monitoring-Karte ohne dokumentierte öffentliche API."
 
   - id: az_eco
     name: "Aserbaidschan Ministerium für Ökologie"
@@ -427,7 +427,7 @@ sources:
     live_abruf: "2026-12-04, HTTP 200"
     letzter_prueftermin: "2026-12-04"
     status: ungeprueft
-    hinweis: "Ministerium existiert, aber keine Strahlungsdaten auf eco.gov.az. ARAS (Agentur für Strahlungssicherheit) hat keine auffindbare Website. Anfrage möglich, aber geringe Erfolgswahrscheinlichkeit."
+    hinweis: "Keine Strahlungsdaten auf dem Portal gefunden."
 
   - id: mn_nema
     name: "Mongolei NEMA"
@@ -444,7 +444,7 @@ sources:
     live_abruf: "2026-12-04, HTTP 200"
     letzter_prueftermin: "2026-12-04"
     status: ungeprueft
-    hinweis: "NEMA verweist auf disaster-nemamng.opendata.arcgis.com, der aber versehentlich Boulder/Colorado-Daten hostet (nicht Mongolei). data.gov.mn nicht erreichbar. opendata.mn ist Next.js-Portal ohne Strahlungsdatensatz. Anfrage möglich, aber keine Infrastruktur erkennbar."
+    hinweis: "Kein Strahlungsdatensatz im Open-Data-Portal gefunden."
 
   - id: in_aerb
     name: "AERB / BARC Radiation Monitoring"
