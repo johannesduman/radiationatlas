@@ -12,11 +12,15 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
     last_visitor_message_at timestamptz,
     last_owner_reply_at     timestamptz,
     unanswered_since        timestamptz,
-    email_escalated_at      timestamptz
+    email_escalated_at      timestamptz,
+    telegram_topic_id       bigint
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat_sessions_short_code
     ON chat_sessions (short_code);
+
+CREATE INDEX IF NOT EXISTS idx_chat_sessions_telegram_topic
+    ON chat_sessions (telegram_topic_id);
 
 CREATE INDEX IF NOT EXISTS idx_chat_sessions_unanswered
     ON chat_sessions (unanswered_since, email_escalated_at);

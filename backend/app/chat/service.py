@@ -318,10 +318,46 @@ class ChatService:
             messages=[_to_message_read(m) for m in messages],
         )
 
+    def _uses_forum_topics(self) -> bool:
+        """Group/supergroup chat IDs are negative; create one Topic per visitor inquiry."""
+        return self._cfg.telegram_owner_chat_id.strip().startswith("-")
+
+    async def _ensure_session_topic(self, session: SessionRecord) -> Optional[int]:
+        """Create and persist a dedicated Telegram Forum Topic for this session if configured."""
+        if session.telegram_topic_id is not None:
+            return session.telegram_topic_id
+        if not self._uses_forum_topics() or self._telegram is None:
+            return None
+
+        page_suffix = f" · {session.page_path}" if session.page_path else ""
+        topic_name = f"#{session.short_code}{page_suffix}"[:120]
+        topic_id = await self._telegram.create_forum_topic(
+            chat_id=self._cfg.telegram_owner_chat_id,
+            name=topic_name,
+        )
+        if topic_id is not None:
+            self._store.set_session_telegram_topic_id(session.id, topic_id)
+            session.telegram_topic_id = topic_id
+        return topic_id
+
     def _format_telegram_visitor_message(
-        self, session: SessionRecord, body: str, emailed: bool
+        self,
+        session: SessionRecord,
+        body: str,
+        emailed: bool,
+        in_topic: bool = False,
     ) -> str:
         header_tag = f"#{session.short_code}"
+        if in_topic:
+            meta: list[str] = []
+            if session.visitor_email:
+                meta.append(f"Email: {session.visitor_email}")
+            if emailed:
+                meta.append("Forwarded via email (quiet hours/away)")
+            if meta:
+                return f"{body}\n\n— " + " · ".join(meta)
+            return body
+
         lines = [f"💬 RadiationAtlas Chat [{header_tag}]"]
         if session.page_path:
             lines.append(f"Page: {session.page_path}")
@@ -407,13 +443,15 @@ class ChatService:
         system_notice: Optional[MessageRecord] = None
 
         if status.available_live and self._telegram is not None:
+            topic_id = await self._ensure_session_topic(session)
             tg_text = self._format_telegram_visitor_message(
-                session, req.body, emailed=False
+                session, req.body, emailed=False, in_topic=(topic_id is not None)
             )
             tg_msg_id = await self._telegram.send_message(
                 chat_id=self._cfg.telegram_owner_chat_id,
                 text=tg_text,
                 disable_notification=False,
+                message_thread_id=topic_id,
             )
             if tg_msg_id is not None:
                 self._store.set_message_telegram_id(visitor_msg.id, tg_msg_id)
@@ -444,13 +482,18 @@ class ChatService:
 
             # Still copy silently to Telegram if configured so the owner can reply later.
             if self.is_telegram_configured() and self._telegram is not None:
+                topic_id = await self._ensure_session_topic(session)
                 tg_text = self._format_telegram_visitor_message(
-                    session, req.body, emailed=emailed_immediately
+                    session,
+                    req.body,
+                    emailed=emailed_immediately,
+                    in_topic=(topic_id is not None),
                 )
                 tg_msg_id = await self._telegram.send_message(
                     chat_id=self._cfg.telegram_owner_chat_id,
                     text=tg_text,
                     disable_notification=True,
+                    message_thread_id=topic_id,
                 )
                 if tg_msg_id is not None:
                     self._store.set_message_telegram_id(visitor_msg.id, tg_msg_id)
@@ -528,6 +571,7 @@ class ChatService:
                         f"after {timeout_min} min without a reply."
                     ),
                     disable_notification=True,
+                    message_thread_id=session.telegram_topic_id,
                 )
             escalated_count += 1
 
@@ -550,6 +594,11 @@ class ChatService:
         if not owner_chat_id or chat_id != owner_chat_id:
             return False
 
+        # Ignore messages sent by bots (including this bot itself)
+        sender_user = message.get("from")
+        if isinstance(sender_user, dict) and sender_user.get("is_bot") is True:
+            return False
+
         text = (message.get("text") or "").strip()
         if not text:
             return False
@@ -557,11 +606,16 @@ class ChatService:
         now_utc = now or self._clock()
         msg_id = message.get("message_id")
         tg_msg_id = int(msg_id) if isinstance(msg_id, int) else None
+        raw_thread_id = message.get("message_thread_id")
+        thread_id = int(raw_thread_id) if isinstance(raw_thread_id, int) else None
 
-        # Owner commands
-        lower = text.lower()
-        if lower == "/away" or lower.startswith("/away "):
-            reason = text[5:].strip()
+        # Owner commands (strip optional @botname suffix used in groups)
+        first_token = text.split(None, 1)[0].lower()
+        cmd = first_token.split("@", 1)[0]
+        cmd_arg = text.split(None, 1)[1].strip() if len(text.split(None, 1)) > 1 else ""
+
+        if cmd == "/away":
+            reason = cmd_arg
             self._store.set_state("owner_away", "true", now_utc)
             self._store.set_state("owner_away_reason", reason, now_utc)
             reply = (
@@ -570,20 +624,23 @@ class ChatService:
                 else "🌙 Away mode enabled. Incoming messages will go straight to email."
             )
             if self._telegram is not None:
-                await self._telegram.send_message(owner_chat_id, reply)
+                await self._telegram.send_message(
+                    owner_chat_id, reply, message_thread_id=thread_id
+                )
             return True
 
-        if lower == "/online" or lower.startswith("/online "):
+        if cmd == "/online":
             self._store.set_state("owner_away", "false", now_utc)
             self._store.set_state("owner_away_reason", "", now_utc)
             if self._telegram is not None:
                 await self._telegram.send_message(
                     owner_chat_id,
                     "✅ Back online. Live Telegram replies are active outside quiet hours.",
+                    message_thread_id=thread_id,
                 )
             return True
 
-        if lower == "/status":
+        if cmd == "/status":
             st = self.get_status(now_utc)
             unanswered = self._store.count_unanswered_sessions()
             summary = (
@@ -596,31 +653,56 @@ class ChatService:
             if st.away_reason:
                 summary += f"\nAway reason: {st.away_reason}"
             if self._telegram is not None:
-                await self._telegram.send_message(owner_chat_id, summary)
+                await self._telegram.send_message(
+                    owner_chat_id, summary, message_thread_id=thread_id
+                )
             return True
 
-        if lower == "/help" or lower == "/start":
+        if cmd == "/close":
+            if thread_id is not None and self._telegram is not None:
+                topic_session = self._store.find_session_by_telegram_topic_id(thread_id)
+                await self._telegram.close_forum_topic(owner_chat_id, thread_id)
+                label = f"[#{topic_session.short_code}]" if topic_session else ""
+                await self._telegram.send_message(
+                    owner_chat_id,
+                    f"🔒 Closed topic {label}.".strip(),
+                    disable_notification=True,
+                    message_thread_id=thread_id,
+                )
+            return True
+
+        if cmd in ("/help", "/start"):
             help_text = (
                 "RadiationAtlas Creator Chat commands:\n"
-                "• Reply directly to any visitor message to answer it\n"
-                "• Or send #<code_id> <your reply>\n"
+                "• In a Forum Topic group: simply write inside a visitor's topic to reply\n"
+                "• Or reply directly to any visitor message / send #<code_id> <reply>\n"
+                "• /close — archive the current visitor topic\n"
                 "• /away [reason] — route new chats straight to email\n"
                 "• /online — re-enable live chat\n"
                 "• /status — show availability and open chats"
             )
             if self._telegram is not None:
-                await self._telegram.send_message(owner_chat_id, help_text)
+                await self._telegram.send_message(
+                    owner_chat_id, help_text, message_thread_id=thread_id
+                )
             return True
 
         # Route owner reply to the matching visitor session
         target_session: Optional[SessionRecord] = None
+        routed_via_topic = False
         reply_body = text
 
-        reply_to = message.get("reply_to_message")
-        if isinstance(reply_to, dict) and isinstance(reply_to.get("message_id"), int):
-            target_session = self._store.find_session_by_telegram_message_id(
-                int(reply_to["message_id"])
-            )
+        if thread_id is not None:
+            target_session = self._store.find_session_by_telegram_topic_id(thread_id)
+            if target_session is not None:
+                routed_via_topic = True
+
+        if target_session is None:
+            reply_to = message.get("reply_to_message")
+            if isinstance(reply_to, dict) and isinstance(reply_to.get("message_id"), int):
+                target_session = self._store.find_session_by_telegram_message_id(
+                    int(reply_to["message_id"])
+                )
 
         if target_session is None:
             match = _SHORT_CODE_RE.match(text)
@@ -633,7 +715,8 @@ class ChatService:
             if self._telegram is not None:
                 await self._telegram.send_message(
                     owner_chat_id,
-                    "Please reply directly to a visitor message, or prefix your reply with #<code> <message>.",
+                    "Please write inside a visitor's topic, reply directly to a visitor message, or prefix with #<code> <message>.",
+                    message_thread_id=thread_id,
                 )
             return True
 
@@ -648,7 +731,7 @@ class ChatService:
             telegram_message_id=tg_msg_id,
         )
         self._store.mark_owner_reply(target_session.id, now_utc)
-        if self._telegram is not None:
+        if self._telegram is not None and not routed_via_topic:
             await self._telegram.send_message(
                 owner_chat_id,
                 f"✅ Delivered to [#{target_session.short_code}].",

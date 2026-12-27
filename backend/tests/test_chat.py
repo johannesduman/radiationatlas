@@ -22,18 +22,22 @@ from app.schemas.chat import ChatSendMessageRequest
 
 
 class FakeTelegram:
-    """In-memory Telegram transport recording outbound messages."""
+    """In-memory Telegram transport recording outbound messages and forum topics."""
 
     def __init__(self, fail_sends: bool = False) -> None:
         self.sent: list[dict[str, Any]] = []
+        self.topics_created: list[dict[str, Any]] = []
+        self.topics_closed: list[dict[str, Any]] = []
         self.fail_sends = fail_sends
         self._next_id = 500
+        self._next_topic_id = 100
 
     async def send_message(
         self,
         chat_id: str,
         text: str,
         disable_notification: bool = False,
+        message_thread_id: Optional[int] = None,
     ) -> Optional[int]:
         if self.fail_sends:
             return None
@@ -45,9 +49,34 @@ class FakeTelegram:
                 "chat_id": chat_id,
                 "text": text,
                 "disable_notification": disable_notification,
+                "message_thread_id": message_thread_id,
             }
         )
         return msg_id
+
+    async def create_forum_topic(
+        self,
+        chat_id: str,
+        name: str,
+    ) -> Optional[int]:
+        if self.fail_sends:
+            return None
+        topic_id = self._next_topic_id
+        self._next_topic_id += 1
+        self.topics_created.append(
+            {"chat_id": chat_id, "name": name, "message_thread_id": topic_id}
+        )
+        return topic_id
+
+    async def close_forum_topic(
+        self,
+        chat_id: str,
+        message_thread_id: int,
+    ) -> bool:
+        self.topics_closed.append(
+            {"chat_id": chat_id, "message_thread_id": message_thread_id}
+        )
+        return True
 
     async def get_updates(
         self, offset: Optional[int] = None, timeout_sec: int = 25
@@ -393,3 +422,96 @@ def test_chat_http_endpoints_and_rate_limit():
         assert blocked.status_code == 429
     finally:
         app.dependency_overrides.pop(get_chat_service, None)
+
+
+@pytest.mark.asyncio
+async def test_forum_supergroup_creates_separate_topic_per_inquiry():
+    now = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+    group_id = "-1001234567890"
+    service, _, telegram, emails, current_time = _make_service(
+        now, telegram_owner_chat_id=group_id
+    )
+
+    # Visitor A sends two messages -> exactly ONE topic created and reused
+    res_a1 = await service.send_visitor_message(
+        ChatSendMessageRequest(body="Hi, visitor A here", locale="de", page_path="/de/")
+    )
+    await service.send_visitor_message(
+        ChatSendMessageRequest(
+            session_id=res_a1.session_id,
+            body="Second message from A",
+            locale="de",
+            page_path="/de/",
+        )
+    )
+
+    # Visitor B starts a new inquiry -> gets a SEPARATE topic
+    res_b = await service.send_visitor_message(
+        ChatSendMessageRequest(body="Hi, visitor B here", locale="en", page_path="/sources")
+    )
+
+    assert len(telegram.topics_created) == 2
+    topic_a = telegram.topics_created[0]["message_thread_id"]
+    topic_b = telegram.topics_created[1]["message_thread_id"]
+    assert topic_a != topic_b
+    assert telegram.sent[0]["message_thread_id"] == topic_a
+    assert telegram.sent[1]["message_thread_id"] == topic_a
+    assert telegram.sent[2]["message_thread_id"] == topic_b
+
+    # Bot's own messages in the group must be ignored
+    bot_ignored = await service.handle_telegram_update(
+        {
+            "update_id": 20,
+            "message": {
+                "message_id": 900,
+                "from": {"id": 123, "is_bot": True},
+                "chat": {"id": int(group_id)},
+                "message_thread_id": topic_a,
+                "text": "Echo from bot",
+            },
+        }
+    )
+    assert bot_ignored is False
+
+    # Owner simply types inside topic A (no reply_to_message, no #code needed)
+    await service.handle_telegram_update(
+        {
+            "update_id": 21,
+            "message": {
+                "message_id": 901,
+                "from": {"id": 42, "is_bot": False},
+                "chat": {"id": int(group_id)},
+                "message_thread_id": topic_a,
+                "text": "Hello Visitor A!",
+            },
+        }
+    )
+
+    # Reply goes ONLY to Visitor A, never to Visitor B
+    session_a = service.get_session(res_a1.session_id)
+    session_b = service.get_session(res_b.session_id)
+    assert session_a is not None and session_b is not None
+    assert any(m.sender == "owner" and m.body == "Hello Visitor A!" for m in session_a.messages)
+    assert not any(m.sender == "owner" for m in session_b.messages)
+
+    # Timeout escalation for unanswered Visitor B posts into Topic B
+    current_time[0] = now + timedelta(minutes=11)
+    assert await service.escalate_timed_out_sessions() == 1
+    assert len(emails) == 1
+    assert telegram.sent[-1]["message_thread_id"] == topic_b
+
+    # /close inside Topic A closes that topic cleanly
+    await service.handle_telegram_update(
+        {
+            "update_id": 22,
+            "message": {
+                "message_id": 902,
+                "from": {"id": 42, "is_bot": False},
+                "chat": {"id": int(group_id)},
+                "message_thread_id": topic_a,
+                "text": "/close",
+            },
+        }
+    )
+    assert len(telegram.topics_closed) == 1
+    assert telegram.topics_closed[0]["message_thread_id"] == topic_a

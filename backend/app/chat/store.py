@@ -33,6 +33,7 @@ class SessionRecord:
     last_owner_reply_at: Optional[datetime]
     unanswered_since: Optional[datetime]
     email_escalated_at: Optional[datetime]
+    telegram_topic_id: Optional[int] = None
 
 
 @dataclass
@@ -64,6 +65,14 @@ class ChatStore(Protocol):
     def find_session_by_telegram_message_id(
         self, telegram_message_id: int
     ) -> Optional[SessionRecord]: ...
+
+    def find_session_by_telegram_topic_id(
+        self, telegram_topic_id: int
+    ) -> Optional[SessionRecord]: ...
+
+    def set_session_telegram_topic_id(
+        self, session_id: str, telegram_topic_id: int
+    ) -> None: ...
 
     def update_session_email(
         self, session_id: str, visitor_email: Optional[str], now: datetime
@@ -182,6 +191,23 @@ class InMemoryChatStore:
                     return self._sessions.get(msg.session_id)
             return None
 
+    def find_session_by_telegram_topic_id(
+        self, telegram_topic_id: int
+    ) -> Optional[SessionRecord]:
+        with self._lock:
+            for session in self._sessions.values():
+                if session.telegram_topic_id == telegram_topic_id:
+                    return session
+            return None
+
+    def set_session_telegram_topic_id(
+        self, session_id: str, telegram_topic_id: int
+    ) -> None:
+        with self._lock:
+            session = self._sessions.get(session_id)
+            if session is not None:
+                session.telegram_topic_id = telegram_topic_id
+
     def update_session_email(
         self, session_id: str, visitor_email: Optional[str], now: datetime
     ) -> Optional[SessionRecord]:
@@ -298,6 +324,11 @@ def _to_session_record(row: ChatSession) -> SessionRecord:
         last_owner_reply_at=row.last_owner_reply_at,
         unanswered_since=row.unanswered_since,
         email_escalated_at=row.email_escalated_at,
+        telegram_topic_id=(
+            int(row.telegram_topic_id)
+            if row.telegram_topic_id is not None
+            else None
+        ),
     )
 
 
@@ -387,6 +418,28 @@ class DbChatStore:
                 return None
             row = db.get(ChatSession, msg.session_id)
             return _to_session_record(row) if row is not None else None
+
+    def find_session_by_telegram_topic_id(
+        self, telegram_topic_id: int
+    ) -> Optional[SessionRecord]:
+        with self._session_factory() as db:
+            stmt = (
+                select(ChatSession)
+                .where(ChatSession.telegram_topic_id == telegram_topic_id)
+                .order_by(ChatSession.updated_at.desc())
+                .limit(1)
+            )
+            row = db.scalars(stmt).first()
+            return _to_session_record(row) if row is not None else None
+
+    def set_session_telegram_topic_id(
+        self, session_id: str, telegram_topic_id: int
+    ) -> None:
+        with self._session_factory() as db:
+            row = db.get(ChatSession, session_id)
+            if row is not None:
+                row.telegram_topic_id = telegram_topic_id
+                db.commit()
 
     def update_session_email(
         self, session_id: str, visitor_email: Optional[str], now: datetime

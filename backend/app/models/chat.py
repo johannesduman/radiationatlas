@@ -37,6 +37,7 @@ class ChatSession(Base):
     last_owner_reply_at = Column(DateTime(timezone=True))
     unanswered_since = Column(DateTime(timezone=True))
     email_escalated_at = Column(DateTime(timezone=True))
+    telegram_topic_id = Column(BigInteger, index=True)
 
     __table_args__ = (
         Index("idx_chat_sessions_unanswered", "unanswered_since", "email_escalated_at"),
