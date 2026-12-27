@@ -18,7 +18,7 @@
 
 /* Keep clear of MapLibre bottom-right attribution on desktop map view. */
 .creator-corner--map {
-  bottom: 42px;
+  bottom: 72px; /* page footer + one-line map attribution */
   right: 14px;
 }
 

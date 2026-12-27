@@ -34,11 +34,6 @@
 .kartenseite .knopf-rund,
 .kartenseite select,
 .kartenseite input:not([type="range"]) {
-  border-color: var(--color-field);
-}
-
-.kartenseite select,
-.kartenseite input:not([type="range"]) {
   min-height: var(--touch-min);
   border: var(--border-thin) solid var(--color-line-strong);
   border-radius: var(--radius-sm);
@@ -46,6 +41,11 @@
   color: var(--color-ink);
   font: inherit;
   font-size: var(--text-sm);
+}
+
+.kartenseite select,
+.kartenseite input:not([type="range"]) {
+  border-color: var(--color-field);
 }
 
 /* Below 16 px, iOS zooms into the field when it is tapped. */
@@ -476,7 +476,7 @@
   pointer-events: none;
 }
 
-.kartenseite .maplibregl-ctrl-attrib,
+.kartenseite .maplibregl-ctrl.maplibregl-ctrl-attrib,
 .kartenseite .maplibregl-ctrl-attrib.maplibregl-compact {
   background: var(--bg);
   color: var(--text-mute);
