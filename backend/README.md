@@ -27,4 +27,5 @@ in `migrations/versions/*.sql`; apply the files in order.
 | `app/adapters/` | Fetch and parse each source |
 | `app/ingest/` | Scheduler, plausibility checks, baseline, classification, storage |
 | `app/api/v1/` | HTTP endpoints |
+| `app/chat/` | Creator chat bridge: storage, Telegram long-polling/Topics, quiet hours & email fallback |
 | `app/models/`, `app/schemas/` | Database models and API schemas |

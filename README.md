@@ -20,6 +20,9 @@ Self-hosted map of environmental radiation readings from public monitoring netwo
 - Flags readings above 50 µSv/h as unusual and keeps them out of the baseline.
 - Runs without cookies, trackers or third-party requests in the browser. Map
   tiles and fonts are self-hosted.
+- Includes a floating GitHub link and optional direct creator chat (cached in
+  `localStorage`, synced to Telegram with one Forum Topic per inquiry, and
+  automatic email fallback during quiet hours, away mode, or reply timeouts).
 
 ## Data sources
 

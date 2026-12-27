@@ -43,6 +43,51 @@ sources every hour (EPA RadNet every six hours).
 
 - `/api/v1/health`: site and backend are running.
 - `/api/v1/status`: 200 if every active source delivered in time, otherwise 503.
+- `/api/v1/chat/status`: creator chat availability (`online`, `quiet_hours`,
+  `away`, or `email_only`) and email fallback readiness.
+
+## Creator chat (Telegram & email fallback)
+
+The floating bottom-right corner shows a GitHub link (`VITE_GITHUB_URL`) and a
+direct chat window. Visitor messages are cached locally in the browser
+(`localStorage`, key `ra-chat-v1`) and stored in PostgreSQL (`0007_chat.sql`,
+`0008_chat_topics.sql`).
+
+### Telegram setup (recommended: one Topic per inquiry)
+
+1. Create a bot with `@BotFather` and put its token into
+   `RADAR_TELEGRAM_BOT_TOKEN` in `.env`.
+2. Create a private Telegram group with only yourself and your bot.
+3. Open group settings, enable **Topics**, and promote the bot to **Admin**
+   with **Manage Topics** permission.
+4. Send a test message in the group, then fetch its negative `-100…` ID:
+
+   ```sh
+   curl -s "https://api.telegram.org/botYOUR_BOT_TOKEN/getUpdates"
+   ```
+
+5. Set `RADAR_TELEGRAM_OWNER_CHAT_ID` to that negative `-100…` ID. Every new
+   visitor session automatically opens its own Forum Topic; write directly
+   inside a topic to reply to that visitor. *(Using a positive private chat ID
+   works too and routes replies via Telegram Reply or `#<code> <message>`.)*
+
+The backend uses outbound Telegram long-polling (`getUpdates`), so it works
+behind Caddy's `basic_auth` without exposing a public webhook.
+
+### Owner commands & automatic email fallback
+
+- `/away [reason]` — route incoming messages straight to email and notify visitors.
+- `/online` — return to live Telegram mode (outside quiet hours).
+- `/status` — display current mode, quiet hours, email readiness, and open chats.
+- `/close` — close/archive the current visitor Topic.
+- `/help` — show available commands.
+
+During quiet hours (`RADAR_CHAT_QUIET_START_HOUR`–`RADAR_CHAT_QUIET_END_HOUR`,
+default `22`–`8` in `RADAR_CHAT_TIMEZONE=Europe/Berlin`), while `/away` is set,
+or if no Telegram reply arrives within `RADAR_CHAT_REPLY_TIMEOUT_SEC` (default
+`600` seconds = 10 minutes), the backend forwards the inquiry by SMTP email to
+`RADAR_CHAT_FALLBACK_EMAIL` (defaulting to the first `RADAR_ALERT_RECIPIENTS`
+entry) and adds an explanatory notice in the visitor's chat window.
 
 ## Backup
 
