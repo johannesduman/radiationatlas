@@ -9,9 +9,9 @@ import { Ladezustand } from "./Zustand";
 import { andereFassung, pfad, SEITEN, seiteZu } from "../seiten";
 
 /**
- * App-Layout: Header (Marke + Navigation + Sprache + Theme), <Outlet/>, Footer.
- * Auf schmalen Fenstern steckt die Navigation in einem Menü; auf der Karte am
- * Handy ersetzt dessen unterer Teil die Fußzeile.
+ * App layout: header (brand + navigation + language + theme), <Outlet/>, footer.
+ * In narrow windows the navigation is inside a menu; on the map on a phone, the
+ * lower part of that menu replaces the footer.
  */
 export function Layout() {
   const { modus, toggle } = useTheme();
@@ -31,7 +31,7 @@ export function Layout() {
   }, [seite, locale]);
   useEffect(() => {
     if (!menueOffen) return;
-    // Die Links stehen im Dokument vor dem Menüknopf: ohne Sprung liefe Tab an ihnen vorbei.
+    // The links precede the menu button in the document: without the jump, Tab would skip them.
     kopf.current?.querySelector<HTMLElement>("nav a")?.focus();
     const klick = (e: PointerEvent) => {
       if (!kopf.current?.contains(e.target as Node)) setMenueOffen(false);
@@ -71,7 +71,7 @@ export function Layout() {
           className="sprach-toggle"
           to={andereFassung(pathname)}
           hrefLang={locale === "de" ? "en" : "de"}
-          // Der sichtbare Text gehört in den Namen (Sprachsteuerung, WCAG 2.5.3).
+          // The visible text belongs in the name (voice control, WCAG 2.5.3).
           aria-label={`${t(`layout.sprache.${locale === "de" ? "en" : "de"}`)}: ${t("layout.sprache.aria", { locale: t(`layout.sprache.${locale}`) })}`}
           title={t("layout.sprache.aria", { locale: t(`layout.sprache.${locale}`) })}
         >
@@ -83,7 +83,7 @@ export function Layout() {
           aria-label={`${t(`layout.theme.${modus === "hell" ? "dunkel" : "hell"}`)}: ${t("layout.theme.aria", { modus: t(`layout.modus.${modus}`) })}`}
           aria-pressed={modus === "dunkel"}
         >
-          {/* Sonne und Mond als Zeichnung: Emojis sehen auf jedem Gerät anders aus. */}
+          {/* Sun and moon as drawings: emojis look different on every device. */}
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             {modus === "hell" ? (
               <path d="M15.5 12.5A6.5 6.5 0 017.5 4.5a6.5 6.5 0 108 8z" />

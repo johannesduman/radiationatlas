@@ -1,19 +1,19 @@
 """
-API-v1-Router: Endpunkte mit Repository-Dependency.
+API v1 router: endpoints with repository dependency.
 
-Alle Endpunkte holen Daten ueber ein Repository (Interface).
-Im Produktivbetrieb liefert `get_repository` ein DbRepository mit SQLAlchemy-Session.
-In Tests wird via `app.dependency_overrides` ein InMemoryRepository eingesetzt.
+All endpoints get their data via a repository (interface).
+In production, `get_repository` returns a DbRepository with an SQLAlchemy session.
+In tests, an InMemoryRepository is injected via `app.dependency_overrides`.
 
-Endpunkte:
+Endpoints:
 - GET /health          → HealthResponse
-- GET /status          → StatusResponse (503, sobald eine aktive Quelle veraltet ist)
+- GET /status          → StatusResponse (503 as soon as an active source is outdated)
 - GET /sources         → list[SourceRead]
-- GET /stations        → list[StationRead]  (Filter: source_id, aktiv; Pagination: limit, offset)
-- GET /stations/{id}   → StationRead (404 falls nicht gefunden)
-- GET /measurements    → list[MeasurementRead] (Filter: station_id, source_id; Pagination)
-- GET /map/stations    → KarteStationen (kompakter Kartendatensatz)
-- GET /map/history     → KarteVerlauf (Tagesmediane, 30 Tage; Filter: station_id)
+- GET /stations        → list[StationRead]  (filter: source_id, aktiv; pagination: limit, offset)
+- GET /stations/{id}   → StationRead (404 if not found)
+- GET /measurements    → list[MeasurementRead] (filter: station_id, source_id; pagination)
+- GET /map/stations    → KarteStationen (compact map dataset)
+- GET /map/history     → KarteVerlauf (daily medians, 30 days; filter: station_id)
 """
 
 from datetime import datetime, timezone
@@ -37,14 +37,14 @@ router = APIRouter()
 
 @router.get("/health", response_model=HealthResponse)
 async def health():
-    """Gesundheitspruefung."""
+    """Health check."""
     return HealthResponse(status="ok", version="0.1.0")
 
 
-# Fuer die Pruefung von aussen: Der HTTP-Code allein genuegt dem Pruefdienst.
+# For external monitoring: the HTTP code alone is enough for the monitoring service.
 @router.get("/status", response_model=StatusResponse)
 def status(antwort: Response, repo: Repository = Depends(get_repository)):
-    """Juengste Messzeit je aktiver Quelle. 503, wenn eine Quelle veraltet ist."""
+    """Most recent measurement time per active source. 503 if a source is outdated."""
     daten = repo.karte_stationen()
     quelle, zeit = daten.felder.index("source_id"), daten.felder.index("zeit")
     neueste: dict[str, int] = {}
@@ -70,7 +70,7 @@ def status(antwort: Response, repo: Repository = Depends(get_repository)):
 
 @router.get("/sources", response_model=list[SourceRead])
 async def list_sources(repo: Repository = Depends(get_repository)):
-    """Alle Quellen aus DB."""
+    """All sources from the DB."""
     return repo.list_sources()
 
 
@@ -82,13 +82,13 @@ async def list_stations(
     offset: int = Query(0, ge=0),
     repo: Repository = Depends(get_repository),
 ):
-    """Messstationen, optional gefiltert nach Quelle und Aktiv-Status."""
+    """Measuring stations, optionally filtered by source and active status."""
     return repo.list_stations(source_id=source_id, aktiv=aktiv, limit=limit, offset=offset)
 
 
 @router.get("/stations/{station_id}", response_model=StationRead)
 async def get_station(station_id: int, repo: Repository = Depends(get_repository)):
-    """Einzelne Station nach ID. 404 falls nicht gefunden."""
+    """Single station by ID. 404 if not found."""
     result = repo.get_station(station_id)
     if result is None:
         raise HTTPException(status_code=404, detail=f"Station {station_id} nicht gefunden")
@@ -103,7 +103,7 @@ async def list_measurements(
     offset: int = Query(0, ge=0),
     repo: Repository = Depends(get_repository),
 ):
-    """Messwerte, optional gefiltert nach Station oder Quelle."""
+    """Readings, optionally filtered by station or source."""
     return repo.list_measurements(
         station_id=station_id, source_id=source_id, limit=limit, offset=offset
     )
@@ -111,7 +111,7 @@ async def list_measurements(
 
 @router.get("/stations/{station_id}/baseline", response_model=BaselineRead)
 async def get_station_baseline(station_id: int, repo: Repository = Depends(get_repository)):
-    """Basislinie (Median + MAD, 30 Tage) einer Station. 404 falls Station nicht existiert."""
+    """Baseline (median + MAD, 30 days) of a station. 404 if the station does not exist."""
     if repo.get_station(station_id) is None:
         raise HTTPException(status_code=404, detail=f"Station {station_id} nicht gefunden")
     return repo.get_baseline(station_id)
@@ -121,7 +121,7 @@ async def get_station_baseline(station_id: int, repo: Repository = Depends(get_r
 async def get_station_classification(
     station_id: int, repo: Repository = Depends(get_repository)
 ):
-    """Einstufung des aktuellsten Messwerts relativ zur Stations-Basislinie."""
+    """Classification of the most recent reading relative to the station baseline."""
     if repo.get_station(station_id) is None:
         raise HTTPException(status_code=404, detail=f"Station {station_id} nicht gefunden")
     return repo.get_classification(station_id)
@@ -131,19 +131,19 @@ async def get_station_classification(
 async def get_station_duplicates(
     station_id: int, repo: Repository = Depends(get_repository)
 ):
-    """Duplikat-Links einer Station (Fall 1 gleicher_ort + Fall 3 koordinaten_nah)."""
+    """Duplicate links of a station (case 1 gleicher_ort + case 3 koordinaten_nah)."""
     if repo.get_station(station_id) is None:
         raise HTTPException(status_code=404, detail=f"Station {station_id} nicht gefunden")
     return repo.get_duplicates(station_id)
 
 
-# Bewusst `def` statt `async def`: FastAPI fuehrt sie im Threadpool aus, damit
-# die laengeren Abfragen den Event-Loop nicht blockieren.
+# Deliberately `def` instead of `async def`: FastAPI runs them in the thread pool so
+# that the longer queries do not block the event loop.
 @router.get("/map/stations", response_model=KarteStationen)
 def karte_stationen(
     station_id: Optional[int] = None, repo: Repository = Depends(get_repository)
 ):
-    """Kompakter Kartendatensatz: alle Stationen in einem Request oder nur eine."""
+    """Compact map dataset: all stations in one request or just one."""
     daten = repo.karte_stationen()
     if station_id is None:
         return daten
@@ -154,5 +154,5 @@ def karte_stationen(
 def karte_verlauf(
     station_id: Optional[int] = None, repo: Repository = Depends(get_repository)
 ):
-    """Tagesmediane der letzten 30 UTC-Tage, fuer alle oder eine Station."""
+    """Daily medians of the last 30 UTC days, for all stations or one station."""
     return repo.karte_verlauf(station_id=station_id)

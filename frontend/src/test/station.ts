@@ -1,6 +1,6 @@
 import type { KartenStation } from "../karte/daten";
 
-/** Teststation mit unauffälligen Vorgaben. */
+/** Test station with unremarkable defaults. */
 export function station(teil: Partial<KartenStation> = {}): KartenStation {
   return {
     id: 1, lon: 10, lat: 50, name: "Teststation", source_id: "bfs_odl", zeit: 1_798_000_000, wert: 0.1,

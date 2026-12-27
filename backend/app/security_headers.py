@@ -1,41 +1,41 @@
 """
-Sicherheits-Header für alle API-Antworten.
+Security headers for all API responses.
 
-Setzt Header gegen Sniffing, Clickjacking, Referrer-Leak und grundlegende
-Permissions. HSTS greift erst richtig, sobald Caddy HTTPS terminiert;
-wir setzen es trotzdem (Preview läuft hinter TLS).
+Sets headers against sniffing, clickjacking, referrer leaks and basic
+permissions. HSTS only really takes effect once Caddy terminates HTTPS;
+we set it anyway (the preview runs behind TLS).
 
-CSP für die SPA kommt als <meta>-Tag im gebauten index.html (siehe
-vite.config.ts-Plugin), nicht hier — die API liefert JSON, keine HTML-Dokumente.
+CSP for the SPA comes as a <meta> tag in the built index.html (see the
+vite.config.ts plugin), not here — the API serves JSON, not HTML documents.
 """
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-# Permissions-Policy: keine Kamera, kein Mikro, kein Autoplay, keine
-# USB/WebRTC/Beacons. Geolocation nur fuer die eigene Seite: "Mein Standort"
-# fragt den Browser erst nach einem Klick, der Ort verlaesst das Geraet nicht.
+# Permissions-Policy: no camera, no microphone, no autoplay, no
+# USB/WebAuthn. Geolocation only for our own site: "Mein Standort"
+# asks the browser only after a click, the location does not leave the device.
 _PERMISSIONS_POLICY = (
     "camera=(), microphone=(), geolocation=(self), autoplay=(), "
     "usb=(), webauthn=(), interest-cohort=()"
 )
 
-# Cache-Control je API-Pfad. Daten ändern sich höchstens stündlich (Ingest);
-# 5 min max-age + stale-while-revalidate halten Wiederhol-Ladungen frisch und
-# schnell.
-# Stabile Listen/Aggregationen:
+# Cache-Control per API path. Data changes at most hourly (ingest);
+# 5 min max-age + stale-while-revalidate keep repeat loads fresh and
+# fast.
+# Stable lists/aggregations:
 _CACHE_LONG = "public, max-age=300, stale-while-revalidate=600"
 _CACHEABLE_LONG = {
     "/api/v1/sources",
-    "/api/v1/stations",  # Listen-Endpoint (mit Querystring als Cache-Key)
+    "/api/v1/stations",  # List endpoint (with the query string as cache key)
     "/api/v1/map/stations",
     "/api/v1/map/history",
 }
 
 
 def _cache_control_for(path: str, method: str) -> str:
-    """Cache-Control für einen API-Pfad. Nicht-GET immer no-store."""
+    """Cache-Control for an API path. Non-GET is always no-store."""
     if method != "GET":
         return "no-store"
     if path in _CACHEABLE_LONG:
@@ -44,7 +44,7 @@ def _cache_control_for(path: str, method: str) -> str:
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Hängt defensive HTTP-Header an jede Antwort."""
+    """Attaches defensive HTTP headers to every response."""
 
     async def dispatch(self, request: Request, call_next) -> Response:
         response = await call_next(request)
@@ -52,16 +52,16 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = _PERMISSIONS_POLICY
-        # HSTS: 1 Jahr, inkl. Subdomains, Preload. Wirksam erst unter HTTPS
-        # (Caddy). Im HTTP-Preview harmlos (Browser ignoriert es).
+        # HSTS: 1 year, incl. subdomains, preload. Only effective under HTTPS
+        # (Caddy). Harmless in the HTTP preview (the browser ignores it).
         response.headers["Strict-Transport-Security"] = (
             "max-age=31536000; includeSubDomains; preload"
         )
-        # Cache-Control für API: stabile Lese-Endpoints (Daten ändern sich
-        # höchstens stündlich mit dem Ingest-Scheduler) dürfen kurz im Browser
-        # + Caddy zwischengespeichert werden — das beschleunigt wiederholte
-        # Karten-Ladungen deutlich. Per-Station-Detail + paginierte Messungen
-        # bleiben no-store (geringes Volumen, immer frisch).
+        # Cache-Control for the API: stable read endpoints (data changes
+        # at most hourly with the ingest scheduler) may be cached briefly in the
+        # browser + Caddy — this speeds up repeated
+        # map loads considerably. Per-station detail + paginated measurements
+        # stay no-store (low volume, always fresh).
         if request.url.path.startswith("/api/"):
             cc = _cache_control_for(request.url.path, request.method)
             response.headers["Cache-Control"] = cc

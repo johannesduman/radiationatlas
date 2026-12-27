@@ -1,4 +1,4 @@
-/** Verlauf der letzten 30 Tage: Abspielen, Pause, Schieberegler. */
+/** History of the last 30 days: play, pause, slider. */
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import type { KarteVerlauf } from "./daten";
@@ -8,7 +8,7 @@ const TAG_MS = 700;
 interface Props {
   verlauf: KarteVerlauf;
   tag: number;
-  /** Stationen mit Wert an diesem Tag; 0 = Lücke. */
+  /** Stations with a value on this day; 0 = gap. */
   anzahl: number;
   onTag: (tag: number) => void;
   onEnde: () => void;
@@ -22,7 +22,7 @@ export function tagDatum(verlauf: KarteVerlauf, tag: number, locale: string): st
 
 export function Zeitleiste({ verlauf, tag, anzahl, onTag, onEnde }: Props) {
   const { t, locale } = useI18n();
-  // „Reduzierte Bewegung": nur der Regler, nichts läuft von selbst.
+  // "Reduced motion": only the slider, nothing runs by itself.
   const [ruhig] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [laeuft, setLaeuft] = useState(!ruhig);
   const letzter = verlauf.tage - 1;

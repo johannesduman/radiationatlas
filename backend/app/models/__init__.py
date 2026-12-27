@@ -1,4 +1,4 @@
-# ORM-Modelle — alle 6 Tabellen
+# ORM models — all tables
 
 from app.models.source import Source
 from app.models.station import Station

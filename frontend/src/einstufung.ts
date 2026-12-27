@@ -1,10 +1,10 @@
 /**
- * Einstufungs-Logik.
+ * Classification logic.
  *
- * Reine Funktionen, keine React-Abhängigkeit → gut testbar mit Vitest.
- * Schraffur-Regel: Safecast-CPM (qualitaetsflag=cpm_relative) ODER
- * unbestätigte Bürgerwerte (bestaetigt=false) werden schraffiert dargestellt,
- * weil sie nicht direkt mit amtlichen µSv/h-Werten vergleichbar sind.
+ * Pure functions, no React dependency → easy to test with Vitest.
+ * Hatching rule: Safecast CPM (qualitaetsflag=cpm_relative) OR
+ * unconfirmed citizen values (bestaetigt=false) are shown hatched,
+ * because they are not directly comparable with official µSv/h values.
  */
 
 import type { Einstufung, Measurement, Station } from "./api/types";
@@ -14,7 +14,7 @@ import { en } from "./i18n/locales/en";
 
 export type FarbModus = "hell" | "dunkel";
 
-// Farbskala.
+// Color scale.
 const FARBEN: Record<Einstufung, Record<FarbModus, string>> = {
   normal: { hell: "#23713f", dunkel: "#3cb868" },
   leicht_erhoeht: { hell: "#c8a820", dunkel: "#e6c235" },
@@ -23,13 +23,13 @@ const FARBEN: Record<Einstufung, Record<FarbModus, string>> = {
   keine_aussage: { hell: "#888888", dunkel: "#aaaaaa" },
 };
 
-// Dictionary-Keys für Klartext-Labels + einordnende Sätze.
-// Die Übersetzungen liegen in src/i18n/locales/{de,en}.ts, damit sie zusammen
-// mit dem Rest der Seite gepflegt werden. einstufung.ts ist eine reine
-// Funktion ohne React-Zugang — deshalb wird die Locale über einen
-// Modul-Setter gesetzt, den der I18nProvider synchronisiert (siehe
-// setEinstufungLocale unten). Default bleibt „de", damit die reinen
-// Funktions-Tests ohne Provider weiterhin DE-Strings sehen.
+// Dictionary keys for plain-text labels + contextualizing sentences.
+// The translations are in src/i18n/locales/{de,en}.ts so that they are
+// maintained together with the rest of the site. einstufung.ts is a pure
+// function without React access — therefore the locale is set via a
+// module setter that the I18nProvider synchronizes (see
+// setEinstufungLocale below). The default remains "de" so that the pure
+// function tests without a provider still see DE strings.
 const LABEL_KEYS: Record<Einstufung, string> = {
   normal: "einstufung.normal",
   leicht_erhoeht: "einstufung.leicht_erhoeht",
@@ -49,7 +49,7 @@ const SATZ_KEYS: Record<Einstufung, string> = {
 const DICTS: Record<Locale, Record<string, string>> = { de, en };
 let _locale: Locale = "de";
 
-/** Wird vom I18nProvider aufgerufen, damit Labels/Sätze der Locale folgen. */
+/** Called by the I18nProvider so that labels/sentences follow the locale. */
 export function setEinstufungLocale(l: Locale): void {
   _locale = l;
 }
@@ -71,9 +71,9 @@ export function einstufungToSatz(e: Einstufung): string {
 }
 
 /**
- * Schraffur-Regel: CPM (Safecast) ODER unbestätigte Bürgerwerte.
- * Diese Werte werden mit Muster dargestellt, nicht nur Farbe — WCAG:
- * Informationen nie nur durch Farbe.
+ * Hatching rule: CPM (Safecast) OR unconfirmed citizen values.
+ * These values are shown with a pattern, not only with color — WCAG:
+ * never convey information by color alone.
  */
 export function istSchraffiert(
   measurement: Pick<Measurement, "qualitaetsflag"> | null,
@@ -85,9 +85,9 @@ export function istSchraffiert(
 }
 
 /**
- * Formatierung eines Messwerts zur Anzeige.
- * CPM: gerundet, Einheit cpm.
- * µSv/h: 3 Nachkommastellen.
+ * Formatting of a reading for display.
+ * CPM: rounded, unit cpm.
+ * µSv/h: 3 decimal places.
  */
 export function formatWert(
   rohwert: number,

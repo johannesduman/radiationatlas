@@ -1,15 +1,15 @@
--- 0001_initial.sql — Initiales Schema fuer RadiationAtlas
--- Alle 6 Tabellen.
--- Ausfuehrung: psql -d radiationatlas -f 0001_initial.sql
+-- 0001_initial.sql — Initial schema for RadiationAtlas
+-- All 6 tables.
+-- Usage: psql -d radiationatlas -f 0001_initial.sql
 --
--- Entscheidung: qualitaetsflag und duplicate_links.typ als VARCHAR mit
--- CHECK-Constraint statt native PG ENUM, weil:
---   1. ENUMs in PostgreSQL sind schwer zu aendern (keine REMOVE VALUE).
---   2. VARCHAR + CHECK erlaubt einfuegen neuer Werte ohne Migration.
---   3. SQLAlchemy-Unterstützung fuer PG ENUM ist umständlich.
---   Die CHECK-Constraints erzwingen die erlaubten Werte trotzdem.
+-- Decision: qualitaetsflag and duplicate_links.typ as VARCHAR with a
+-- CHECK constraint instead of native PG ENUM, because:
+--   1. ENUMs in PostgreSQL are hard to change (no REMOVE VALUE).
+--   2. With VARCHAR + CHECK, a new value only needs a replaced constraint.
+--   3. SQLAlchemy support for PG ENUM is cumbersome.
+--   The CHECK constraints enforce the allowed values anyway.
 
--- 0. PostGIS aktivieren
+-- 0. Enable PostGIS
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 -- 1. sources

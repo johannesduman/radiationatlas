@@ -1,16 +1,16 @@
 # RadiationAtlas — Caddyfile
 #
-# HTTPS mit automatischem Let's-Encrypt-Zertifikat. Domain aus .env (DOMAIN).
-# Vor dem Go-live geschuetzt durch Passwort (basic_auth). Benutzer und
-# Passwort-Hash kommen aus .env auf dem Server, nie aus dem Repository.
-# GO-LIVE: den basic_auth-Block loeschen, dann
+# HTTPS with an automatic Let's Encrypt certificate. Domain from .env (DOMAIN).
+# Before go-live, protected by a password (basic_auth). User and password hash
+# come from .env on the server, never from the repository.
+# GO-LIVE: delete the basic_auth block, then
 #   docker compose up -d --force-recreate --no-deps caddy
-# Fehlt der Hash, startet Caddy nicht (Seite bleibt zu statt offen).
+# If the hash is missing, Caddy does not start (site stays closed instead of open).
 
 {
 	admin off
 
-	# Fehlerprotokoll ohne volle IP-Adresse und ohne Kopfzeilen (Datenschutz).
+	# Error log without full IP address and without headers (privacy).
 	log default {
 		format filter {
 			wrap json
@@ -33,7 +33,7 @@ www.{$DOMAIN} {
 		{$SITE_USER} {$SITE_PASSWORD_HASH}
 	}
 
-	# Komprimierung (JS, CSS, JSON).
+	# Compression (JS, CSS, JSON).
 	encode zstd gzip
 
 	header {
@@ -44,36 +44,36 @@ www.{$DOMAIN} {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	}
 
-	# PMTiles — selbst gehostet. handle_path strippt den /tiles/-Prefix.
+	# PMTiles — self-hosted. handle_path strips the /tiles/ prefix.
 	handle_path /tiles/* {
 		header Cache-Control "private, max-age=31536000, immutable"
 		root * /srv/pmtiles
 		file_server
 	}
 
-	# Hinweisbanner: Datei aus ./hinweis, ohne Auslieferung aenderbar (tools/hinweis).
+	# Notice banner: file from ./hinweis, can be changed without a deployment (tools/hinweis).
 	handle /hinweis.json {
 		root * /srv/hinweis
 		header Cache-Control "no-store"
 		file_server
 	}
 
-	# API → Backend-Container (Backend setzt Cache-Control: no-store).
+	# API → backend container (backend sets Cache-Control: no-store).
 	handle /api/* {
 		header X-Robots-Tag noindex
 		reverse_proxy backend:8000
 	}
 
-	# Frontend: je Seite eine HTML-Datei aus dem Bau (frontend/scripts/vorab.mjs).
+	# Frontend: one HTML file per page from the build (frontend/scripts/vorab.mjs).
 	handle {
 		root * /srv/frontend
 
 		redir /de /de/ permanent
-		# Alte Adressen aus der Zeit vor den Sprachpfaden.
+		# Old addresses from the time before the language paths.
 		redir /einfach-erklaert /de/strahlungswerte-erklaert permanent
 		redir /quellen /de/quellen permanent
 		redir /impressum /de/impressum permanent
-		# Entfallene Seiten führen zu „Daten & Quellen".
+		# Removed pages lead to „Daten & Quellen".
 		redir /zusammenfassung /de/quellen permanent
 		redir /dopplungen /de/quellen permanent
 		redir /de/zusammenfassung /de/quellen permanent
@@ -84,7 +84,7 @@ www.{$DOMAIN} {
 		redir /de/methodik /de/strahlungswerte-erklaert/methodik permanent
 		redir /methodik /de/strahlungswerte-erklaert/methodik permanent
 
-		# Schrägstrich am Ende entfernen, außer bei / und /de/
+		# Remove trailing slash, except for / and /de/
 		@slash {
 			path_regexp s ^/(.+)/$
 			not path /de/
@@ -94,7 +94,7 @@ www.{$DOMAIN} {
 		@index path_regexp i ^/(.*/)?index(\.html)?$
 		redir @index /{re.i.1} permanent
 
-		# App-Hülle und Fehlerseite nicht direkt ausliefern
+		# Do not serve the app shell and error page directly
 		@huelle path /app /app.html /404 /404.html
 		handle @huelle {
 			error 404
@@ -106,18 +106,18 @@ www.{$DOMAIN} {
 		}
 		redir @html /{re.h.1} permanent
 
-		# Nur vorhandene Dateien ein Jahr speichern lassen
+		# Let only existing files be cached for one year
 		@assets {
 			path /assets/*
 			file
 		}
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 
-		# Rechtsseiten nicht in den Index
+		# Keep legal pages out of the index
 		@recht path /legal-notice /de/impressum /privacy /de/datenschutz /accessibility /de/barrierefreiheit
 		header @recht X-Robots-Tag noindex
 
-		# Ohne Vorab-HTML: App-Hülle, nicht in den Index
+		# Without prerendered HTML: app shell, not in the index
 		@app path_regexp ^/(de/)?station/[0-9]+$
 		handle @app {
 			header X-Robots-Tag noindex

@@ -1,11 +1,11 @@
 /**
- * Playwright-Konfiguration für RadiationAtlas E2E.
+ * Playwright configuration for RadiationAtlas E2E.
  *
- * Smoke-Test gegen den Produktions-Build (eigener Ordner, eigener Port, damit
- * er weder dist/ noch einen laufenden Dev-Server stört). Kein Backend nötig:
- * e2e/smoke.spec.ts ersetzt die API durch erfundene Beispieldaten.
+ * Smoke test against the production build (own folder, own port, so that it
+ * disturbs neither dist/ nor a running dev server). No backend needed:
+ * e2e/smoke.spec.ts replaces the API with made-up sample data.
  *
- * Nur Chromium (kein Firefox/WebKit): Bildungsseite, Ressourcen knapp.
+ * Chromium only (no Firefox/WebKit): educational site, limited resources.
  */
 import { defineConfig, devices } from "@playwright/test";
 
@@ -23,8 +23,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: "on-first-retry",
-    // CSP/Security-Header sollen den Smoke nicht blockieren — wir testen die
-    // App, nicht die Header (die haben eigene Unit-Tests).
+    // CSP/security headers should not block the smoke test — we test the
+    // app, not the headers (they have their own unit tests).
   },
   projects: [
     {

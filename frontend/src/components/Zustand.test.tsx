@@ -1,4 +1,4 @@
-/** Tests für einheitliche Zustände (Loading, Success, Warning, Error) & 404-Seite. */
+/** Tests for uniform states (Loading, Success, Warning, Error) & 404 page. */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";

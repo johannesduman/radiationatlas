@@ -1,7 +1,7 @@
 /**
- * Rahmen für Liste und Filter. Desktop: Spalte links. Tablet: Bereich unter der
- * Karte. Handy: Blatt am unteren Rand, ziehbar; jede Stufe auch per Knopf. Die Anordnung
- * macht CSS; hier liegt nur das Ziehen.
+ * Frame for list and filter. Desktop: column on the left. Tablet: area below the
+ * map. Phone: sheet at the bottom edge, draggable; every level also via button. The layout
+ * is done by CSS; only the dragging lives here.
  */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useI18n } from "../i18n";
@@ -11,10 +11,10 @@ const ANTEIL: Record<Stufe, number> = { zu: 0, halb: 0.5, voll: 1 };
 
 interface Props {
   titel: string;
-  /** Feste Überschrift der Seite, am Handy nur für Vorleseprogramme. */
+  /** Fixed heading of the page, on phones only for screen readers. */
   einleitung: ReactNode;
   kopf: ReactNode;
-  /** Wird eine Station gewählt, macht das Blatt am Handy der Karte Platz. */
+  /** When a station is selected, the sheet makes room for the map on phones. */
   auswahl: number | null;
   children: ReactNode;
 }
@@ -31,7 +31,7 @@ export function Panel({ titel, einleitung, kopf, auswahl, children }: Props) {
 
   const start = (e: PointerEvent) => {
     if ((e.target as HTMLElement).closest("button, select, input, a")) return;
-    // Außerhalb der Handy-Ansicht ist der Kopf nur eine Überschrift.
+    // Outside the phone view the header is just a heading.
     if (!window.matchMedia("(max-width: 599px)").matches) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     zug.current = { y: e.clientY, hoehe: el.current!.offsetHeight, zuletzt: e.clientY, tempo: 0, zeit: e.timeStamp };
@@ -39,7 +39,7 @@ export function Panel({ titel, einleitung, kopf, auswahl, children }: Props) {
   const ziehen = (e: PointerEvent) => {
     const z = zug.current;
     if (!z) return;
-    // Geglättet, damit ein einzelnes Zittern beim Loslassen nicht entscheidet.
+    // Smoothed so that a single jitter on release does not decide.
     z.tempo = 0.3 * z.tempo + (0.7 * (e.clientY - z.zuletzt)) / Math.max(1, e.timeStamp - z.zeit);
     z.zuletzt = e.clientY;
     z.zeit = e.timeStamp;
@@ -56,7 +56,7 @@ export function Panel({ titel, einleitung, kopf, auswahl, children }: Props) {
     p.style.height = "";
     const reihe: Stufe[] = ["zu", "halb", "voll"];
     const nah = reihe.reduce((a, b) => (Math.abs(ANTEIL[b] - anteil) < Math.abs(ANTEIL[a] - anteil) ? b : a));
-    // Schneller Wisch: eine Stufe in Wischrichtung statt zur nächsten Lage.
+    // Fast swipe: one level in the swipe direction instead of to the nearest position.
     const i = reihe.indexOf(stufe);
     setStufe(Math.abs(z.tempo) > 0.4 ? reihe[Math.max(0, Math.min(2, i + (z.tempo < 0 ? 1 : -1)))] : nah);
   };

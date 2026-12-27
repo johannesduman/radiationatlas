@@ -1,27 +1,27 @@
 """
-Einstufung von Messwerten.
+Classification of readings.
 
-Ein Messwert wird relativ zur Stations-Basislinie (Median + MAD) eingestuft,
-NICHT ueber absolute Schwellenwerte. Die natuerliche Hintergrundstrahlung
-variiert regional stark (Geologie, Hoehe, Bodenzusammensetzung).
+A reading is classified relative to the station baseline (median + MAD),
+NOT via absolute thresholds. Natural background radiation
+varies strongly by region (geology, elevation, soil composition).
 
-Schwellen (verbindlich):
-- Normal:          wert <= median + 3 × MAD
-- Leicht erhöht:    wert <= median + 5 × MAD
-- Deutlich erhöht:  wert <= median + 10 × MAD
-- Stark erhöht:     wert >  median + 10 × MAD
-- Keine Aussage:    keine Basislinie (median/mad None oder n_werte < 7)
+Thresholds (binding):
+- Normal:             value <= median + 3 × MAD
+- Slightly elevated:  value <= median + 5 × MAD
+- Clearly elevated:   value <= median + 10 × MAD
+- Strongly elevated:  value >  median + 10 × MAD
+- No statement:       no baseline (median/mad None or n_werte < 7)
 
-Mindeststreuung: Als MAD zaehlen mindestens 10 % des Medians. Sehr ruhige
-Stationen (MAD 0,003 bei Median 0,109) wurden sonst schon bei +28 % als
-"stark erhoeht" markiert. Mit Untergrenze gilt mindestens: normal bis +30 %,
-leicht bis +50 %, deutlich bis +100 %, stark darueber.
+Minimum spread: at least 10 % of the median counts as MAD. Otherwise, very quiet
+stations (MAD 0.003 at median 0.109) were already marked as
+"strongly elevated" at +28 %. With the lower bound, at least the following applies:
+normal up to +30 %, slightly up to +50 %, clearly up to +100 %, strongly above that.
 
-CPM-Stationen: Gleiche Logik, aber der Vergleichswert ist rohwert (CPM),
-nicht wert_usvh.
+CPM stations: same logic, but the reference value is rohwert (CPM),
+not wert_usvh.
 
-Die Einstufung ist KEIN Warndienst — sie markiert Auffaelligkeiten zur
-manuellen Pruefung, nicht fuer Alarme.
+The classification is NOT a warning service — it marks anomalies for
+manual review, not for alarms.
 """
 
 from datetime import datetime, timezone
@@ -31,17 +31,17 @@ from app.schemas.baseline import BaselineCreate
 from app.schemas.classification import ClassificationRead
 from app.schemas.measurement import MeasurementCreate
 
-# Verbindliche Schwellen (× MAD ueber Median).
+# Binding thresholds (× MAD above median).
 SCHWELL_FAKTOREN = {
     "normal": 3,
     "leicht_erhoeht": 5,
     "deutlich_erhoeht": 10,
 }
 
-# Untergrenze der Streuung, relativ zum Median.
+# Lower bound of the spread, relative to the median.
 MIN_MAD_ANTEIL = 0.10
 
-# Einstufungs-Werte als Set (fuer Validierung).
+# Classification values as a set (for validation).
 EINSTUFUNG_VALUES = frozenset(
     {"normal", "leicht_erhoeht", "deutlich_erhoeht", "stark_erhoeht", "keine_aussage"}
 )
@@ -52,27 +52,27 @@ def classify(
     baseline: BaselineCreate,
 ) -> ClassificationRead:
     """
-    Stuft einen Messwert relativ zur Basislinie ein.
+    Classifies a reading relative to the baseline.
 
-    Parameter:
-        measurement: Die zu pruefende Messung.
-        baseline: Die Basislinie der Station (Median + MAD, 30 Tage).
+    Parameters:
+        measurement: The measurement to check.
+        baseline: The baseline of the station (median + MAD, 30 days).
 
-    Rueckgabe: ClassificationRead mit einstufung und Basislinien-Daten.
+    Returns: ClassificationRead with einstufung and baseline data.
 
-    Sonderfaelle:
-    - Keine Basislinie (median_30d=None oder mad_30d=None oder n_werte<7):
+    Special cases:
+    - No baseline (median_30d=None or mad_30d=None or n_werte<7):
       → "keine_aussage"
-    - MAD=0 und Median=0 (sonst greift die Mindeststreuung):
-      → "normal" wenn wert==median, sonst "stark_erhoeht" (jede Abweichung
-        ist bei 0-Streuung signifikant). Aber: um Fehlalarme bei
-        gerundeten Werten zu vermeiden, wird bei MAD=0 und wert<=median
-        → "normal", wert>median → "stark_erhoeht" (konservativ).
-    - wert_usvh=None (CPM): rohwert als Vergleichswert nutzen.
+    - MAD=0 and median=0 (otherwise the minimum spread applies):
+      → "normal" if wert==median, otherwise "stark_erhoeht" (any deviation
+        is significant at 0 spread). However: to avoid false alarms with
+        rounded values, for MAD=0 and wert<=median
+        → "normal", wert>median → "stark_erhoeht" (conservative).
+    - wert_usvh=None (CPM): use rohwert as the reference value.
     """
     station_id = measurement.station_id or 0
 
-    # Keine gueltige Basislinie → keine Aussage.
+    # No valid baseline → no statement.
     if (
         baseline.median_30d is None
         or baseline.mad_30d is None
@@ -86,13 +86,13 @@ def classify(
             n_werte=baseline.n_werte,
         )
 
-    # Vergleichswert extrahieren (µSv/h oder CPM-rohwert).
+    # Extract the reference value (µSv/h or CPM rohwert).
     wert = measurement.wert_usvh if measurement.wert_usvh is not None else measurement.rohwert
 
     median = baseline.median_30d
     mad = max(baseline.mad_30d, MIN_MAD_ANTEIL * median)
 
-    # MAD=0 nur noch bei Median 0 (alle Werte 0).
+    # MAD=0 only remains possible with median 0 (all values 0).
     if mad == 0:
         if wert <= median:
             einstufung = "normal"
@@ -106,10 +106,10 @@ def classify(
             n_werte=baseline.n_werte,
         )
 
-    # Schwellen berechnen (uberschuss ueber Median).
+    # Calculate thresholds (excess above median).
     delta = wert - median
     if delta <= 0:
-        # Wert unter oder gleich Median → normal.
+        # Value below or equal to median → normal.
         einstufung = "normal"
     elif delta <= SCHWELL_FAKTOREN["normal"] * mad:
         einstufung = "normal"
@@ -137,10 +137,10 @@ def classify_value(
     station_id: int = 0,
 ) -> ClassificationRead:
     """
-    Hilfsfunktion: Einstufung ohne MeasurementCreate-Objekt.
+    Helper function: classification without a MeasurementCreate object.
 
-    Nutzt classify() mit Dummy-Objekten. Praktisch fuer Tests und
-    API-Endpunkte, die nur Werte haben.
+    Uses classify() with dummy objects. Handy for tests and
+    API endpoints that only have values.
     """
     dummy_meas = MeasurementCreate(
         station_id=station_id,

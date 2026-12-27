@@ -1,7 +1,7 @@
 """
-Tests fuer den BfS-Adapter (app/adapters/bfs.py).
+Tests for the BfS adapter (app/adapters/bfs.py).
 
-Nutzt die Fixture fixtures/bfs_odl_latest.json — keine Live-Netzwerkaufrufe.
+Uses the fixture fixtures/bfs_odl_latest.json — no live network calls.
 """
 
 import json
@@ -19,30 +19,30 @@ def adapter() -> BfsAdapter:
 
 @pytest.fixture
 def raw_fixture(fixtures_dir) -> str:
-    """Liest die BfS-Fixture als JSON-Text (simuliert HTTP-Antwort)."""
+    """Reads the BfS fixture as JSON text (simulates an HTTP response)."""
     path = fixtures_dir / "bfs_odl_latest.json"
     return path.read_text(encoding="utf-8")
 
 
 @pytest.fixture
 def features(adapter, raw_fixture):
-    """Geparste Features aus der Fixture."""
+    """Parsed features from the fixture."""
     return adapter.parse(raw_fixture)
 
 
 def test_parse_returns_features(adapter, features):
-    """parse() liefert mindestens ein Feature."""
+    """parse() returns at least one feature."""
     assert len(features) > 0
 
 
 def test_parse_returns_list_of_dicts(features):
-    """parse() liefert Liste von Dicts."""
+    """parse() returns a list of dicts."""
     assert isinstance(features, list)
     assert all(isinstance(f, dict) for f in features)
 
 
 def test_normalize_first_feature(adapter, features):
-    """normalize() mappt erstes Feature korrekt."""
+    """normalize() maps the first feature correctly."""
     feature = features[0]
     props = feature["properties"]
     result = adapter.normalize(feature)
@@ -58,20 +58,20 @@ def test_normalize_first_feature(adapter, features):
 
 
 def test_normalize_station_id_is_none(adapter, features):
-    """station_id ist None (BfS-Feld 'id' ist String wie 'DEZ0687')."""
+    """station_id is None (BfS field 'id' is a string like 'DEZ0687')."""
     result = adapter.normalize(features[0])
     assert result.station_id is None
 
 
 def test_validate_positive_keeps_raw_ok(adapter, features):
-    """validate() laesst positive Messung auf raw_ok."""
+    """validate() leaves a positive measurement at raw_ok."""
     result = adapter.normalize(features[0])
     validated = adapter.validate(result)
     assert validated.qualitaetsflag == "raw_ok"
 
 
 def test_validate_negative_sets_rejected(adapter):
-    """validate() setzt rejected_negative bei negativem Wert."""
+    """validate() sets rejected_negative for a negative value."""
     fake_feature = {
         "type": "Feature",
         "properties": {
@@ -87,7 +87,7 @@ def test_validate_negative_sets_rejected(adapter):
 
 
 def test_normalize_fallback_unit(adapter):
-    """normalize() nutzt Fallback 'µSv/h' wenn unit fehlt."""
+    """normalize() uses the fallback 'µSv/h' if unit is missing."""
     fake_feature = {
         "type": "Feature",
         "properties": {
@@ -101,7 +101,7 @@ def test_normalize_fallback_unit(adapter):
 
 
 def test_normalize_fallback_timestamp(adapter):
-    """normalize() nutzt start_measure wenn end_measure fehlt."""
+    """normalize() uses start_measure if end_measure is missing."""
     fake_feature = {
         "type": "Feature",
         "properties": {
@@ -115,10 +115,10 @@ def test_normalize_fallback_timestamp(adapter):
     assert result.zeitstempel == "2026-12-04T10:00:00Z"
 
 
-# --- float-Crash-Sicherheit ---
+# --- float crash safety ---
 
 def test_normalize_missing_value_no_crash(adapter):
-    """normalize() crasht nicht wenn 'value' fehlt — liefert stale."""
+    """normalize() does not crash if 'value' is missing — returns stale."""
     fake_feature = {
         "type": "Feature",
         "properties": {
@@ -134,7 +134,7 @@ def test_normalize_missing_value_no_crash(adapter):
 
 
 def test_normalize_none_value_no_crash(adapter):
-    """normalize() crasht nicht wenn value=None."""
+    """normalize() does not crash if value=None."""
     fake_feature = {
         "type": "Feature",
         "properties": {
@@ -151,7 +151,7 @@ def test_normalize_none_value_no_crash(adapter):
 
 
 def test_normalize_non_numeric_value_no_crash(adapter):
-    """normalize() crasht nicht bei nicht-numerischem value wie 'n/a'."""
+    """normalize() does not crash on a non-numeric value such as 'n/a'."""
     fake_feature = {
         "type": "Feature",
         "properties": {
@@ -167,27 +167,27 @@ def test_normalize_non_numeric_value_no_crash(adapter):
     assert result.wert_usvh is None
 
 
-# --- validate() TZ-naiv und leerer Zeitstempel ---
+# --- validate() TZ-naive and empty timestamp ---
 
 def test_validate_naive_timestamp_no_crash(adapter):
-    """validate() crasht nicht bei TZ-naivem Zeitstempel — behandelt als UTC."""
+    """validate() does not crash on a TZ-naive timestamp — treats it as UTC."""
     fake_feature = {
         "type": "Feature",
         "properties": {
             "id": "DEZ3333",
             "value": 0.12,
             "unit": "µSv/h",
-            "end_measure": "2026-12-04T11:00:00",  # kein Offset → naive
+            "end_measure": "2026-12-04T11:00:00",  # no offset → naive
         },
     }
     normalized = adapter.normalize(fake_feature)
     validated = adapter.validate(normalized)
-    # Darf nicht crashen; Ergebnis ist raw_ok oder rejected_future_ts
+    # Must not crash; result is raw_ok or rejected_future_ts
     assert validated.qualitaetsflag in ("raw_ok", "rejected_future_ts")
 
 
 def test_validate_empty_timestamp_sets_stale(adapter):
-    """validate() setzt stale bei leerem Zeitstempel."""
+    """validate() sets stale for an empty timestamp."""
     fake_feature = {
         "type": "Feature",
         "properties": {

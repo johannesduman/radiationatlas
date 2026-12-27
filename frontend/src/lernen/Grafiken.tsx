@@ -1,11 +1,11 @@
 /**
- * SVG-Veranschaulichungen für den Lernbereich („Strahlung verstehen“).
- * Rein lokal gerendert, ohne externe Assets, reagieren über CSS-Variablen auf
- * Hell- und Dunkelmodus. Alle Zahlen stützen sich auf BfS, ODLinfo und UNSCEAR.
+ * SVG illustrations for the learning section („Strahlung verstehen“).
+ * Rendered purely locally, without external assets; they respond to light and dark
+ * mode via CSS variables. All numbers are based on BfS, ODLinfo and UNSCEAR.
  */
 import { useI18n } from "../i18n";
 
-/** 1. Elektromagnetisches Spektrum: nicht-ionisierend vs. ionisierend. */
+/** 1. Electromagnetic spectrum: non-ionizing vs. ionizing. */
 export function SpektrumGrafik() {
   const { t } = useI18n();
   const stufen = [
@@ -50,7 +50,7 @@ export function SpektrumGrafik() {
             </text>
           </g>
         ))}
-        {/* Energiepfeil unten */}
+        {/* Energy arrow at the bottom */}
         <line x1="14" y1="100" x2="598" y2="100" stroke="var(--text-mute)" strokeWidth="1.5" />
         <polygon points="606,100 596,95 596,105" fill="var(--text-mute)" />
         <text x="310" y="119" textAnchor="middle" fill="var(--text-mute)" fontSize="11.5">
@@ -62,7 +62,7 @@ export function SpektrumGrafik() {
   );
 }
 
-/** 3. Einheiten-Kette: Becquerel (Quelle) -> Gray (Energie) -> Sievert (Wirkung). */
+/** 3. Chain of units: becquerel (source) -> gray (energy) -> sievert (effect). */
 export function EinheitenKetteGrafik() {
   const { t } = useI18n();
   const felder = [
@@ -108,7 +108,7 @@ export function EinheitenKetteGrafik() {
   );
 }
 
-/** 4. Natürliche Jahresdosis: Deutschland (2,1 mSv, BfS) vs. Weltdurchschnitt (3,0 mSv, UNSCEAR 2024). */
+/** 4. Natural annual dose: Germany (2.1 mSv, BfS) vs. world average (3.0 mSv, UNSCEAR 2024). */
 export function JahresdosisGrafik() {
   const { t, locale } = useI18n();
   const fmt = (n: number) => n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -178,7 +178,7 @@ export function JahresdosisGrafik() {
             </g>
           );
         })}
-        {/* Legende */}
+        {/* Legend */}
         <g transform="translate(10, 128)">
           {legende.map((l, i) => (
             <g key={l.label} transform={`translate(${i * 150}, 0)`}>
@@ -195,7 +195,7 @@ export function JahresdosisGrafik() {
   );
 }
 
-/** 5. Wetter- und Orts-Effekte auf die Ortsdosisleistung (Regen, Schnee, Granit/Höhe). */
+/** 5. Weather and location effects on the ambient dose rate (rain, snow, granite/altitude). */
 export function WetterGrafik() {
   const { t } = useI18n();
   const karten = [
@@ -251,18 +251,18 @@ export function WetterGrafik() {
   );
 }
 
-/** 8. Schematischer Aufbau einer ODL-Messsonde (1 m über Grund, was gemessen wird und was nicht). */
+/** 8. Schematic structure of an ambient dose rate (ODL) probe (1 m above ground, what is measured and what is not). */
 export function SondeGrafik() {
   const { t } = useI18n();
   return (
     <figure className="lern-grafik">
       <svg viewBox="0 0 620 150" role="img" aria-label={t("lernen.grafik.sonde.aria")}>
-        {/* Boden */}
+        {/* Ground */}
         <rect x="10" y="114" width="330" height="24" rx="4" fill="var(--bg-card)" stroke="var(--rand)" />
         <text x="24" y="130" fill="var(--text-mute)" fontSize="11.5">
           {t("lernen.grafik.sonde.boden")}
         </text>
-        {/* Mast + Sonde */}
+        {/* Mast + probe */}
         <line x1="175" y1="54" x2="175" y2="114" stroke="var(--text-mute)" strokeWidth="4" />
         <rect x="159" y="24" width="32" height="34" rx="8" fill="var(--logo-akzent)" />
         <text x="199" y="45" fill="var(--text)" fontSize="12" fontWeight="600">
@@ -271,13 +271,13 @@ export function SondeGrafik() {
         <text x="199" y="88" fill="var(--text-mute)" fontSize="11.5">
           {t("lernen.grafik.sonde.hoehe")}
         </text>
-        {/* Pfeile Kosmos (oben) und Boden (unten) */}
+        {/* Arrows for cosmos (top) and ground (bottom) */}
         <path d="M126 24 L154 36" stroke="var(--logo-akzent)" strokeWidth="1.8" strokeDasharray="4 3" />
         <text x="12" y="22" fill="var(--text-mute)" fontSize="11.5">
           {t("lernen.grafik.sonde.kosmos")}
         </text>
         <path d="M108 110 L154 52" stroke="var(--logo-akzent)" strokeWidth="1.8" strokeDasharray="4 3" />
-        {/* Abgrenzung rechts: Was ODL nicht misst */}
+        {/* Delimitation on the right: what ambient dose rate (ODL) does not measure */}
         <rect x="360" y="12" width="250" height="126" rx="8" fill="var(--bg-card)" stroke="var(--rand)" />
         <text x="376" y="34" fill="var(--text)" fontSize="12.5" fontWeight="700">
           {t("lernen.grafik.sonde.nicht.titel")}

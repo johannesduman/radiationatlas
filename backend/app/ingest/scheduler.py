@@ -1,18 +1,17 @@
 """
-IngestScheduler — verwaltet mehrere Adapter und fuehrt sie periodisch aus.
+IngestScheduler — manages multiple adapters and runs them periodically.
 
-Kern-Logik:
-- Retry mit konfigurierbarer Wiederholungszahl (Initialversuch + retries)
-- Circuit Breaker pro Adapter (closed -> open -> half-open)
-- IngestRunRecord-Protokoll ueber ein austauschbares Recorder-Interface
+Core logic:
+- Retry with a configurable number of retries (initial attempt + retries)
+- Circuit breaker per adapter (closed -> open -> half-open)
+- IngestRunRecord log via an interchangeable recorder interface
 
-Echte periodische Ausfuehrung (asyncio.Task / Loop) kommt in einer spaeteren
-Phase. Dieser Modul liefert die testbare Kern-Logik: run_once() fuer einen
-einzelnen Lauf und tick() fuer einen Zeitschritt ueber alle Adapter.
+The periodic loop runs in app/main.py. This module provides the testable
+core logic: run_once() for a single run and tick() for one time step
+across all adapters.
 
-Hinweis zum Backoff: exponentielles Backoff wird in der async-Loop der
-spaeteren Phase angewendet (mit injizierbarem sleep-Callable). Hier in der
-testbaren Kern-Logik findet kein echtes Warten statt.
+Note on backoff: retries follow each other immediately, there is no
+backoff.
 """
 
 import logging
@@ -33,30 +32,30 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# Clock — injizierbar, damit Tests keine reale Zeit brauchen
+# Clock — injectable so that tests do not need real time
 # ---------------------------------------------------------------------------
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# Type-Alias: ein Callable, das datetime.now(timezone.utc) zurueckgibt.
+# Type alias: a callable that returns datetime.now(timezone.utc).
 NowCallable = Callable[[], datetime]
 
 
 # ---------------------------------------------------------------------------
-# Qualitaetsflag-Helfer — zaehlt nur gueltige (nicht-verworfene) Messungen
+# Quality flag helper — counts only valid (non-rejected) measurements
 # ---------------------------------------------------------------------------
 
 def _ist_verworfen(qualitaetsflag: Optional[str]) -> bool:
     """
-    True wenn qualitaetsflag mit 'rejected_' beginnt oder 'stale' ist.
-    Verworfene Messungen werden gespeichert, zaehlen aber nicht als 'neu'.
+    True if qualitaetsflag starts with 'rejected_' or is 'stale'.
+    Rejected measurements are stored but do not count as 'new'.
 
-    Enum-Werte:
+    Enum values:
     - rejected_negative, rejected_zero_coord, rejected_future_ts,
-      rejected_outlier  →  alles mit 'rejected_' beginnend
-    - stale             →  Wert älter als Schwelle
+      rejected_outlier  →  everything starting with 'rejected_'
+    - stale             →  value older than the threshold
     """
     if qualitaetsflag is None:
         return False
@@ -64,25 +63,25 @@ def _ist_verworfen(qualitaetsflag: Optional[str]) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Recorder-Interface
+# Recorder interface
 # ---------------------------------------------------------------------------
 
 class IngestRunRecorder(ABC):
     """
-    Interface zum Protokollieren eines IngestRunRecord.
+    Interface for logging an IngestRunRecord.
 
-    Default: LoggingRecorder (strukturiert ins Log + in-memory Liste).
-    DBRecorder schreibt direkt in die PostGIS-Tabelle ingest_runs.
+    Default: LoggingRecorder (structured to the log + in-memory list).
+    Other implementations can write to the PostGIS table ingest_runs.
     """
 
     @abstractmethod
     def record(self, run: IngestRunRecord) -> None:
-        """Nimmt einen abgeschlossenen Lauf entgegen."""
+        """Accepts a completed run."""
         ...
 
 
 class InMemoryRecorder(IngestRunRecorder):
-    """Sammelt alle Records in einer Liste — nuetzlich fuer Tests."""
+    """Collects all records in a list — useful for tests."""
 
     def __init__(self) -> None:
         self.runs: List[IngestRunRecord] = []
@@ -93,10 +92,10 @@ class InMemoryRecorder(IngestRunRecorder):
 
 class LoggingRecorder(InMemoryRecorder):
     """
-    Schreibt strukturierte Log-Zeilen und haelt eine in-memory Liste.
-    Standard ohne DB-Persister.
-    Erbt von InMemoryRecorder — ueberschreibt record() nur um die
-    Log-Zeile ergaenzend auszugeben.
+    Writes structured log lines and keeps an in-memory list.
+    Default when there is no DB persister.
+    Inherits from InMemoryRecorder — overrides record() only to
+    additionally emit the log line.
     """
 
     def record(self, run: IngestRunRecord) -> None:
@@ -114,22 +113,22 @@ class LoggingRecorder(InMemoryRecorder):
 
 
 # ---------------------------------------------------------------------------
-# Circuit-Breaker-Zustand pro Adapter
+# Circuit breaker state per adapter
 # ---------------------------------------------------------------------------
 
 class _BreakerState:
     """
-    Zustand des Circuit Breakers fuer einen einzelnen Adapter.
+    State of the circuit breaker for a single adapter.
 
-    Zustaende:
-    - closed: normaler Betrieb, Fehler werden gezaehlt.
-    - open: Adapter ist pausiert, fetch wird nicht aufgerufen.
-    - half-open: ein einzelner Probelauf nach dem Cooldown; bei Erfolg -> closed,
-      bei Misserfolg -> open.
+    States:
+    - closed: normal operation, errors are counted.
+    - open: adapter is paused, fetch is not called.
+    - half-open: a single trial run after the cooldown; on success -> closed,
+      on failure -> open.
 
-    threshold=0 bedeutet: Breaker deaktiviert. Er oeffnet nie, unabhaengig
-    der Anzahl aufeinanderfolgender Fehler. Nuetzlich als Fallback wenn
-    Circuit Breaking nicht gewuenscht ist.
+    threshold=0 means: breaker disabled. It never opens, regardless of
+    the number of consecutive errors. Useful as a fallback when
+    circuit breaking is not wanted.
     """
 
     def __init__(self, threshold: int, cooldown_sec: float) -> None:
@@ -146,7 +145,7 @@ class _BreakerState:
 
     def record_failure(self, now: datetime) -> None:
         self.consecutive_failures += 1
-        # threshold=0 → Breaker deaktiviert: nie oeffnen.
+        # threshold=0 → breaker disabled: never open.
         if self.threshold <= 0:
             return
         if self.consecutive_failures >= self.threshold:
@@ -155,10 +154,10 @@ class _BreakerState:
 
     def should_attempt(self, now: datetime) -> bool:
         """
-        Pruft, ob ein Fetch-Versuch erlaubt ist.
-        - closed: immer ja.
-        - open: nur wenn Cooldown abgelaufen ist (dann half-open).
-        - half-open: ja (der eine Probelauf).
+        Checks whether a fetch attempt is allowed.
+        - closed: always yes.
+        - open: only if the cooldown has elapsed (then half-open).
+        - half-open: yes (the one trial run).
         """
         if self.state == "closed":
             return True
@@ -180,18 +179,18 @@ class _BreakerState:
 
 class IngestScheduler:
     """
-    Verwaltet mehrere Adapter und fuehrt sie mit Retry, Circuit Breaker und
-    Lauf-Protokollierung aus.
+    Manages multiple adapters and runs them with retry, circuit breaker and
+    run logging.
 
-    Parameter:
-        recorder: IngestRunRecorder-Implementierung (Default: LoggingRecorder).
-        now: injizierbare Uhr (Callable[[], datetime]), Default: datetime.now(utc).
-        retry: globaler Default fuer Anzahl ZUSATZLICHER Wiederholungen (kann
-               pro Adapter ueberschrieben werden). Gesamtversuche = retry + 1.
-        circuit_breaker_threshold: globaler Default (kann pro Adapter
-               ueberschrieben werden). 0 = Breaker deaktiviert.
-        cooldown_sec: globaler Default fuer Circuit-Breaker-Cooldown in
-               Sekunden (kann pro Adapter ueberschrieben werden).
+    Parameters:
+        recorder: IngestRunRecorder implementation (default: LoggingRecorder).
+        now: injectable clock (Callable[[], datetime]), default: datetime.now(utc).
+        retry: global default for the number of ADDITIONAL retries (can be
+               overridden per adapter). Total attempts = retry + 1.
+        circuit_breaker_threshold: global default (can be overridden per
+               adapter). 0 = breaker disabled.
+        cooldown_sec: global default for the circuit breaker cooldown in
+               seconds (can be overridden per adapter).
     """
 
     def __init__(
@@ -212,23 +211,23 @@ class IngestScheduler:
             else settings.adapter_circuit_breaker_threshold
         )
         self.default_cooldown_sec = cooldown_sec
-        # optionale DB-Persistenz. Ohne Persister zaehlt
-        # run_once nur nicht-verworfene Messungen (Test-Kompatibilitaet).
-        # Mit Persister wird pro Lauf eine Session geoeffnet, ein
-        # DbStationResolver auf den Adapter gesetzt und am Ende persist+commit
-        # ausgefuehrt (echte neu/aktualisiert-Zaehler).
+        # optional DB persistence. Without a persister, run_once
+        # counts only non-rejected measurements (test compatibility).
+        # With a persister, a session is opened per run, a
+        # DbStationResolver is set on the adapter, and persist+commit is
+        # executed at the end (real new/updated counters).
         self.persister = persister
 
         self._adapters: Dict[str, BaseAdapter] = {}
         self._breakers: Dict[str, _BreakerState] = {}
         self._last_run: Dict[str, datetime] = {}
 
-    # -- Adapter-Registrierung -----------------------------------------------
+    # -- Adapter registration ------------------------------------------------
 
     def register(self, adapter: BaseAdapter) -> None:
         """
-        Fuegt einen Adapter hinzu und initialisiert den Circuit Breaker.
-        Ueberschreibt vorhandene Adapter mit gleicher source_id.
+        Adds an adapter and initializes the circuit breaker.
+        Overwrites existing adapters with the same source_id.
         """
         self._adapters[adapter.source_id] = adapter
         threshold = getattr(
@@ -244,12 +243,12 @@ class IngestScheduler:
     def adapters(self) -> Dict[str, BaseAdapter]:
         return dict(self._adapters)
 
-    # -- Retry-Logik ---------------------------------------------------------
+    # -- Retry logic ---------------------------------------------------------
 
     def _get_retry_count(self, adapter: BaseAdapter) -> int:
         """
-        Anzahl ZUSATZLICHER Wiederholungen fuer diesen Adapter.
-        Gesamtversuche = _get_retry_count(adapter) + 1 (der Initialversuch).
+        Number of ADDITIONAL retries for this adapter.
+        Total attempts = _get_retry_count(adapter) + 1 (the initial attempt).
         """
         return getattr(adapter, "retry", self.default_retry)
 
@@ -257,12 +256,12 @@ class IngestScheduler:
         self, adapter: BaseAdapter, total_attempts: int
     ) -> tuple[List[Any], Optional[str], bool, Optional[int]]:
         """
-        Fuehrt adapter.run() mit bis zu total_attempts Versuchen aus.
+        Runs adapter.run() with up to total_attempts attempts.
 
-        total_attempts = retry + 1 (mindestens 1).
-        Gibt zurueck: (measurements, fehler_text, is_timeout, http_status).
-        Bei Erfolg: (results, None, False, None).
-        Bei anhaltendem Fehler: ([], fehler_text, is_timeout, http_status).
+        total_attempts = retry + 1 (at least 1).
+        Returns: (measurements, fehler_text, is_timeout, http_status).
+        On success: (results, None, False, None).
+        On persistent failure: ([], fehler_text, is_timeout, http_status).
         """
         last_error: Optional[str] = None
         is_timeout = False
@@ -305,31 +304,30 @@ class IngestScheduler:
                     last_error,
                 )
 
-            # Exponentielles Backoff wird in der async-Loop
-            # angewendet. Hier kein sleep — Tests nutzen die injizierbare
-            # Clock und erwarten keine Wartezeit.
+            # No backoff and no sleep here — tests use the
+            # injectable clock and expect no waiting time.
 
         return [], last_error, is_timeout, http_status
 
-    # -- Einzelner Lauf -------------------------------------------------------
+    # -- Single run -----------------------------------------------------------
 
     async def run_once(self, adapter: BaseAdapter) -> IngestRunRecord:
         """
-        Fuehrt einen einzelnen Lauf fuer den gegebenen Adapter aus.
-        Beruecksichtigt Circuit Breaker, Retry und protokolliert den Lauf.
+        Executes a single run for the given adapter.
+        Takes circuit breaker and retry into account and logs the run.
         """
         sid = adapter.source_id
         started = self.now()
 
-        # Circuit Breaker pruefen
+        # Check circuit breaker
         breaker = self._breakers.get(sid)
         if breaker is None:
-            # Adapter nicht registriert — temporär registrieren
+            # Adapter not registered — register temporarily
             self.register(adapter)
             breaker = self._breakers[sid]
 
         if not breaker.should_attempt(started):
-            # Adapter ist pausiert (open)
+            # Adapter is paused (open)
             run = IngestRunRecord(
                 source_id=sid,
                 gestartet_am=started,
@@ -340,8 +338,8 @@ class IngestScheduler:
             self.recorder.record(run)
             return run
 
-        # Lauf starten
-        # retry = Anzahl ZUSATZLICHER Wiederholungen; Gesamt = retry + 1 (mind. 1).
+        # Start run
+        # retry = number of ADDITIONAL retries; total = retry + 1 (at least 1).
         retry = self._get_retry_count(adapter)
         total_attempts = max(1, retry + 1)
         run = IngestRunRecord(
@@ -350,9 +348,9 @@ class IngestScheduler:
             status="laufend",
         )
 
-        # bei konfiguriertem Persister pro Lauf eine DB-Session
-        # oeffnen und den Adapter mit einem DbStationResolver (shared Session)
-        # ausstatten, damit Stationen + Messungen in einer Transaktion landen.
+        # if a persister is configured, open one DB session per run
+        # and equip the adapter with a DbStationResolver (shared session)
+        # so that stations + measurements land in one transaction.
         session: Optional[Session] = None
         original_resolver = adapter.resolver
         if self.persister is not None:
@@ -365,7 +363,7 @@ class IngestScheduler:
                 await self._run_with_retry(adapter, total_attempts)
             )
         except Exception as exc:
-            # Unerwarteter Fehler ausserhalb der Retry-Logik
+            # Unexpected error outside the retry logic
             if session is not None:
                 session.rollback()
                 session.close()
@@ -376,13 +374,13 @@ class IngestScheduler:
             breaker.record_failure(self.now())
             return run
         finally:
-            # Resolver wiederherstellen (Adapter nicht dauerhaft an Session binden).
+            # Restore the resolver (do not bind the adapter to the session permanently).
             adapter.resolver = original_resolver
 
         finished = self.now()
 
         if fehler is not None:
-            # Alle Versuche fehlgeschlagen
+            # All attempts failed
             if session is not None:
                 session.rollback()
                 session.close()
@@ -395,9 +393,9 @@ class IngestScheduler:
         else:
             run.status = "erfolgreich"
             if self.persister is not None and session is not None:
-                # Echte Persistenz: Stationen wurden bereits im run() per
-                # DbStationResolver angelegt (shared Session). Jetzt Messungen
-                # + IngestRun schreiben, echten neu/aktualisiert-Zaehler fuellen.
+                # Real persistence: stations were already created in run() via
+                # DbStationResolver (shared session). Now write measurements
+                # + IngestRun and fill the real new/updated counters.
                 try:
                     run = self.persister.persist(sid, run, measurements, session)
                     breaker.record_success()
@@ -405,15 +403,15 @@ class IngestScheduler:
                     session.rollback()
                     run.status = "fehlgeschlagen"
                     run.fehler = f"Persist fehlgeschlagen: {type(exc).__name__}: {exc}"
-                    # Sonst unsichtbar: der IngestRun wird mit zurueckgerollt.
+                    # Otherwise invisible: the IngestRun is rolled back as well.
                     logger.warning("Adapter %s: %s", sid, run.fehler[:500])
                     breaker.record_failure(self.now())
                 finally:
                     session.close()
             else:
-                # Ohne Persister (Tests): nur nicht-verworfene Messungen zaehlen.
-                # Verworfene Messungen werden gespeichert, gelten aber nicht
-                # als erfolgreich importiert.
+                # Without a persister (tests): count only non-rejected measurements.
+                # Rejected measurements are stored but are not considered
+                # successfully imported.
                 run.anzahl_neu = sum(
                     1 for m in measurements
                     if not _ist_verworfen(getattr(m, "qualitaetsflag", None))
@@ -425,15 +423,15 @@ class IngestScheduler:
         self.recorder.record(run)
         return run
 
-    # -- Tick: alle Adapter pruefen -------------------------------------------
+    # -- Tick: check all adapters ---------------------------------------------
 
     async def tick(self) -> List[IngestRunRecord]:
         """
-        Ein Zeitschritt: prueft fuer jeden registrierten Adapter, ob ein Lauf
-        faellig ist (Intervall abgelaufen), und fuehrt ihn ggf. aus.
+        One time step: checks for each registered adapter whether a run
+        is due (interval elapsed) and executes it if so.
 
-        Die Intervall-Pruefung nutzt self.now() — in Tests injizierbar.
-        Gibt die Liste der erzeugten IngestRunRecords zurueck.
+        The interval check uses self.now() — injectable in tests.
+        Returns the list of IngestRunRecords created.
         """
         results: List[IngestRunRecord] = []
         current_time = self.now()

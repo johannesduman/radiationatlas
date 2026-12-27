@@ -1,9 +1,9 @@
 """
-Tests fuer den Persister und seine Verdrahtung im Scheduler.
+Tests for the persister and its wiring in the scheduler.
 
-Der echte DbPersister braucht PostGIS → siehe test_db_integration.py.
-Hier wird geprueft: Konstruktion + Scheduler-Ruf mit einem FakePersister,
-der die Persist-Schnittstelle erfuellt und die echten Zaehler simuliert.
+The real DbPersister needs PostGIS → see test_db_integration.py.
+Tested here: construction + scheduler call with a FakePersister
+that satisfies the persist interface and simulates the real counters.
 """
 
 import pytest
@@ -15,7 +15,7 @@ from app.schemas.measurement import MeasurementCreate
 
 
 def test_dbpersister_konstruktion_und_open_session():
-    """open_session reicht an session_factory weiter."""
+    """open_session delegates to session_factory."""
     calls = []
     def factory():
         calls.append("opened")
@@ -28,7 +28,7 @@ def test_dbpersister_konstruktion_und_open_session():
 
 
 class _FakePersister(MeasurementPersister):
-    """Simuliert persist: zaehlt Messungen und merkt Aufruf-Argumente."""
+    """Simulates persist: counts measurements and records call arguments."""
 
     def __init__(self, neu: int = 5, aktualisiert: int = 2) -> None:
         self.neu = neu
@@ -44,7 +44,7 @@ class _FakePersister(MeasurementPersister):
 
 @pytest.mark.asyncio
 async def test_scheduler_ruft_persister_bei_erfolg():
-    """Bei Erfolg + konfiguriertem Persister wird persist() aufgerufen."""
+    """On success + configured persister, persist() is called."""
     from app.adapters.bfs import BfsAdapter
     from pathlib import Path
 
@@ -53,8 +53,8 @@ async def test_scheduler_ruft_persister_bei_erfolg():
         pytest.skip("fixtures/bfs_odl_latest.json nicht gefunden")
     raw = fixture.read_text(encoding="utf-8")
 
-    # FakePersister + Fake-Session (echte Stationen brauchen PostGIS, daher
-    # Resolver auf None lassen — persist zaehlt nur Aufrufe).
+    # FakePersister + fake session (real stations need PostGIS, so leave
+    # the resolver at None — persist only counts calls).
     from unittest.mock import MagicMock
 
     fake_sessions = []
@@ -71,9 +71,9 @@ async def test_scheduler_ruft_persister_bei_erfolg():
     async def _fake_fetch():
         return raw
     adapter.fetch = _fake_fetch  # type: ignore[assignment]
-    # Stationen extrahieren unterdruecken — sonst wuerde der echte
-    # DbStationResolver die Fake-Session beruehren (PostGIS-Pfad). Wir
-    # testen hier nur die Persist-Verdrahtung, nicht das Stations-Upsert.
+    # Suppress station extraction — otherwise the real DbStationResolver
+    # would touch the fake session (PostGIS path). We only test the
+    # persist wiring here, not the station upsert.
     adapter.extract_stations = lambda _parsed: []  # type: ignore[assignment]
 
     run = await sched.run_once(adapter)
@@ -87,7 +87,7 @@ async def test_scheduler_ruft_persister_bei_erfolg():
 
 @pytest.mark.asyncio
 async def test_scheduler_ohne_persister_zaehlt_wie_zuvor():
-    """Ohne Persister bleibt das alte Zaehlverhalten (Kompatibilitaet)."""
+    """Without a persister the old counting behavior remains (compatibility)."""
     from app.adapters.bfs import BfsAdapter
     from pathlib import Path
 
@@ -96,7 +96,7 @@ async def test_scheduler_ohne_persister_zaehlt_wie_zuvor():
         pytest.skip("fixtures/bfs_odl_latest.json nicht gefunden")
     raw = fixture.read_text(encoding="utf-8")
 
-    sched = IngestScheduler()  # kein Persister
+    sched = IngestScheduler()  # no persister
     adapter = BfsAdapter()
     async def _fake_fetch():
         return raw
@@ -104,5 +104,5 @@ async def test_scheduler_ohne_persister_zaehlt_wie_zuvor():
 
     run = await sched.run_once(adapter)
     assert run.status == "erfolgreich"
-    assert run.anzahl_aktualisiert == 0  # ohne DB kein Update-Zaehler
+    assert run.anzahl_aktualisiert == 0  # no update counter without a DB
     assert run.anzahl_neu > 0

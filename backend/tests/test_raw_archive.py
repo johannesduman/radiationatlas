@@ -1,10 +1,10 @@
 """
-Tests für das Rohdaten-Archiv.
+Tests for the raw data archive.
 
-RawArchiver schreibt jede Quell-Antwort gzip-komprimiert + datumsstrukturiert.
-BaseAdapter.run() archiviert automatisch, wenn ein Archiver gesetzt ist.
+RawArchiver writes every source response gzip-compressed + structured by date.
+BaseAdapter.run() archives automatically if an archiver is set.
 
-Diese Tests sind reine Unit-Tests (tmp_path, keine DB, kein Netzwerk).
+These tests are pure unit tests (tmp_path, no DB, no network).
 """
 
 import gzip
@@ -18,7 +18,7 @@ from app.adapters.base import BaseAdapter
 from app.ingest.raw_archive import RawArchiver
 
 
-# ── RawArchiver direkt ────────────────────────────────────────────────────────
+# ── RawArchiver directly ──────────────────────────────────────────────────────
 
 def test_archive_json_str(tmp_path: Path):
     arch = RawArchiver(tmp_path)
@@ -50,7 +50,7 @@ def test_archive_extension_detection(tmp_path: Path):
 
 def test_archive_content_type_overrides_heuristic(tmp_path: Path):
     arch = RawArchiver(tmp_path)
-    # bytes, die nicht mit { beginnen, aber content_type=json
+    # bytes that do not start with {, but content_type=json
     path = arch.archive("a", b"  {binary-ish}", content_type="application/json")
     assert path.name.endswith(".json.gz")
 
@@ -60,13 +60,13 @@ def test_archive_dated_subdir(tmp_path: Path):
     path = arch.archive("bfs_odl", "{}")
     # <root>/<source>/<YYYY-MM-DD>/<HHMMSS>Z_<source>.json.gz
     assert path.parent.parent.name == "bfs_odl"
-    # Datum im Format YYYY-MM-DD (heute)
+    # Date in YYYY-MM-DD format (today)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     assert path.parent.name == today
 
 
 def test_archive_same_second_no_collision(tmp_path: Path):
-    """Zwei Archive in derselben Sekunde → zweiter Dateiname bekommt Zähler."""
+    """Two archives in the same second → second file name gets a counter."""
     arch = RawArchiver(tmp_path)
     p1 = arch.archive("a", "{}")
     p2 = arch.archive("a", "{}")
@@ -75,11 +75,11 @@ def test_archive_same_second_no_collision(tmp_path: Path):
 
 
 def test_archive_path_traversal_safe(tmp_path: Path):
-    """Bösartige source_id mit ../ darf nicht aus root ausbrechen."""
+    """A malicious source_id with ../ must not escape from root."""
     arch = RawArchiver(tmp_path)
     path = arch.archive("../etc/passwd", "{}")
     assert path is not None
-    # Nur alphanum/-/_ bleibt → "../etc/passwd" → "etcpasswd"
+    # Only alphanum/-/_ remains → "../etc/passwd" → "etcpasswd"
     assert ".." not in path.parts
     assert path.parent.parent == tmp_path / "etcpasswd"
 
@@ -91,15 +91,15 @@ def test_archive_empty_returns_none(tmp_path: Path):
 
 
 def test_archive_write_error_returns_none(tmp_path):
-    """Schreibfehler (z. B. root nicht beschreibbar) → None, keine Exception."""
+    """Write error (e.g. root not writable) → None, no exception."""
     arch = RawArchiver("/nonexistent_root_xyz/missing")
     assert arch.archive("a", "{}") is None
 
 
-# ── Verdrahtung: BaseAdapter.run() archiviert ─────────────────────────────────
+# ── Wiring: BaseAdapter.run() archives ────────────────────────────────────────
 
 class _DummyAdapter(BaseAdapter):
-    """Minimal-Adapter: fetch liefert festes JSON, parse/normalize trivial."""
+    """Minimal adapter: fetch returns fixed JSON, parse/normalize are trivial."""
 
     source_id = "dummy_src"
 
@@ -121,12 +121,12 @@ class _DummyAdapter(BaseAdapter):
 
 @pytest.mark.asyncio
 async def test_base_adapter_run_archives_raw(tmp_path: Path):
-    """run() archiviert die Rohantwort, wenn ein archiver gesetzt ist."""
+    """run() archives the raw response if an archiver is set."""
     adapter = _DummyAdapter()
     adapter.archiver = RawArchiver(tmp_path)
     results = await adapter.run()
     assert len(results) == 1
-    # Genau eine Archivdatei entstanden, Inhalt = die fetch-Rohantwort.
+    # Exactly one archive file created, content = the raw fetch response.
     files = list(tmp_path.rglob("*.gz"))
     assert len(files) == 1
     body = gzip.decompress(files[0].read_bytes()).decode("utf-8")
@@ -135,7 +135,7 @@ async def test_base_adapter_run_archives_raw(tmp_path: Path):
 
 @pytest.mark.asyncio
 async def test_base_adapter_run_without_archiver_noop(tmp_path: Path):
-    """Ohne archiver schreibt run() nichts (Tests/DEV-Default)."""
+    """Without an archiver, run() writes nothing (tests/DEV default)."""
     adapter = _DummyAdapter()
     adapter.archiver = None
     await adapter.run()
@@ -144,14 +144,14 @@ async def test_base_adapter_run_without_archiver_noop(tmp_path: Path):
 
 @pytest.mark.asyncio
 async def test_base_adapter_archiver_failure_does_not_break_run(tmp_path: Path):
-    """Schlägt das Archiv fehl, läuft der Ingest trotzdem weiter."""
+    """If the archive fails, the ingest continues anyway."""
     adapter = _DummyAdapter()
     adapter.archiver = RawArchiver("/nonexistent_root_xyz/missing")
     results = await adapter.run()
-    assert len(results) == 1  # Ingest-Ergebnis unbeeinträchtigt
+    assert len(results) == 1  # Ingest result unaffected
 
 
-# ── Safecast ohne Nutzernummer ───────────────────────────────────────────────
+# ── Safecast without user number ─────────────────────────────────────────────
 
 SAFECAST = json.dumps([{"id": 1, "user_id": 77, "value": 30, "unit": "cpm"}])
 
@@ -170,7 +170,7 @@ def test_safecast_archiviert_ohne_nutzernummer(tmp_path: Path):
     assert len(asyncio.run(adapter.run())) == 1
     datei, = tmp_path.rglob("*.gz")
     assert json.loads(gzip.decompress(datei.read_bytes())) == [{"id": 1, "value": 30, "unit": "cpm"}]
-    # Nicht lesbar: lieber gar nicht archivieren.
+    # Not readable: better not to archive at all.
     assert adapter.fuer_archiv("user_id 77 <html>") is None
 
 

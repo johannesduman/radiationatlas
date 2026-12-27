@@ -1,9 +1,9 @@
 /**
- * Kartenstil: ruhige graue Grundkarte, darüber Sechsecke, Punkte und Zahlen.
+ * Map style: calm gray base map with hexagons, points and numbers on top.
  *
- * Reine Funktion → Hell/Dunkel, Sprache und Ansicht wechseln über setStyle mit
- * Diff, ohne dass die Karte neu lädt. Kacheln und Schriften liegen auf dem
- * eigenen Server (CSP: keine fremden Adressen).
+ * Pure function → light/dark, language and view change via setStyle with diff,
+ * without the map reloading. Tiles and fonts are on our own server
+ * (CSP: no third-party addresses).
  */
 import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
 import type { FeatureCollection, Point, Polygon } from "geojson";
@@ -35,7 +35,7 @@ export const ZAHLEN_AB_ZOOM = 9;
 export const RAUTE_BILD = "raute";
 export const SECHSECK_BILD = "sechseck";
 export type PunktForm = "punkt" | "sechseck";
-/** Standardform für Einzelstationen ab Zoom 6 (Rückweg auf Kreise: "punkt" oder ?form=punkt). */
+/** Default shape for single stations from zoom 6 (way back to circles: "punkt" or ?form=punkt). */
 export const DEFAULT_PUNKT_FORM: PunktForm = "sechseck";
 export const sechseckLayer = (stufe: number) => `sechsecke-${stufe}`;
 export const SECHSECK_LAYER = Array.from({ length: PUNKTE_AB_ZOOM }, (_, i) => sechseckLayer(i));
@@ -53,7 +53,7 @@ const FARBEN = {
   },
 } as const;
 
-/** Nur diese Protomaps-Ebenen bleiben: weniger Zeichenarbeit, ruhigeres Bild. */
+/** Only these Protomaps layers remain: less drawing work, calmer image. */
 const GRUND_LAYER = new Set([
   "background", "earth", "water", "roads_major", "roads_highway", "boundaries", "boundaries_country",
   "water_label_ocean", "places_region", "places_locality", "places_country",
@@ -67,8 +67,8 @@ function grundkarte(modus: FarbModus, locale: Locale): LayerSpecification[] {
     boundaries: f.region, ocean_label: f.meer, city_label: f.text, city_label_halo: f.textRand,
     state_label: f.meer, state_label_halo: f.textRand, country_label: f.text,
   };
-  // Nur der Name in der gewählten Sprache. So reichen die mitgelieferten
-  // lateinischen Schriftbereiche (public/schriften).
+  // Only the name in the selected language. This way the bundled Latin font
+  // ranges (public/schriften) are sufficient.
   const name = ["coalesce", ["get", `name:${locale}`], ["get", "name:en"], ""] as unknown as ExpressionSpecification;
   return protomapsLayers("protomaps", flavor, { lang: locale })
     .filter((l) => GRUND_LAYER.has(l.id))
@@ -163,7 +163,7 @@ export function kartenStil(o: StilOptionen): StyleSpecification {
     const dieseStufe: ExpressionSpecification = ["==", ["get", "stufe"], stufe];
     return [
       {
-        // Keine Ränder zwischen Sechsecken; fehlender Vergleichswert wird neutral grau gefüllt.
+        // No borders between hexagons; a missing reference value is filled in neutral gray.
         id, type: "fill", ...bereich, filter: dieseStufe,
         paint: { "fill-color": farbe, "fill-opacity": 0.92, "fill-antialias": false },
       },
@@ -273,8 +273,8 @@ export function kartenStil(o: StilOptionen): StyleSpecification {
 }
 
 /**
- * Raute als Abstandsfeld (SDF): MapLibre kann sie dadurch einfärben und mit
- * einem Rand versehen. Kantenwert 191 und 8 px Reichweite gibt MapLibre vor.
+ * Diamond as a signed distance field (SDF): this lets MapLibre color it and give
+ * it a border. MapLibre prescribes the edge value of 191 and the 8 px range.
  */
 export function rauteBild(): { width: number; height: number; data: Uint8ClampedArray } {
   const g = 44;
@@ -290,7 +290,7 @@ export function rauteBild(): { width: number; height: number; data: Uint8Clamped
   return { width: g, height: g, data };
 }
 
-/** Sechseck mit Spitze oben als SDF (für den Vergleich Einzelstationen als Sechseck). */
+/** Pointy-top hexagon as SDF (for the comparison of single stations as hexagons). */
 export function sechseckBild(): { width: number; height: number; data: Uint8ClampedArray } {
   const g = 44;
   const r = 13.5;
@@ -300,7 +300,7 @@ export function sechseckBild(): { width: number; height: number; data: Uint8Clam
     for (let x = 0; x < g; x++) {
       const px = Math.abs(x - g / 2 + 0.5);
       const py = Math.abs(y - g / 2 + 0.5);
-      // Vorzeichenbehafteter Abstand zum regelmäßigen Sechseck mit Spitze oben.
+      // Signed distance to the regular pointy-top hexagon.
       const d = Math.max(px, px * 0.5 + py * w) - r * w;
       const i = (y * g + x) * 4;
       data[i] = data[i + 1] = data[i + 2] = 255;

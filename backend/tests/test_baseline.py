@@ -1,8 +1,8 @@
 """
-Tests fuer die Basislinien-Berechnung (app/ingest/baseline.py).
+Tests for the baseline calculation (app/ingest/baseline.py).
 
-Testet Median/MAD-Berechnung, Filter nach qualitaetsflag, Zeitfenster,
-CPM vs. µSv/h, und die < 7-Werte-Regel.
+Tests median/MAD calculation, filtering by qualitaetsflag, time window,
+CPM vs. µSv/h, and the < 7 values rule.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -28,7 +28,7 @@ def _make_meas(
     source_id="bfs_odl",
     days_ago=0,
 ):
-    """Hilfsfunktion: MeasurementCreate erzeugen."""
+    """Helper function: create a MeasurementCreate."""
     ts = NOW - timedelta(days=days_ago)
     if rohwert is None:
         rohwert = wert_usvh if wert_usvh is not None else 0.0
@@ -54,7 +54,7 @@ def test_median_empty():
 
 
 def test_mad_simple():
-    """MAD von [1,2,3]: median=2, abweichungen=[1,0,1], median=1."""
+    """MAD of [1,2,3]: median=2, deviations=[1,0,1], median=1."""
     assert calculate_mad([1.0, 2.0, 3.0], 2.0) == 1.0
 
 
@@ -70,7 +70,7 @@ def test_mad_none_median():
 
 
 def test_baseline_normal():
-    """10 Messungen um 0.1 µSv/h → median≈0.1, n_werte=10."""
+    """10 measurements around 0.1 µSv/h → median≈0.1, n_werte=10."""
     meas = [_make_meas(0.1 + 0.01 * i, days_ago=i) for i in range(10)]
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 10
@@ -79,7 +79,7 @@ def test_baseline_normal():
 
 
 def test_baseline_too_few_values():
-    """Nur 5 Messungen → keine Basislinie (n_werte < 7)."""
+    """Only 5 measurements → no baseline (n_werte < 7)."""
     meas = [_make_meas(0.1, days_ago=i) for i in range(5)]
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 5
@@ -88,7 +88,7 @@ def test_baseline_too_few_values():
 
 
 def test_baseline_exactly_7_values():
-    """Genau 7 Messungen → Basislinie wird berechnet."""
+    """Exactly 7 measurements → baseline is calculated."""
     meas = [_make_meas(0.1, days_ago=i) for i in range(7)]
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 7
@@ -96,7 +96,7 @@ def test_baseline_exactly_7_values():
 
 
 def test_baseline_filters_rejected_flags():
-    """rejected_negative und stale werden NICHT einbezogen."""
+    """rejected_negative and stale are NOT included."""
     meas = [
         _make_meas(0.1, flag="raw_ok", days_ago=0),
         _make_meas(0.1, flag="raw_ok", days_ago=1),
@@ -108,26 +108,26 @@ def test_baseline_filters_rejected_flags():
         _make_meas(0.1, flag="converted_from_nSvh", days_ago=7),
     ]
     bl = calculate_baseline(1, meas, now=NOW)
-    # Nur 6 gueltige (raw_ok + converted) → < 7 → keine Basislinie
+    # Only 6 valid ones (raw_ok + converted) → < 7 → no baseline
     assert bl.n_werte == 6
     assert bl.median_30d is None
 
 
 def test_baseline_filters_old_measurements():
-    """Messungen älter als 30 Tage werden ausgeschlossen."""
+    """Measurements older than 30 days are excluded."""
     meas = [_make_meas(0.1, days_ago=i) for i in range(10)]
-    # Alle 10 innerhalb 30 Tage
+    # All 10 within 30 days
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 10
-    # Jetzt mit 5 Messungen älter als 30 Tage
+    # Now with 5 measurements older than 30 days
     old_meas = [_make_meas(0.1, days_ago=40 + i) for i in range(5)]
     bl2 = calculate_baseline(1, meas + old_meas, now=NOW)
-    # Die alten werden gefiltert → nur 10
+    # The old ones are filtered out → only 10
     assert bl2.n_werte == 10
 
 
 def test_baseline_cpm_uses_rohwert():
-    """CPM-Messungen (wert_usvh=None) nutzen rohwert als Vergleichswert."""
+    """CPM measurements (wert_usvh=None) use rohwert as the reference value."""
     meas = [
         _make_meas(None, flag="cpm_relative", rohwert=50.0 + i, roheinheit="cpm", days_ago=i)
         for i in range(10)
@@ -135,48 +135,48 @@ def test_baseline_cpm_uses_rohwert():
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 10
     assert bl.median_30d is not None
-    assert abs(bl.median_30d - 54.5) < 0.01  # median von 50..59
+    assert abs(bl.median_30d - 54.5) < 0.01  # median of 50..59
 
 
 def test_baseline_mad_robust_to_outlier():
-    """MAD ist robust gegen Ausreißer — ein extremer Wert verzerrt nicht."""
+    """MAD is robust against outliers — one extreme value does not distort it."""
     meas = [_make_meas(0.1, days_ago=i) for i in range(10)]
-    # Ein Ausreißer dazumischen (wird als raw_ok akzeptiert, aber MAD robust)
+    # Mix in one outlier (accepted as raw_ok, but MAD is robust)
     meas.append(_make_meas(500.0, flag="raw_ok", days_ago=5))
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 11
-    # Median bleibt ~0.1, MAD bleibt klein (robust)
+    # Median stays ~0.1, MAD stays small (robust)
     assert abs(bl.median_30d - 0.1) < 0.01
     assert bl.mad_30d is not None
-    assert bl.mad_30d < 0.05  # klein, trotz 500er Ausreißer
+    assert bl.mad_30d < 0.05  # small, despite the 500 outlier
 
 
 def test_baseline_window_default_30_days():
-    """Default-Zeitfenster ist 30 Tage."""
+    """Default time window is 30 days."""
     assert BASELINE_WINDOW_DAYS == 30
 
 
 def test_baseline_min_werte_is_7():
-    """Mindestwertanzahl ist 7."""
+    """Minimum number of values is 7."""
     assert MIN_WERTE_FOR_BASELINE == 7
 
 
 def test_baseline_filters_negative_values():
-    """Negative Werte (auch mit raw_ok-Flag) werden ausgeschlossen."""
+    """Negative values (even with the raw_ok flag) are excluded."""
     meas = [_make_meas(0.1, days_ago=i) for i in range(7)]
-    # Negative Werte werden gefiltert (nicht physikalisch)
+    # Negative values are filtered out (not physical)
     meas.append(_make_meas(-1.0, flag="raw_ok", days_ago=3))
     bl = calculate_baseline(1, meas, now=NOW)
-    # 8 Messungen, aber 1 negativ → 7 gueltig
+    # 8 measurements, but 1 negative → 7 valid
     assert bl.n_werte == 7
     assert bl.median_30d == 0.1
 
 
 def test_baseline_mixed_units_separate():
     """
-    µSv/h und CPM in derselben Station: beide werden einbezogen, aber auf
-    unterschiedlichen Skalen. In der Praxis sollte eine Station nur eine
-    Einheit haben. Hier testen wir, dass beide akzeptiert werden.
+    µSv/h and CPM in the same station: both are included, but on
+    different scales. In practice a station should have only one
+    unit. Here we test that both are accepted.
     """
     meas = [
         _make_meas(0.1, flag="raw_ok", days_ago=i) for i in range(7)
@@ -186,4 +186,4 @@ def test_baseline_mixed_units_separate():
     ]
     bl = calculate_baseline(1, meas, now=NOW)
     assert bl.n_werte == 14
-    # Median ist gemischt — Hauptsache es crasht nicht und n_werte stimmt.
+    # Median is mixed — the main thing is that it does not crash and n_werte is right.

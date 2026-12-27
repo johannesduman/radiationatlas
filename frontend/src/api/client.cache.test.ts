@@ -1,25 +1,25 @@
 /**
- * Tests für den TTL-Cache im PROD-Pfad.
+ * Tests for the TTL cache in the PROD path.
  *
- * Im normalen client.test.ts ist import.meta.env.DEV true → Fixture-Stub,
- * Caching greift nicht. Hier stellen wir DEV auf false, mocken global fetch
- * und prüfen direkt: Dedup (parallele Calls teilen sich einen Request) und
- * Hit (wiederholter Call nach TTL-Frist schlägt im Speicher an, kein zweiter
+ * In the normal client.test.ts, import.meta.env.DEV is true → fixture stub,
+ * caching does not apply. Here we set DEV to false, mock global fetch
+ * and directly check: dedup (parallel calls share one request) and
+ * hit (a repeated call within the TTL is served from memory, no second
  * fetch).
  *
- * Der API-Client liest `const DEV = import.meta.env.DEV` bei Modul-Eval;
- * daher laden wir das Modul hier erst NACH vi.stubEnv via dynamischem Import
- * und resetten es zwischen den Tests.
+ * The API client reads `const DEV = import.meta.env.DEV` at module eval;
+ * so here we load the module only AFTER vi.stubEnv via dynamic import
+ * and reset it between tests.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const URL_BASE = "/api/v1";
 
-/** Stellt DEV=false, lädt das Modul frisch und liefert alle Exports. */
+/** Sets DEV=false, loads the module fresh and returns all exports. */
 async function loadProdClient() {
   vi.resetModules();
   vi.stubEnv("DEV", false);
-  // import.meta.env.DEV wird beim Modul-Eval gelesen — nach stubEnv importieren.
+  // import.meta.env.DEV is read at module eval — import after stubEnv.
   return (await import("./client")) as typeof import("./client");
 }
 
@@ -46,23 +46,23 @@ describe("API-Client TTL-Cache (PROD-Pfad)", () => {
 
   it("ruft stabile Listen nur einmal ab und bedient Folge-Abrufe aus dem Cache", async () => {
     const mod = await loadProdClient();
-    // clearApiCache für einen sauberen Start (vorherige Suite könnte Reste haben).
+    // clearApiCache for a clean start (a previous suite could have leftovers).
     mod.clearApiCache();
     const fetchMock = mockFetchOnce([{ id: "bfs_odl" }]);
 
-    // Erster Abruf → 1 fetch.
+    // First fetch → 1 fetch.
     const p1 = mod.getSources();
     await vi.runAllTimersAsync();
     const r1 = await p1;
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(r1).toEqual([{ id: "bfs_odl" }]);
 
-    // Zweiter Abruf innerhalb der TTL (5 min) → kein weiterer fetch.
+    // Second call within the TTL (5 min) → no further fetch.
     const r2 = await mod.getSources();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(r2).toEqual([{ id: "bfs_odl" }]);
 
-    // Nach Ablauf der TTL → ein neuer fetch.
+    // After the TTL expires → a new fetch.
     vi.advanceTimersByTime(6 * 60 * 1000);
     fetchMock.mockResolvedValueOnce({
       ok: true,
@@ -79,8 +79,8 @@ describe("API-Client TTL-Cache (PROD-Pfad)", () => {
     mod.clearApiCache();
     const fetchMock = mockFetchOnce([{ id: "bfs_odl" }]);
 
-    // Drei gleichzeitige Abrufe OHNE dazwischen zu await-en → sollen sich einen
-    // Request teilen (Pending-Promise), nicht drei feuern.
+    // Three simultaneous calls WITHOUT awaiting in between → should share one
+    // request (pending promise), not fire three.
     const p1 = mod.getSources();
     const p2 = mod.getSources();
     const p3 = mod.getSources();
@@ -102,11 +102,11 @@ describe("API-Client TTL-Cache (PROD-Pfad)", () => {
     })) as unknown as ReturnType<typeof vi.fn>;
     vi.stubGlobal("fetch", fetchMock);
 
-    // Erster Abruf schlägt fehl.
+    // First call fails.
     await expect(mod.getSources()).rejects.toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // Sofortiger zweiter Versuch → kein gecachter Fehler, sondern neuer fetch.
+    // Immediate second attempt → no cached error, but a new fetch.
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -127,7 +127,7 @@ describe("API-Client TTL-Cache (PROD-Pfad)", () => {
     mod.clearApiCache();
     const fetchMock = mockFetchOnce(KARTE);
 
-    // Zwei gleichzeitige Aufrufe teilen sich eine Anfrage.
+    // Two simultaneous calls share one request.
     const [a, b] = await Promise.all([mod.getKarteStationen(), mod.getKarteStationen()]);
     await mod.getKarteStationen();
     expect(fetchMock).toHaveBeenCalledTimes(1);

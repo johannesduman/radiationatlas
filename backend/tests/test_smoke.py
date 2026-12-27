@@ -1,6 +1,6 @@
 """
-Basis-Tests: Import-Check und Fixture-Verfuegbarkeit.
-Keine Live-DB — nur Unit-Tests gegen Fixtures.
+Basic tests: import check and fixture availability.
+No live DB — only unit tests against fixtures.
 """
 
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def test_import_base_adapter():
-    """BaseAdapter ist importierbar und hat die erwartete Pipeline."""
+    """BaseAdapter is importable and has the expected pipeline."""
     from app.adapters.base import BaseAdapter
 
     assert hasattr(BaseAdapter, "fetch")
@@ -19,14 +19,14 @@ def test_import_base_adapter():
 
 
 def test_import_app():
-    """FastAPI-App instanziierbar."""
+    """FastAPI app can be instantiated."""
     from app.main import app
 
     assert app.title == "RadiationAtlas API"
 
 
 def test_fixtures_bfs_exists(fixtures_dir: Path):
-    """BfS-Fixture ist vorhanden und valider JSON."""
+    """BfS fixture exists and is valid JSON."""
     path = fixtures_dir / "bfs_odl_latest.json"
     assert path.exists()
     with open(path, encoding="utf-8") as f:
@@ -37,7 +37,7 @@ def test_fixtures_bfs_exists(fixtures_dir: Path):
 
 
 def test_fixtures_stuk_exists(fixtures_dir: Path):
-    """STUK/FMI-Fixture ist vorhanden und enthaelt XML."""
+    """STUK/FMI fixture exists and contains XML."""
     path = fixtures_dir / "stuk_radiation_simple.xml"
     assert path.exists()
     content = path.read_text(encoding="utf-8")
@@ -46,7 +46,7 @@ def test_fixtures_stuk_exists(fixtures_dir: Path):
 
 
 def test_bfs_fixture_structure(bfs_odl_json):
-    """BfS-FeatureCollection hat erwartete Felder."""
+    """BfS FeatureCollection has the expected fields."""
     feature = bfs_odl_json["features"][0]
     props = feature["properties"]
     assert "value" in props
@@ -57,13 +57,13 @@ def test_bfs_fixture_structure(bfs_odl_json):
 
 
 def test_stuk_fixture_structure(stuk_radiation_xml):
-    """STUK-XML hat erwartete Elemente."""
+    """STUK XML has the expected elements."""
     assert "gml:pos" in stuk_radiation_xml
     assert "BsWfs:ParameterValue" in stuk_radiation_xml
 
 
 def test_qualitaetsflag_values():
-    """Die 9 qualitaetsflag-Werte sind im SQL-Migrationsskript definiert."""
+    """The 9 qualitaetsflag values are defined in the SQL migration script."""
     migration_path = (
         Path(__file__).resolve().parent.parent
         / "migrations"
@@ -88,7 +88,7 @@ def test_qualitaetsflag_values():
 
 
 def test_duplicate_typ_values():
-    """Die 3 duplicate_links.typ-Werte sind im SQL-Migrationsskript definiert."""
+    """The 3 duplicate_links.typ values are defined in the SQL migration script."""
     migration_path = (
         Path(__file__).resolve().parent.parent
         / "migrations"

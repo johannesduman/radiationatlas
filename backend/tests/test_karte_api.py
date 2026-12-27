@@ -1,4 +1,4 @@
-"""Tests fuer /map/stations und /map/history (InMemoryRepository)."""
+"""Tests for /map/stations and /map/history (InMemoryRepository)."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -30,14 +30,14 @@ STATIONEN = [
 ]
 H = timedelta(hours=1)
 MESSUNGEN = (
-    # 1: acht Werte 0,10, letzter 0,25 → stark erhoeht
+    # 1: eight values of 0.10, the last 0.25 → strongly elevated
     [_m(i, 1, (10 - i) * H, 0.10) for i in range(1, 9)] + [_m(9, 1, H / 2, 0.25)]
-    # 2: juengste Zeile ist eine Temperatur, davor ein echter Wert
+    # 2: most recent row is a temperature, preceded by a real value
     + [_m(20, 2, 2 * H, 0.08), _m(21, 2, H, 25.5, "celcius", "stale")]
-    # 3: erst µSv/h, dann CPM → Median nur aus CPM
+    # 3: first µSv/h, then CPM → median from CPM only
     + [_m(30, 3, 3 * H, 0.1), _m(31, 3, 2 * H, 30, "cpm", "cpm_relative"),
        _m(32, 3, H, 34, "cpm", "cpm_relative")]
-    # 4: nur ein Wert ausserhalb des Fensters; 5: keine Werte
+    # 4: only one value, outside the window; 5: no values
     + [_m(40, 4, timedelta(days=31), 0.1)]
 )
 
@@ -98,10 +98,10 @@ def test_cache_header(client):
         assert "max-age=300" in client.get(f"/api/v1/map/{pfad}").headers["cache-control"]
 
 
-# ── Status: aktuell, veraltet, in Pruefung ───────────────────────────────────
+# ── Status: current, outdated, under review ──────────────────────────────────
 
 def _status(messungen, source_id="q"):
-    """Kartenzeile von Station 1 mit genau diesen Messungen, sonst None."""
+    """Map row of station 1 with exactly these measurements, otherwise None."""
     st = StationRead(id=1, source_id=source_id, name="S1", lat=50.0, lon=8.0, aktiv=True)
     repo = InMemoryRepository(stations=[st], measurements=messungen)
     app.dependency_overrides[get_repository] = lambda: repo
@@ -140,7 +140,7 @@ def test_alter_extremwert_zaehlt_nicht():
     [("q", 5, 0), ("q", 7, 1), ("epa_radnet", 17, 0), ("epa_radnet", 19, 1)],
 )
 def test_frist_je_quelle(quelle, stunden, status):
-    # Acht Werte 0,10 und ein letzter 0,25: aktuell waere er stark erhoeht.
+    # Eight values of 0.10 and a last one of 0.25: if current, it would be strongly elevated.
     werte = [_m(i, 1, (stunden + 10 - i) * H, 0.10) for i in range(1, 9)]
     s = _status(werte + [_m(9, 1, stunden * H, 0.25)], quelle)
     assert (s["status"], s["wert"]) == (status, 0.25)

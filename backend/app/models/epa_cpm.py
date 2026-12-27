@@ -1,7 +1,7 @@
 """
-Tabelle: epa_cpm
-Gamma-Zaehlraten R02-R09 der EPA-RadNet-Monitore, eine Zeile je Zeitpunkt.
-Nur relativ vergleichbar, keine Dosisleistung.
+Table: epa_cpm
+Gamma count rates R02-R09 of the EPA RadNet monitors, one row per point in time.
+Only comparable in relative terms, not a dose rate.
 """
 
 from sqlalchemy import BigInteger, Column, DateTime, ForeignKey

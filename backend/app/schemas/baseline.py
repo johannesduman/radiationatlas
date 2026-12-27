@@ -1,8 +1,8 @@
 """
-Pydantic-Schemas fuer station_baselines.
+Pydantic schemas for station_baselines.
 
-BaselineCreate: von der Berechnung gefuellt (Median + MAD der letzten 30 Tage).
-BaselineRead: von der API zurueckgegeben.
+BaselineCreate: filled by the calculation (median + MAD of the last 30 days).
+BaselineRead: returned by the API.
 """
 
 from datetime import datetime
@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 
 class BaselineCreate(BaseModel):
-    """Wird von calculate_baseline() befuellt."""
+    """Filled by calculate_baseline()."""
 
     station_id: int
     median_30d: Optional[float] = None
@@ -22,7 +22,7 @@ class BaselineCreate(BaseModel):
 
 
 class BaselineRead(BaseModel):
-    """Von der API zurueckgegeben."""
+    """Returned by the API."""
 
     station_id: int
     median_30d: Optional[float] = None

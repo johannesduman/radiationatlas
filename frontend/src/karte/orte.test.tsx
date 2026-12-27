@@ -1,4 +1,4 @@
-/** Ortssuche gegen die echten Dateien in public/orte. */
+/** Place search against the real files in public/orte. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n";
@@ -6,7 +6,7 @@ import { station } from "../test/station";
 import { datei, entfernung, falten, naechsteStation, ortSuchen, zoomFuer } from "./orte";
 import { Suche } from "./Suche";
 
-// Dateien über Vite statt node:fs: das Projekt hat keine Node-Typen.
+// Files via Vite instead of node:fs: the project has no Node types.
 const DATEIEN = import.meta.glob("/public/orte/*.json", { query: "?raw", import: "default" });
 
 beforeEach(() => {

@@ -1,6 +1,6 @@
 /**
- * English — Übersetzungs-Dictionary.
- * Muss denselben Key-Satz wie de.ts haben (Typ-Check via keyof typeof de).
+ * English — translation dictionary.
+ * Must have the same key set as de.ts (type check via keyof typeof de).
  */
 import type { de } from "./de";
 
@@ -85,7 +85,7 @@ export const en: Record<keyof typeof de, string> = {
   "layout.sprache.de": "DE",
   "layout.sprache.en": "EN",
 
-  // --- Einstufungs-Labels ---
+  // --- Classification labels ---
   "einstufung.normal": "Normal",
   "einstufung.leicht_erhoeht": "Slightly elevated",
   "einstufung.deutlich_erhoeht": "Clearly elevated",
@@ -99,7 +99,7 @@ export const en: Record<keyof typeof de, string> = {
   "einstufung.satz.stark_erhoeht": "This reading is more than twice the usual level here. A single reading does not by itself point to an incident. The official authorities can tell you more.",
   "einstufung.satz.keine_aussage": "There are too few readings for a comparison yet.",
 
-  // --- Methodik ---
+  // --- Methodology ---
   "methodik.titel": "Methodology",
   "methodik.nav.methodik": "Methodology",
   "methodik.nav.kartenfarben": "Map colours",

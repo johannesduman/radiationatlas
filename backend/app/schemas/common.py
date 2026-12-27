@@ -1,5 +1,5 @@
 """
-Gemeinsame Schemas: Health-Check.
+Shared schemas: health check.
 """
 
 from datetime import datetime
@@ -20,5 +20,5 @@ class QuellenStand(BaseModel):
 
 
 class StatusResponse(BaseModel):
-    status: str  # "ok" oder "veraltet"
+    status: str  # "ok" or "veraltet"
     quellen: list[QuellenStand]

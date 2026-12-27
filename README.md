@@ -61,7 +61,7 @@ live data, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 | `fixtures/` | Invented test data |
 | `hinweis/`, `tools/` | Notice banner |
 
-Code comments and many identifiers are in German.
+Code comments are in English, many identifiers are in German.
 
 ## Tests
 

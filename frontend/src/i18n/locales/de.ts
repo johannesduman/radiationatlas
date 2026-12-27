@@ -1,14 +1,14 @@
 /**
- * Deutsch — Übersetzungs-Dictionary (Standardsprache der Seite ist Englisch).
+ * German — translation dictionary (the site's default language is English).
  *
- * Konvention: Keys als Punkte-Pfade "<seite>.<bereich>.<feld>".
- * Interpolation via {var}, z. B. "Aktive Quellen ({n})".
- * EN muss denselben Key-Satz haben (Typ-Check via keyof typeof de).
+ * Convention: keys as dot paths "<page>.<section>.<field>".
+ * Interpolation via {var}, e.g. "Aktive Quellen ({n})".
+ * EN must have the same key set (type check via keyof typeof de).
  */
 import { BETREIBER } from "../../betreiber";
 
 export const de = {
-  // --- Layout / Chrome ---
+  // --- Layout / chrome ---
   "nav.karte": "Karte",
   "nav.einfach": "Strahlung verstehen",
   "nav.quellen": "Daten & Quellen",
@@ -86,21 +86,21 @@ export const de = {
   "layout.sprache.de": "DE",
   "layout.sprache.en": "EN",
 
-  // --- Einstufungs-Labels (gemein für alle Seiten) ---
+  // --- Classification labels (shared by all pages) ---
   "einstufung.normal": "Normal",
   "einstufung.leicht_erhoeht": "Leicht erhöht",
   "einstufung.deutlich_erhoeht": "Deutlich erhöht",
   "einstufung.stark_erhoeht": "Stark erhöht",
   "einstufung.keine_aussage": "Keine Aussage",
 
-  // Einordnende Sätze für das Stationsdetail (keine Warnsprache).
+  // Contextualizing sentences for the station detail (no warning language).
   "einstufung.satz.normal": "Der Wert ist für diese Station üblich.",
   "einstufung.satz.leicht_erhoeht": "Der Wert ist etwas höher als hier üblich. Die Ursache prüfen wir nicht.",
   "einstufung.satz.deutlich_erhoeht": "Der Wert ist deutlich höher als hier üblich. Regen oder eine Störung am Messgerät können das verursachen. Den Grund kennen wir nicht.",
   "einstufung.satz.stark_erhoeht": "Der Wert ist mehr als doppelt so hoch wie hier üblich. Ein einzelner Wert ist noch kein Hinweis auf ein Ereignis. Auskunft geben die amtlichen Stellen.",
   "einstufung.satz.keine_aussage": "Es gibt noch zu wenige Werte für einen Vergleich.",
 
-  // --- Methodik ---
+  // --- Methodology ---
   "methodik.titel": "Methodik",
   "methodik.nav.methodik": "Methodik",
   "methodik.nav.kartenfarben": "Kartenfarben",
@@ -154,9 +154,9 @@ export const de = {
   "methodik.barriere.7": "Bewegung: Der 30-Tage-Verlauf startet nur auf Knopfdruck. Bei prefers-reduced-motion läuft er nicht von selbst.",
   "methodik.barriere.melden": "Wenn du Barrieren findest, melde dich bitte bei uns.",
 
-  // --- Zusammenfassung ---
+  // --- Summary ---
 
-  // --- Einfach erklärt ---
+  // --- Simply explained ---
   "einfach.titel": "Strahlung verstehen",
   "einfach.intro": "Was die Messwerte bedeuten und was nicht.",
   "einfach.nav.strahlung": "Strahlung",
@@ -204,7 +204,7 @@ export const de = {
   "einfach.glossar.basislinie": "Median der letzten 30 Tage einer Station, also der mittlere Wert der sortierten Reihe.",
   "einfach.glossar.hintergrund": "Natürliche Strahlung aus Boden/Weltraum.",
 
-  // --- Quellen ---
+  // --- Sources ---
   "quellen.titel": "Quellen & Lizenzen",
   "quellen.laden": "Quellen werden geladen …",
   "quellen.fehler": "Quellen konnten nicht geladen werden: {fehler}",
@@ -257,9 +257,9 @@ export const de = {
   "quellen.spalte.grund": "Grund",
   "quellen.pruefung": "Letzte Prüfung:",
 
-  // --- Dopplungen ---
+  // --- Duplicates ---
 
-  // --- Stationsdetail ---
+  // --- Station detail ---
   "detail.laden": "Station wird geladen …",
   "detail.fehler.titel": "Station nicht verfügbar",
   "detail.fehler.unbekannt": "Unbekannter Fehler.",
@@ -289,7 +289,7 @@ export const de = {
   "detail.quelle.endpoint.hinweis": "Technischer Endpunkt der Datenquelle, meist eine Maschinen-Schnittstelle.",
   "detail.quelle.keine": "Keine Quellinformation hinterlegt (Quelle {id}).",
 
-  // --- Karte ---
+  // --- Map ---
   "karte.aria": "Karte mit Messstationen",
   "karte.laden": "Daten werden geladen …",
   "karte.fehler": "Die Messdaten konnten nicht geladen werden.",
@@ -341,7 +341,7 @@ export const de = {
   "standort.verweigert": "Der Standortzugriff wurde abgelehnt.",
   "standort.fehler": "Der Standort konnte nicht ermittelt werden.",
 
-  // --- Legende ---
+  // --- Legend ---
   "legende.aria": "Legende",
   "legende.titel.veraenderung": "Abweichung vom 30-Tage-Median in %",
   "legende.titel.messwert": "Messwert in µSv/h",
@@ -354,7 +354,7 @@ export const de = {
   "legende.hohl.messwert": "Grau: veraltet oder ungewöhnlicher Wert > 50 µSv/h (CPM-Stationen werden in µSv/h ausgeblendet)",
   "legende.sechseck": "Sechseck: amtliche Station (herausgezoomt: Median mehrerer Stationen)",
 
-  // --- Panel und Liste ---
+  // --- Panel and list ---
   "panel.titel": "{n} Stationen im Ausschnitt",
   "panel.titel.eine": "{n} Station im Ausschnitt",
   "panel.liste": "Liste",
@@ -369,7 +369,7 @@ export const de = {
   "liste.sortieren.wert": "Messwert",
   "liste.sortieren.name": "Name",
 
-  // --- Filter ---
+  // --- Filters ---
   "filter.knopf": "Filter",
   "filter.knopf.aktiv": "Filter ({n})",
   "filter.quelle": "Quelle",
@@ -382,7 +382,7 @@ export const de = {
   "filter.zeit.30t": "in den letzten 30 Tagen",
   "filter.reset": "Filter zurücksetzen",
 
-  // --- Stationskarte ---
+  // --- Station card ---
   "station.schliessen": "Schließen",
   "station.kein_vergleich": "Noch kein Vergleich möglich: weniger als 7 Werte in 30 Tagen.",
   "station.pruefung": "Ungewöhnlicher Wert, manuell prüfen",
@@ -405,7 +405,7 @@ export const de = {
   "station.verlauf.median": "Median {wert}",
   "station.verlauf.heute": "heute",
 
-  // --- Zeitleiste ---
+  // --- Timeline ---
   "zeit.start": "30-Tage-Verlauf",
   "zeit.laden": "Verlauf wird geladen …",
   "zeit.fehler": "Der Verlauf konnte nicht geladen werden.",
@@ -417,7 +417,7 @@ export const de = {
   "zeit.regler": "Tag auswählen",
   "zeit.ende": "Zurück zu aktuell",
 
-  // --- Messdiagramm ---
+  // --- Measurement chart ---
   "diagramm.zeit.aria": "Zeitraum wählen",
   "diagramm.tage_kurz": "T",
   "diagramm.leer": "Keine Werte in den letzten 30 Tagen.",
@@ -432,7 +432,7 @@ export const de = {
   "diagramm.legende.median": "Median",
   "diagramm.legende.einheit": "Einheit: {einheit}",
 
-  // --- Gemeinsame Lade-/Fehlertexte ---
+  // --- Common loading/error texts ---
   "common.unbekannt": "Unbekannter Fehler",
   "einstufung.satz.niedriger": "Der Wert ist niedriger als hier üblich. Schnee am Boden kann eine Ursache sein.",
   "station.vorlaeufig": "vorläufiger Wert",
@@ -478,7 +478,7 @@ export const de = {
   "quellen.karte.kacheln": "Kacheln:",
   "quellen.karte.lizenzen": "Lizenzen der Software und Schriften",
 
-  // --- Lernbereich: neue Module, Grafiken & Verständnisspiele ---
+  // --- Learning section: new modules, diagrams & comprehension games ---
   "einfach.nav.arten": "Alpha, Beta, Gamma",
   "einfach.nav.einheiten": "Einheiten",
   "einfach.nav.jahresdosis": "Jahresdosis",
@@ -534,7 +534,7 @@ export const de = {
   "einfach.glossar.radon.begriff": "Radon",
   "einfach.glossar.radon": "Natürliches radioaktives Edelgas aus dem Boden. Hauptquelle der natürlichen Jahresdosis; kurzlebige Zerfallsprodukte in der Luft sorgen bei Regen für kurzzeitige ODL-Anstiege.",
 
-  // Grafiken
+  // Diagrams
   "lernen.grafik.spektrum.aria": "Elektromagnetisches Spektrum: Funk, Mikrowellen und Licht sind nicht-ionisierend; Röntgen- und Gammastrahlung sind ionisierend.",
   "lernen.grafik.spektrum.nicht_ion": "Nicht-ionisierend",
   "lernen.grafik.spektrum.ion": "Ionisierend (hier gemessen)",
@@ -584,7 +584,7 @@ export const de = {
   "lernen.grafik.sonde.nicht.3": "Persönliche Körperdosis",
   "lernen.grafik.sonde.caption": "Vereinfachtes Schema einer amtlichen ODL-Messstelle im Freien (Quelle: BfS ODLinfo).",
 
-  // Spiele
+  // Games
   "spiel.zuruecksetzen": "Zurücksetzen",
   "spiel.labor.titel": "Abschirmungs-Labor",
   "spiel.labor.intro": "Wähle Strahlenart und Material, um zu sehen, wie weit die Strahlung von außen vordringt.",

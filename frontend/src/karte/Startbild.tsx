@@ -1,31 +1,31 @@
 /**
- * Startbild beim ersten Aufruf der Karte: Logo und Name, ein Sechseck läuft als
- * Ladebalken einmal herum. Dann läuft es als Messwelle nach außen, die Zellen
- * der Karte erscheinen und das Startbild blendet aus.
+ * Start image on the first visit to the map: logo and name, a hexagon runs around
+ * once as a loading bar. Then it runs outward as a measurement wave, the cells
+ * of the map appear and the start image fades out.
  */
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "../components/Logo";
 import { WELLENDAUER, wellenZeichnen, type Ziel } from "./welle";
 
-/** So lange mindestens, sonst blitzt das Startbild bei schnellem Laden nur auf. */
+/** At least this long, otherwise the start image just flashes when loading is fast. */
 const MINDESTENS = 600;
-/** Danach weicht das Startbild auch, wenn die Karte noch lädt. */
+/** After this the start image gives way even if the map is still loading. */
 const HOECHSTENS = 8000;
-/** Zeit, um das Sechseck zu schließen (0,6 s im CSS) und kurz stehen zu lassen. */
+/** Time to close the hexagon (0.6 s in the CSS) and let it stand briefly. */
 const AUSKLANG = 800;
 
-/** Nur einmal je Seitenaufruf, nicht bei „Zurück zur Karte". */
+/** Only once per page load, not on "Zurück zur Karte". */
 let gezeigt = false;
 
-/** false, sobald das Startbild in diesem Seitenaufruf schon einmal lief. */
+/** false once the start image has already run in this page load. */
 export const startbildSteht = () => !gezeigt;
 
 interface Props {
-  /** Je Ladeschritt, ob er fertig ist. */
+  /** For each loading step, whether it is finished. */
   geladen: boolean[];
-  /** Zellen der Karte, die die Welle freilegt. */
+  /** Cells of the map that the wave reveals. */
   ziele: () => Ziel[];
-  /** Die Welle ist durch: die Karte darf ihre eigenen Sechsecke zeigen. */
+  /** The wave has passed: the map may show its own hexagons. */
   onGelandet: () => void;
 }
 
@@ -42,12 +42,12 @@ export function Startbild({ geladen, ziele, onGelandet }: Props) {
 
   const fertig = geladen.filter(Boolean).length;
   const voll = mindestens && (fertig === geladen.length || zuLange);
-  // Unterwegs läuft der Strich langsam auf den nächsten Schritt zu, ohne ihn zu erreichen.
+  // In between, the line moves slowly toward the next step without reaching it.
   const anteil = voll ? 1 : gestartet ? Math.min((fertig + 0.9) / (geladen.length + 0.2), 0.92) : 0;
 
   useEffect(() => {
     gezeigt = true;
-    // Erst nach dem ersten Zeichnen setzen, sonst gibt es keinen Übergang.
+    // Only set after the first paint, otherwise there is no transition.
     const timer = [
       setTimeout(() => setGestartet(true), 30),
       setTimeout(() => setMindestens(true), MINDESTENS),
@@ -82,7 +82,7 @@ export function Startbild({ geladen, ziele, onGelandet }: Props) {
     const stil = getComputedStyle(canvas);
     const welle = {
       mitte: [rand.x + rand.width / 2, rand.y + rand.height / 2] as [number, number],
-      // Der Pfad im SVG hat Radius 47 von 100.
+      // The path in the SVG has radius 47 of 100.
       radius: rand.width * 0.47,
       grau: stil.getPropertyValue("--logo-grau"),
       akzent: stil.getPropertyValue("--logo-akzent"),
@@ -94,7 +94,7 @@ export function Startbild({ geladen, ziele, onGelandet }: Props) {
       wellenZeichnen(c, plaetze, welle, jetzt - beginn);
       if (jetzt - beginn < WELLENDAUER) bild = requestAnimationFrame(zeichnen);
     });
-    // Fester Timer: In Hintergrund-Tabs steht requestAnimationFrame still.
+    // Fixed timer: requestAnimationFrame stands still in background tabs.
     const t = setTimeout(landen, WELLENDAUER);
     return () => {
       cancelAnimationFrame(bild);
@@ -102,7 +102,7 @@ export function Startbild({ geladen, ziele, onGelandet }: Props) {
     };
   }, [phase]);
 
-  // Fester Timer statt transitionend: Das Ereignis fehlt z. B. in Hintergrund-Tabs.
+  // Fixed timer instead of transitionend: the event is missing e.g. in background tabs.
   useEffect(() => {
     if (phase !== "weg") return;
     const t = setTimeout(() => setSichtbar(false), 500);

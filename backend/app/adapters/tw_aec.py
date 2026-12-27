@@ -1,22 +1,22 @@
 """
-TW-AEC-Adapter fuer Taiwan's Atomic Energy Council (NUSC) Gamma-Monitor.
+TW AEC adapter for the gamma monitor of Taiwan's Atomic Energy Council (NUSC).
 
-Quelle: Atomic Energy Council, Taiwan (NUSC)
-Endpunkt: https://www.nusc.gov.tw/open/gammamonitor_u.csv
-Format: CSV, UTF-8 mit BOM (utf-8-sig)
-Einheit: µSv/h — keine Umrechnung noetig.
-Lizenz: Open Government Data License 1.0 (≈ CC BY 4.0)
+Source: Atomic Energy Council, Taiwan (NUSC)
+Endpoint: https://www.nusc.gov.tw/open/gammamonitor_u.csv
+Format: CSV, UTF-8 with BOM (utf-8-sig)
+Unit: µSv/h — no conversion needed.
+License: Open Government Data License 1.0 (≈ CC BY 4.0)
 
-CSV-Spalten (chinesische Header):
+CSV columns (Chinese headers):
   監測站 (name), 監測站(英文) (name_en), 監測值(微西弗/時) (wert µSv/h),
   時間 (time), GPS經度 (lon), GPS緯度 (lat)
 
-station_key = name_en (englischer Name, stabil und eindeutig).
+station_key = name_en (English name, stable and unique).
 
-Hinweis zum Zeitstempel: Das CSV liefert Lokalzeit UTC+8 im Format
-"2026-12-04 20:55". Der Adapter wandelt sie korrekt nach UTC um
-("2026-12-04T12:55:00Z"), damit validate() den Zeitstempel nicht fälschlich
-als Zukunft verwirft (UTC+8-Zeit mit Z-Suffix waere +8h in der Zukunft).
+Note on the timestamp: The CSV provides local time UTC+8 in the format
+"2026-12-04 20:55". The adapter converts it correctly to UTC
+("2026-12-04T12:55:00Z") so that validate() does not wrongly reject the
+timestamp as future (UTC+8 time with a Z suffix would be +8h in the future).
 """
 
 import csv
@@ -30,24 +30,24 @@ from app.schemas.station import StationCreate
 
 
 class TwAecAdapter(BaseAdapter):
-    """Adapter fuer TW AEC/NUSC Gamma-Monitor CSV."""
+    """Adapter for the TW AEC/NUSC gamma monitor CSV."""
 
     source_id: str = "tw_aec_gammamonitor"
     endpoint: str = "https://www.nusc.gov.tw/open/gammamonitor_u.csv"
 
-    # fetch() wird von BaseAdapter geerbt.
+    # fetch() is inherited from BaseAdapter.
 
     def parse(self, raw: Any) -> List[Dict[str, str]]:
         """
-        Parst CSV-Text (UTF-8 mit BOM) in eine Liste von Dicts.
+        Parses CSV text (UTF-8 with BOM) into a list of dicts.
 
-        Verwendet csv.DictReader. Der BOM wird durch utf-8-sig sicher
-        entfernt, bevor der Text an den CSV-Parser uebergeben wird.
+        Uses csv.DictReader. The BOM is reliably removed by utf-8-sig
+        before the text is passed to the CSV parser.
         """
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8-sig")
         else:
-            # Bei str: BOM strippen falls vorhanden
+            # For str: strip the BOM if present
             raw = raw.lstrip("﻿")
 
         reader = csv.DictReader(io.StringIO(raw))
@@ -55,13 +55,13 @@ class TwAecAdapter(BaseAdapter):
 
     def extract_stations(self, parsed: List[Dict[str, str]]) -> List[StationCreate]:
         """
-        Extrahiert eindeutige Stationen aus den geparsten CSV-Zeilen.
+        Extracts unique stations from the parsed CSV rows.
 
-        station_key = name_en (englischer Name, stabil).
-        name = name_en (englisch, da stabil fuer Anzeige).
-        lat/lon als float aus GPS緯度 / GPS經度.
-        Dedupliziert nach station_key.
-        Ueberspringt Zeilen mit ungueltigen Koordinaten.
+        station_key = name_en (English name, stable).
+        name = name_en (English, because stable for display).
+        lat/lon as float from GPS緯度 / GPS經度.
+        Deduplicates by station_key.
+        Skips rows with invalid coordinates.
         """
         seen: set = set()
         stations: List[StationCreate] = []
@@ -78,7 +78,7 @@ class TwAecAdapter(BaseAdapter):
                 lon = float(row.get("GPS經度", ""))
                 lat = float(row.get("GPS緯度", ""))
             except (TypeError, ValueError):
-                # Koordinaten-Fehler → Station ueberspringen
+                # Coordinate error → skip the station
                 continue
 
             seen.add(name_en)
@@ -97,17 +97,17 @@ class TwAecAdapter(BaseAdapter):
 
     def normalize(self, row: Dict[str, str]) -> MeasurementCreate:
         """
-        Normalisiert eine CSV-Zeile zu MeasurementCreate.
+        Normalizes a CSV row to MeasurementCreate.
 
         - rohwert = float(監測值), roheinheit = "µSv/h"
-        - wert_usvh = rohwert (keine Umrechnung noetig)
-        - qualitaetsflag = "raw_ok", bei float-Fehler "stale"
+        - wert_usvh = rohwert (no conversion needed)
+        - qualitaetsflag = "raw_ok", on float errors "stale"
         - zeitstempel: "2026-12-04 20:55" (UTC+8) → "2026-12-04T12:55:00Z" (UTC)
         - station_key = name_en
         """
         name_en = row.get("監測站(英文)", "").strip()
 
-        # float-Konvertierung absichern
+        # Guard the float conversion
         try:
             rohwert = float(row.get("監測值(微西弗/時)", ""))
             qualitaetsflag = "raw_ok"
@@ -117,7 +117,7 @@ class TwAecAdapter(BaseAdapter):
             qualitaetsflag = "stale"
             wert_usvh = None
 
-        # Zeitstempel: "2026-12-04 20:55" (UTC+8) → "2026-12-04T12:55:00Z" (UTC)
+        # Timestamp: "2026-12-04 20:55" (UTC+8) → "2026-12-04T12:55:00Z" (UTC)
         zeit_raw = row.get("時間", "").strip()
         zeitstempel = _format_timestamp(zeit_raw)
 
@@ -133,19 +133,19 @@ class TwAecAdapter(BaseAdapter):
         )
 
 
-# Taiwan-Zeitzone UTC+8.
+# Taiwan time zone UTC+8.
 _TAIWAN_TZ = timezone(timedelta(hours=8))
 
 
 def _format_timestamp(raw: str) -> str:
     """
-    Wandelt CSV-Zeitstempel "2026-12-04 20:55" (Lokalzeit UTC+8) in
+    Converts the CSV timestamp "2026-12-04 20:55" (local time UTC+8) to
     ISO-8601 UTC "2026-12-04T12:55:00Z".
 
-    Ohne echte TZ-Konvertierung waere ein mit "Z" markierter UTC+8-Wert
-    +8h in der Zukunft → validate() wuerde aktuelle Messungen fälschlich
-    als rejected_future_ts verwerfen. Bei Fehlschlag (leer/unparseierbar)
-    wird der Rohwert zurueckgegeben; validate() setzt dann ggf. 'stale'.
+    Without real TZ conversion, a UTC+8 value marked with "Z" would be
+    +8h in the future → validate() would wrongly reject current measurements
+    as rejected_future_ts. On failure (empty/unparseable)
+    the raw value is returned; validate() then sets 'stale' if applicable.
     """
     if not raw:
         return ""

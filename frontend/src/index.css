@@ -1,7 +1,7 @@
 /*
- * Global Styles — RadiationAtlas.
- * Alle Farben, Schriftgrößen, Abstände, Radien und Status-Töne stammen aus
- * ./styles/tokens.css (Single Source of Truth).
+ * Global styles — RadiationAtlas.
+ * All colors, font sizes, spacings, radii and status tones come from
+ * ./styles/tokens.css (single source of truth).
  */
 @import "./styles/tokens.css";
 
@@ -90,7 +90,7 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
-/* --- App-Layout & flache Kopfzeile (0px Radius, 1px Linie, kein Schatten) --- */
+/* --- App layout & flat header (0px radius, 1px line, no shadow) --- */
 
 .app-layout {
   display: flex;
@@ -193,7 +193,7 @@ summary:focus-visible,
   flex: none;
 }
 
-/* Unternavigation im Lernbereich (schlichte Unterstrich-Tabs) */
+/* Sub-navigation in the learning section (plain underline tabs) */
 .lern-nav {
   display: flex;
   flex-wrap: wrap;
@@ -225,7 +225,7 @@ summary:focus-visible,
   font-weight: var(--weight-medium);
 }
 
-/* Hinweisbanner: neutral, 1px Linie, kein Schatten */
+/* Notice banner: neutral, 1px line, no shadow */
 .hinweisbanner {
   padding: var(--space-2) var(--space-5);
   background: var(--color-surface-subtle);
@@ -268,7 +268,7 @@ summary:focus-visible,
   text-decoration: underline;
 }
 
-/* --- Offene Seitenstruktur (feine 1px-Trennlinien statt Card-Stapel) --- */
+/* --- Open page structure (fine 1px dividers instead of stacked cards) --- */
 
 .seite {
   max-width: var(--container-max);
@@ -309,7 +309,7 @@ summary:focus-visible,
   margin-top: 0;
 }
 
-/* Kompatibilität: .card bleibt flach und schattenfrei als offener Abschnitt */
+/* Compatibility: .card stays flat and shadowless as an open section */
 .card {
   padding: var(--space-5) 0;
   border-top: var(--border-thin) solid var(--color-line);
@@ -320,7 +320,7 @@ summary:focus-visible,
   margin-top: 0;
 }
 
-/* Offenes Kennzahlenband (vertikale 1px-Linien statt gekapselter Boxen) */
+/* Open key figure band (vertical 1px lines instead of enclosed boxes) */
 .kpi-streifen {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -369,7 +369,7 @@ summary:focus-visible,
   color: var(--color-ink-muted);
 }
 
-/* Zweispaltige Daten-/Lizenz-Sektion mit feiner Mittellinie */
+/* Two-column data/license section with a fine center line */
 .daten-spalten {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -403,7 +403,7 @@ summary:focus-visible,
   margin: var(--space-1) 0 0;
 }
 
-/* Invertierte Nummerierung / Kennzahl-Badge (weißer Grund, 1px Rand, dunkle Zahl) */
+/* Inverted numbering / key figure badge (white background, 1px border, dark number) */
 .nummer-badge {
   display: inline-flex;
   align-items: center;
@@ -421,7 +421,7 @@ summary:focus-visible,
   line-height: 1;
 }
 
-/* Buttons (6px Radius, sparsames Petrol nur beim Haupt-Button) */
+/* Buttons (6px radius, sparing petrol only on the main button) */
 .aktion-btn {
   display: inline-flex;
   align-items: center;
@@ -457,7 +457,7 @@ summary:focus-visible,
   color: var(--color-accent-ink);
 }
 
-/* --- Zustände: Loading, Success, Info, Warning, Error --- */
+/* --- States: Loading, Success, Info, Warning, Error --- */
 
 .zustand-laden {
   padding: var(--space-5) 0;
@@ -544,7 +544,7 @@ summary:focus-visible,
   color: var(--status-error);
 }
 
-/* Fehlerseite (404 / 500 / Stationsfehler) */
+/* Error page (404 / 500 / station error) */
 .fehler-ansicht {
   padding: var(--space-8) 0;
   border-top: var(--border-thin) solid var(--color-line);
@@ -595,7 +595,7 @@ summary:focus-visible,
   color: var(--color-ink-muted);
 }
 
-/* Offene Datentabellen mit feinen 1px-Zeilen */
+/* Open data tables with fine 1px rows */
 .tabelle-scroll {
   overflow-x: auto;
 }
@@ -628,7 +628,7 @@ summary:focus-visible,
   font-weight: var(--weight-medium);
 }
 
-/* Sichtbarer Zusatz auf den Erklärseiten (feine 2px-Linie statt Box) */
+/* Visible addition on the explanation pages (fine 2px line instead of a box) */
 .ungeprueft {
   border-left: var(--border-accent) solid var(--color-line-strong);
   background: var(--color-surface-subtle);
@@ -638,7 +638,7 @@ summary:focus-visible,
   margin: var(--space-3) 0 var(--space-5);
 }
 
-/* Zeitbereich im Messdiagramm (Detailseite) */
+/* Time range in the measurement chart (detail page) */
 .messdiagramm-bereiche {
   display: flex;
   gap: var(--space-2);
@@ -664,7 +664,7 @@ summary:focus-visible,
   font-weight: var(--weight-medium);
 }
 
-/* Karte: füllt das Fenster unter der Kopfzeile */
+/* Map: fills the window below the header */
 .app-layout--karte {
   height: 100vh;
   height: 100dvh;
@@ -683,7 +683,7 @@ summary:focus-visible,
   display: none;
 }
 
-/* Lange Rechtstexte */
+/* Long legal texts */
 .rechtstext {
   overflow-wrap: anywhere;
   hyphens: auto;
@@ -801,7 +801,7 @@ summary:focus-visible,
   }
 }
 
-/* Reduzierte Bewegung respektieren (WCAG 2.2 AA) */
+/* Respect reduced motion (WCAG 2.2 AA) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

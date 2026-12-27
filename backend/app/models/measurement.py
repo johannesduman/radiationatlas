@@ -1,7 +1,7 @@
 """
-Tabelle: measurements
-Einzelne Messwerte. Groesste Tabelle (>10 Mio. Zeilen erwartbar).
-Deutsche Spaltennamen: rohwert, roheinheit, wert_usvh, einheit_usvh,
+Table: measurements
+Individual readings. Largest table (>10 million rows to be expected).
+German column names: rohwert, roheinheit, wert_usvh, einheit_usvh,
 qualitaetsflag, messgroesse, zeitstempel.
 """
 
@@ -38,7 +38,7 @@ class Measurement(Base):
         ForeignKey("ingest_runs.id"),
         index=True,
     )
-    # Safecast devicetype_id (z. B. "Pointcast V1" = fixed, None = mobile)
+    # Safecast devicetype_id (e.g. "Pointcast V1" = fixed, None = mobile)
     devicetype_id = Column(String(64))
 
     __table_args__ = (

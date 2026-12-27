@@ -1,11 +1,11 @@
 """
-Tests fuer den Alarm-Mailer (app/ingest/mailer.py).
+Tests for the alarm mailer (app/ingest/mailer.py).
 
-Geprueft ohne echtes SMTP:
-- Nur Empfaenger aus RADAR_ALERT_RECIPIENTS, alles andere ValueError.
-- Disabled-Modus ohne SMTP-Konfiguration: kein Fehler, kein Versand.
-- sende_outlier_alarm: leere Liste → kein Versand; Aufbau der Mail bleibt
-  der Funktion ueberlassen (SMTP-Stub prueft From/To/Betreff).
+Tested without real SMTP:
+- Only recipients from RADAR_ALERT_RECIPIENTS, anything else raises ValueError.
+- Disabled mode without SMTP configuration: no error, nothing sent.
+- sende_outlier_alarm: empty list → nothing sent; composing the mail is left
+  to the function (SMTP stub checks From/To/subject).
 """
 
 import pytest
@@ -25,27 +25,27 @@ def test_erlaubte_empfaenger_aus_konfiguration():
 
 
 def test_outlier_alarm_ohne_empfaenger_kein_versand(monkeypatch):
-    """Ohne RADAR_ALERT_RECIPIENTS: kein Versand, kein Fehler."""
+    """Without RADAR_ALERT_RECIPIENTS: nothing sent, no error."""
     monkeypatch.setattr(mailer.settings, "alert_recipients", "")
     monkeypatch.setattr(mailer, "sende_mail", lambda *a, **k: pytest.fail("darf nicht senden"))
     assert mailer.sende_outlier_alarm("bfs_odl", [{"station": "x", "wert_usvh": 60}]) is False
 
 
 def test_nicht_freigegebener_empfaenger_wirft_valueerror():
-    """Vor jedem SMTP-Kontakt: unbekannter Empfaenger → ValueError."""
+    """Before any SMTP contact: unknown recipient → ValueError."""
     with pytest.raises(ValueError, match="nicht erlaubt"):
         mailer.sende_mail("Test", "Text", "fremd@example.com")
 
 
 def test_disabled_modus_ohne_smtp_config(monkeypatch):
-    """Ohne Passwort: sende_mail loggt nur und gibt False zurueck."""
+    """Without a password: sende_mail only logs and returns False."""
     monkeypatch.setattr(mailer.settings, "smtp_password", "")
     ok = mailer.sende_mail("Betreff", "Text", "alerts@example.org")
     assert ok is False
 
 
 def test_outlier_alarm_leere_liste_kein_versand(monkeypatch):
-    """Leere Eintragsliste → False, kein SMTP-Kontakt."""
+    """Empty entry list → False, no SMTP contact."""
     called = []
     monkeypatch.setattr(mailer, "sende_mail", lambda *a, **k: called.append(a))
     assert mailer.sende_outlier_alarm("bfs_odl", []) is False
@@ -53,7 +53,7 @@ def test_outlier_alarm_leere_liste_kein_versand(monkeypatch):
 
 
 def test_outlier_alarm_geht_an_ersten_empfaenger(monkeypatch):
-    """Alarm geht an den ersten erlaubten Empfaenger."""
+    """Alarm goes to the first allowed recipient."""
     gesendet = {}
 
     def fake_sende_mail(betreff, text, empfaenger):
@@ -76,7 +76,7 @@ def test_outlier_alarm_geht_an_ersten_empfaenger(monkeypatch):
 
 
 def test_sende_mail_smtp_fehler_nicht_fatal(monkeypatch):
-    """SMTPException wird abgefangen: Rueckgabe False statt Crash."""
+    """SMTPException is caught: returns False instead of crashing."""
     import smtplib
 
     class _Boom(smtplib.SMTPException):

@@ -1,6 +1,6 @@
 /**
- * Alle Seiten mit Pfad, Titel und Beschreibung: einzige Quelle für Routen,
- * Kopfdaten, Vorab-HTML und Sitemap. Die Sprache steckt in der Adresse.
+ * All pages with path, title and description: single source for routes,
+ * head data, prerendered HTML and sitemap. The language is part of the address.
  */
 export type Locale = "de" | "en";
 export type SeitenId =
@@ -20,7 +20,7 @@ interface Fassung {
   beschreibung: string;
 }
 
-/** Die Karte hat zusätzlich eine sichtbare Überschrift und Einleitung. */
+/** The map additionally has a visible heading and introduction. */
 interface KartenFassung extends Fassung {
   h1: string;
   intro: string;
@@ -29,9 +29,9 @@ interface KartenFassung extends Fassung {
 export interface Seite {
   en: Fassung;
   de: Fassung;
-  /** Gehört in Suchmaschinen und in die Sitemap. */
+  /** Belongs in search engines and in the sitemap. */
   index: boolean;
-  /** Beim Bauen: ganze Seite oder nur Überschrift und Text. */
+  /** At build time: whole page or only heading and text. */
   vorab: "voll" | "kopf";
 }
 
@@ -145,7 +145,7 @@ const ohneSchraegstrich = (p: string) => p.replace(/(.)\/$/, "$1");
 export const seiteZu = (pathname: string): SeitenId | null =>
   SEITEN_IDS.find((id) => ohneSchraegstrich(pfad(id, spracheVon(pathname))) === ohneSchraegstrich(pathname)) ?? null;
 
-/** Dieselbe Seite in der anderen Sprache. */
+/** The same page in the other language. */
 export function andereFassung(pathname: string): string {
   const neu: Locale = spracheVon(pathname) === "de" ? "en" : "de";
   const id = seiteZu(pathname);

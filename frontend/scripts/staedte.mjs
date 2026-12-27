@@ -1,9 +1,9 @@
 /**
- * Baut public/staedte.json aus public/orte/*.json (GeoNames, CC BY 4.0) für
- * lesbare Stationsnamen bei technischen Kennungen (Health Canada, STUK, Safecast).
+ * Builds public/staedte.json from public/orte/*.json (GeoNames, CC BY 4.0) for
+ * readable station names with technical identifiers (Health Canada, STUK, Safecast).
  *
- * Enthält alle Orte in CA und FI ab 1.000 Einwohnern sowie weltweit alle Städte
- * ab 50.000 Einwohnern als kompaktes Array [en, de|0, lat, lon].
+ * Contains all places in CA and FI with at least 1,000 inhabitants and all cities
+ * worldwide with at least 50,000 inhabitants as a compact array [en, de|0, lat, lon].
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

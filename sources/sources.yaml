@@ -1,7 +1,7 @@
-# sources.yaml — Quellen-Register für Strahlungskarte (RadiationAtlas)
-# Stand: 2026-12-05. Jede aktive Quelle hat einen Live-Abruf und einen Lizenzbeleg (lizenz_url).
+# sources.yaml — source register for Strahlungskarte (RadiationAtlas)
+# As of: 2026-12-05. Every active source has a live fetch and a license reference (lizenz_url).
 # Status: aktiv | nur_link | anfrage_offen | ungeprueft
-# Feld `anfrage:` = Anfrage-Mail versandt (Datum + Kontakt). 12 versandt 2026-12-05; ES (CSN) blockiert.
+# Field `anfrage:` = inquiry mail sent (date + contact). 12 sent 2026-12-05; ES (CSN) blocked.
 
 sources:
   - id: bfs_odl
@@ -56,7 +56,7 @@ sources:
     messgroesse: "Gamma-Zählrate (Geiger-Müller); Umrechnung nur bei bekanntem Zählrohr+Faktor, sonst nur Verlauf relativ"
     intervall: "variabel (Echtzeit-Uploads)"
     lizenz: "CC0 (Public Domain) für Daten; MIT für Code"
-    lizenz_url: "https://creativecommons.org/publicdomain/zero/1.0/"  # Beleg: https://safecast.org/about/
+    lizenz_url: "https://creativecommons.org/publicdomain/zero/1.0/"  # Reference: https://safecast.org/about/
     attribution: "© Safecast, CC0"
     live_abruf: "2026-12-04, HTTP 200"
     felder: "id, user_id, value, unit (cpm), captured_at, height, latitude, longitude, device_id"
@@ -120,7 +120,7 @@ sources:
     live_abruf: "2026-12-24, HTTP 200, 12 Stationen"
     felder: "Date time, Station, Hourly mean ambient gamma radiation dose rate (microsievert per hour)"
     letzter_prueftermin: "2026-12-24"
-    status: anfrage_offen  # Lizenz geklärt, kein Adapter enthalten.
+    status: anfrage_offen  # License clarified, no adapter included.
     anfrage: "versandt 2026-12-05"
     antwort: "2026-12-07: keine eigene Lizenz nötig, data.gov.hk Terms (https://data.gov.hk/en/terms-and-conditions); Quelle HKO + DATA.GOV.HK nennen; Werte vorläufig"
     hinweis: "Werte vorläufig. Terms enthalten Haftungsfreistellung und Hongkonger Recht. Die CSV enthält keine Koordinaten."
@@ -354,7 +354,7 @@ sources:
     letzter_prueftermin: "2026-12-04 (vertieft)"
     hinweis: "meteorf.ru/radiation leitet auf meteorf.gov.ru/radiation/ → 404 (Seite nach Domain-Umzug entfernt). OpenData list.csv hat 15+ Datasets (terorg, meteo, climat, pollut …), KEIN Strahlungs-Dataset. Rospotrebnadzor, Gosmonitor, TAIFUN nicht erreichbar. Staatliche Datenlieferung an westliches OS-Projekt realistisch nicht zu erwarten — Bürger-Netzwerke als alternative RU-Abdeckung prüfen."
 
-  # --- Russland-Nachbarn (vertieft geprüft 2026-12-04, alle ungeprueft) ---
+  # --- Russia's neighbors (checked in depth 2026-12-04, all ungeprueft) ---
   - id: by_belgidromet
     name: "Belgidromet Strahlungsmonitoring-Karte"
     land: BY
@@ -537,7 +537,7 @@ sources:
     status: nur_link
     hinweis: "CPM-basiert wie Safecast. µSv/h meist 0 (unkalibriert/unknown tube). Nur relativ als Verlauf. Keine Lizenz-Seite identifiziert."
 
-  # --- Separate Kategorie: Laborproben, nicht auf Live-Karte ---
+  # --- Separate category: laboratory samples, not on the live map ---
   - id: ireland_epa
     name: "Ireland EPA Radmon"
     land: IE

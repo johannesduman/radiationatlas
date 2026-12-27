@@ -1,8 +1,8 @@
 """
-Tests fuer den Sources-Seeder.
+Tests for the sources seeder.
 
-Prueft nur die pure Logik (YAML-Laden + dict→ORM-Mapping) — kein PostGIS,
-keine Session. Der DB-Upsert braucht PostGIS.
+Only checks the pure logic (YAML loading + dict→ORM mapping) — no PostGIS,
+no session. The DB upsert needs PostGIS.
 """
 
 from datetime import date
@@ -22,13 +22,13 @@ from app.ingest.seeder import (
 # ---------------------------------------------------------------------------
 
 def test_laden_liest_echte_sources_yaml():
-    """Die echte sources.yaml im Projekt laedt und liefert eine Liste."""
+    """The real sources.yaml in the project loads and yields a list."""
     if not DEFAULT_YAML_PATH.exists():
         pytest.skip("sources/sources.yaml nicht gefunden")
     sources = load_sources_yaml()
     assert isinstance(sources, list)
     assert len(sources) > 0
-    # Mindestfelder je Eintrag
+    # Minimum fields per entry
     for s in sources:
         assert "id" in s
         assert "typ" in s
@@ -69,7 +69,7 @@ def test_dict_zu_orm_vollstaendig():
     assert src.name == "BfS ODL"
     assert src.land == "DE"
     assert src.typ == "amtlich"
-    assert src.quellentyp == "amtlich"  # Redundanz: beide aus yaml.typ
+    assert src.quellentyp == "amtlich"  # Redundancy: both from yaml.typ
     assert src.endpoint == "https://example/bfs"
     assert src.stationen_ca == 1700
     assert src.letzter_prueftermin == date(2026, 12, 4)
@@ -77,7 +77,7 @@ def test_dict_zu_orm_vollstaendig():
 
 
 def test_dict_zu_orm_typ_gleich_quellentyp_fuer_buergernetz():
-    """Buergernetz-Quelle setzt typ UND quellentyp korrekt (CHECK-konform)."""
+    """Citizen network source sets typ AND quellentyp correctly (CHECK-compliant)."""
     d = {"id": "safecast", "name": "Safecast", "land": "weltweit",
          "typ": "Buergernetz", "endpoint": "https://x", "format": "JSON",
          "einheit": "cpm", "status": "aktiv"}

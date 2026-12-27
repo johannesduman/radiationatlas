@@ -2,8 +2,8 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 /**
- * Die Seite lädt nach dem Seitenwechsel nach; der Browser springt dann nicht
- * von selbst zum Abschnitt.
+ * The page keeps loading after the page change; the browser then does not jump
+ * to the section by itself.
  */
 export function useAnker(): void {
   const { hash } = useLocation();

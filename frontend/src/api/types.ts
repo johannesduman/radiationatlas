@@ -1,17 +1,15 @@
 /**
- * TypeScript-Typen für die RadiationAtlas-API.
+ * TypeScript types for the RadiationAtlas API.
  *
- * Gespiegelt aus den Pydantic-Schemas im Backend
- * (backend/app/schemas/*.py). Streng gehalten, damit Abweichungen
- * zwischen Frontend und Backend beim Kompilieren auffallen.
+ * Mirrored from the Pydantic schemas in the backend
+ * (backend/app/schemas/*.py). Kept strict so that deviations
+ * between frontend and backend show up at compile time.
  *
- * Hinweis: Baseline, Classification und DuplicateLink sind eigene Schemas.
- * Für sie gibt es noch KEINE öffentlichen API-Endpunkte (nur /stations,
- * /measurements, /sources, /summary, /health). Die Types liegen schon an,
- * damit das Stationsdetail und die API-Erweiterung daran andocken.
+ * Note: Baseline, Classification and DuplicateLink are separate schemas.
+ * They are served by /stations/{id}/baseline, /classification and /duplicates.
  */
 
-// --- qualitaetsflag (9 Werte, siehe MeasurementRead.qualitaetsflag) ---
+// --- qualitaetsflag (9 values, see MeasurementRead.qualitaetsflag) ---
 export type Qualitaetsflag =
   | "raw_ok"
   | "converted_from_nSvh"
@@ -23,7 +21,7 @@ export type Qualitaetsflag =
   | "rejected_outlier"
   | "stale";
 
-// --- Einstufung (5 Werte) ---
+// --- Classification (5 values) ---
 export type Einstufung =
   | "normal"
   | "leicht_erhoeht"

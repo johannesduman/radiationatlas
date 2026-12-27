@@ -1,10 +1,10 @@
 """
-Frist, nach der der letzte Messwert einer Station als veraltet gilt.
+Time limit after which the last reading of a station counts as outdated.
 
-Gemessen am 2026-12-25 (3 Tage Betrieb, Median je Quelle): Kurz vor dem
-naechsten Abruf sind Werte stuendlicher Quellen hoechstens 3,2 Stunden alt.
-Sechs Stunden lassen Platz fuer einen ausgefallenen Abruf. Die EPA wird nur
-alle sechs Stunden abgerufen und bekommt das Dreifache davon.
+Measured on 2026-12-25 (3 days of operation, median per source): shortly before
+the next fetch, values from hourly sources are at most 3.2 hours old.
+Six hours leave room for one missed fetch. The EPA is only
+fetched every six hours and gets three times that.
 """
 
 from datetime import datetime, timedelta

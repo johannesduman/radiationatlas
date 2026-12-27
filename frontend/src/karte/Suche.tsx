@@ -1,4 +1,4 @@
-/** Ortssuche auf der Karte: Eingabefeld mit Vorschlagsliste (ARIA-Combobox). */
+/** Place search on the map: input field with a suggestion list (ARIA combobox). */
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useI18n } from "../i18n";
 import { falten, ortSuchen, type Ort } from "./orte";
@@ -99,7 +99,7 @@ export function Suche({ onOrt }: { onOrt: (ort: Ort) => void }) {
               id={`${id}-${i}`}
               role="option"
               aria-selected={i === aktiv}
-              // Fokus bleibt im Eingabefeld, sonst schließt die Liste vor dem Klick.
+              // Focus stays in the input field, otherwise the list closes before the click.
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => waehlen(o)}
             >

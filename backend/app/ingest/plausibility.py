@@ -1,39 +1,39 @@
 """
-Plausibilitaetsfilter fuer Messwerte.
+Plausibility filters for readings.
 
-Zentralisierte Hilfsfunktionen, die von Adaptern oder der Pipeline
-genutzt werden koennen. Die einfachen Filter (negativ, Zukunft, 0/0-Koord)
-sind bereits in BaseAdapter.validate() integriert. Dieses Modul bietet
-zusaetzliche Funktionen fuer:
+Centralized helper functions that can be used by adapters or the
+pipeline. The simple filters (negative, future timestamp)
+are already integrated in BaseAdapter.validate(). This module offers
+additional functions for:
 
-- Ausreißererkennung gegen eine Basislinie (Median + MAD)
-- 0/0-Koordinaten-Check (fuer Stationen)
-- Schwellen-Validierung
+- Outlier detection against a baseline (median + MAD)
+- 0/0 coordinate check (for stations)
+- Threshold validation
 
-Die Einstufung (Normal/Erhoeht/Stark) liegt in app.ingest.classification.
+The classification (normal/elevated/strong) is in app.ingest.classification.
 """
 
 from typing import Optional
 
-# absolute Schwelle: Werte > 50 µSv/h sind mit sehr hoher Wahrscheinlichkeit
-# Messfehler oder Geraete-Sentinel (natuerliche Hintergrundstrahlung < 1 µSv/h,
-# BfS-Farbklasse endet bei 0,60 µSv/h; 50 µSv/h ≈ 50× Hintergrund).
-# Echte nukleare Vorfaelle koennen hohe Werte liefern — diese werden markiert
-# (rejected_outlier), aus der Basislinie ausgeschlossen, auf der Karte mit
-# Warnhinweis („ungewoehnlicher Wert, manuell pruefen“) angezeigt und per Mail
-# gemeldet (ingest/mailer.py).
-# Seit 2026-12-24 (vorher 1000); Anzeige mit
-# Warnhinweis seit 2026-12-26. Der Safecast-Fehlwert 9,99 µSv/h liegt darunter;
-# ihn faengt adapters/safecast.py ab.
+# absolute threshold: values > 50 µSv/h are very likely
+# measurement errors or device sentinels (natural background radiation < 1 µSv/h,
+# the BfS color class ends at 0.60 µSv/h; 50 µSv/h ≈ 50× background).
+# Real nuclear incidents can produce high values — these are flagged
+# (rejected_outlier), excluded from the baseline, shown on the map with
+# a warning ("unusual value, verify manually") and reported by mail
+# (ingest/mailer.py).
+# Since 2026-12-24 (previously 1000); display with
+# warning since 2026-12-26. The faulty Safecast value 9.99 µSv/h is below this;
+# it is caught by adapters/safecast.py.
 ABSOLUTE_OUTLIER_THRESHOLD_USVH = 50.0
 
 
 def is_absolute_outlier(wert_usvh: Optional[float]) -> bool:
     """
-    Prueft, ob ein µSv/h-Wert den absoluten Ausreißer-Schwellwert ueberschreitet.
+    Checks whether a µSv/h value exceeds the absolute outlier threshold.
 
-    CPM-Werte (wert_usvh=None) werden NICHT als Ausreißer markiert — sie haben
-    eine andere Skala und werden separat behandelt.
+    CPM values (wert_usvh=None) are NOT flagged as outliers — they have
+    a different scale and are handled separately.
     """
     if wert_usvh is None:
         return False
@@ -42,12 +42,12 @@ def is_absolute_outlier(wert_usvh: Optional[float]) -> bool:
 
 def is_zero_coord(lat: Optional[float], lon: Optional[float]) -> bool:
     """
-    Prueft, ob Koordinaten den Null-Island-Punkt (0, 0) im Golf von Guinea
-    treffen. Dies entsteht typischerweise, wenn fehlende Koordinaten durch 0
-    ersetzt werden.
+    Checks whether coordinates hit the Null Island point (0, 0) in the Gulf of
+    Guinea. This typically happens when missing coordinates are replaced
+    by 0.
 
-    Nur exakt (0, 0) wird als Null-Island gewertet — einzelne Stationen am
-    Aequator oder Nullmeridian sind legitim und werden nicht abgelehnt.
+    Only exactly (0, 0) counts as Null Island — individual stations on the
+    equator or prime meridian are legitimate and are not rejected.
     """
     if lat is None or lon is None:
         return False
@@ -61,15 +61,15 @@ def is_outlier_vs_baseline(
     factor: float = 100.0,
 ) -> bool:
     """
-    Prueft, ob ein Wert > factor × MAD ueber dem Median liegt.
+    Checks whether a value is > factor × MAD above the median.
 
-    Default factor=100: Ein Wert, der mehr als 100× MAD ueber dem Median
-    liegt, ist ein extremer Ausreißer (z. B. Sensor-Defekt). Die
-    Einstufungs-Schwellen (3/5/10 × MAD) sind weniger streng und liegen
+    Default factor=100: A value that is more than 100× MAD above the median
+    is an extreme outlier (e.g. sensor defect). The
+    classification thresholds (3/5/10 × MAD) are less strict and are located
     in classification.py.
 
-    Wenn median/mad None sind (keine Basislinie), wird False zurueckgegeben
-    — ohne Basislinie kann kein relativer Ausreißer bestimmt werden.
+    If median/mad are None (no baseline), False is returned
+    — without a baseline no relative outlier can be determined.
     """
     if wert is None or median is None or mad is None:
         return False

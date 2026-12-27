@@ -1,4 +1,4 @@
-/** Tests für die drei Verständnisspiele und die Lernseite (inkl. axe-core). */
+/** Tests for the three comprehension games and the learning page (incl. axe-core). */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -32,14 +32,14 @@ describe("DosisSortierer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check order" }));
     expect(screen.getByRole("status")).toHaveTextContent(/Not quite yet/i);
 
-    // Start: [ny(2), bauch(0), rom(3), jahr(1)] -> Ziel: [bauch(0), jahr(1), ny(2), rom(3)]
+    // Start: [ny(2), bauch(0), rom(3), jahr(1)] -> goal: [bauch(0), jahr(1), ny(2), rom(3)]
     fireEvent.click(screen.getByRole("button", { name: /Move CT scan of the abdomen.*up/i }));
-    // Jetzt: [bauch, ny, rom, jahr] -> bauch sitzt bereits richtig (1 grün)
+    // Now: [bauch, ny, rom, jahr] -> bauch is already in the right place (1 green)
     expect(container.querySelectorAll(".sort-zeile--richtig")).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: /Move One year of natural radiation.*up/i }));
     fireEvent.click(screen.getByRole("button", { name: /Move One year of natural radiation.*up/i }));
-    // Jetzt: [bauch, jahr, ny, rom] -> alle 4 an der richtigen Position
+    // Now: [bauch, jahr, ny, rom] -> all 4 in the right position
     expect(container.querySelectorAll(".sort-zeile--richtig")).toHaveLength(4);
 
     fireEvent.click(screen.getByRole("button", { name: "Check order" }));
