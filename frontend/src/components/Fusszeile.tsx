@@ -8,6 +8,7 @@ export function Fusszeile() {
   return (
     <>
       <span>{t("fuss.kein_warndienst")}</span>
+      <span>{t("fuss.zaehlung")}</span>
       <Link to={pfad("amtlich", locale)}>{t("fuss.amtlich")}</Link>
       <Link to={`${pfad("ueber", locale)}#fehler-melden`}>{t("fuss.fehler")}</Link>
       <Link to={pfad("impressum", locale)}>{t("fuss.impressum")}</Link>

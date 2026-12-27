@@ -30,6 +30,7 @@ export const de = {
   "seite.titel": "RadiationAtlas — Umweltradioaktivität aus öffentlichen Messnetzen",
   "layout.sprache.aria": "Sprache wechseln (aktuell: {locale})",
   "fuss.kein_warndienst": "Kein Warndienst",
+  "fuss.zaehlung": "Keine Cookies. Wir zählen Aufrufe ohne Personenbezug.",
   "fuss.amtlich": "Amtliche Stellen",
   "fuss.fehler": "Fehler melden",
   "fuss.impressum": "Impressum",

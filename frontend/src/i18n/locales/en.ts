@@ -29,6 +29,7 @@ export const en: Record<keyof typeof de, string> = {
   "seite.titel": "RadiationAtlas — environmental radioactivity from public networks",
   "layout.sprache.aria": "Switch language (current: {locale})",
   "fuss.kein_warndienst": "Not a warning service",
+  "fuss.zaehlung": "No cookies. We count page views without personal data.",
   "fuss.amtlich": "Official sources",
   "fuss.fehler": "Report an error",
   "fuss.impressum": "Legal notice (Impressum)",
