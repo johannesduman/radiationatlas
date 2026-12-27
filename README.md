@@ -10,11 +10,11 @@ Self-hosted map of environmental radiation readings from public monitoring netwo
 > **Not a warning service.** Readings are provisional and can be wrong. In an
 > emergency, follow the authorities in your country.
 
-![World map with stations coloured by their current reading](docs/screenshots/map-light.png)
+![Map of Germany with stations grouped into hexagons, coloured by current reading](docs/screenshots/map-light.png)
 
 | Dark theme | Explanations for non-experts |
 |---|---|
-| ![Map of Europe in the dark theme](docs/screenshots/map-dark.png) | ![Page "Understanding radiation"](docs/screenshots/explainer.png) |
+| ![The same map of Germany in the dark theme](docs/screenshots/map-dark.png) | ![Page "Understanding radiation"](docs/screenshots/explainer.png) |
 
 <sub>Screenshots of a local instance with public data of 27 December 2026: BfS (dl-de/by-2-0), STUK (CC BY 4.0), Health Canada (Open Government Licence – Canada), Safecast (CC0). Base map © OpenStreetMap contributors, Protomaps. A fresh instance has no 30-day median yet, so the map shows current readings.</sub>
 
