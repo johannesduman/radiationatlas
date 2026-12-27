@@ -1,4 +1,4 @@
-/** Filter. Wirkt auf Karte und Liste in jeder Zoomstufe. */
+/** Filter. Applies to map and list at every zoom level. */
 import type { ReactNode } from "react";
 import type { Source } from "../api/types";
 import { quelleFeld } from "../content/quellen";
@@ -7,13 +7,13 @@ import { anzahlFilter, FILTER_LEER, type KartenFilter } from "./daten";
 
 interface Props {
   id: string;
-  /** Nur Quellen, von denen Stationen auf der Karte sind. */
+  /** Only sources that have stations on the map. */
   quellen: Source[];
   filter: KartenFilter;
   onFilter: (f: KartenFilter) => void;
 }
 
-/** Ländername in der Seitensprache; „weltweit" u. Ä. bleibt unverändert. */
+/** Country name in the page language; "weltweit" and the like stay unchanged. */
 export function landName(code: string, locale: string): string {
   if (!/^[A-Z]{2}$/.test(code)) return code;
   return new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code;

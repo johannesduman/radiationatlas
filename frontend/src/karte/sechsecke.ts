@@ -1,28 +1,28 @@
 /**
- * Fasst Stationen für die Übersicht zu Sechsecken zusammen.
+ * Groups stations into hexagons for the overview.
  *
- * Das Gitter liegt in Web-Mercator, damit die Sechsecke auf der Karte gleich
- * groß sind. Für jede Zoomstufe unter PUNKTE_AB_ZOOM entsteht ein eigenes
- * Gitter; MapLibre blendet nur das passende ein. Beim Verschieben und Zoomen
- * wird deshalb nichts neu gerechnet oder geladen.
+ * The grid is in Web Mercator so that the hexagons have the same size on the
+ * map. Each zoom level below PUNKTE_AB_ZOOM gets its own grid; MapLibre shows
+ * only the matching one. Panning and zooming therefore recalculates and loads
+ * nothing.
  */
 import type { Feature, FeatureCollection, Polygon } from "geojson";
 import { farbwert, istAuffaellig, type KartenStation } from "./daten";
 import type { Ansicht } from "./skala";
 
 export const PUNKTE_AB_ZOOM = 6;
-/** Radius eines Sechsecks in Pixeln bei ganzzahligem Zoom (wächst bis zum Doppelten). */
+/** Radius of a hexagon in pixels at integer zoom (grows to up to twice that). */
 export const RADIUS_PX = 11;
 
 export interface SechseckEigenschaften {
   stufe: number;
-  /** Median der Farbwerte; fehlt, wenn keine Station vergleichbar ist. */
+  /** Median of the color values; missing if no station is comparable. */
   v?: number;
   n: number;
   auffaellig: boolean;
-  /** Nur bei genau einer Station gesetzt. */
+  /** Only set for exactly one station. */
   id?: number;
-  /** Ausdehnung der enthaltenen Stationen, zum Hineinzoomen. */
+  /** Extent of the contained stations, for zooming in. */
   w: number;
   s: number;
   o: number;
@@ -37,7 +37,7 @@ const zuY = (lat: number) => {
 const zuLon = (x: number) => x * 360 - 180;
 const zuLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
-/** Achsenkoordinaten (q, r) des Sechsecks mit Spitze oben, das (x, y) enthält. */
+/** Axial coordinates (q, r) of the pointy-top hexagon that contains (x, y). */
 function zelle(x: number, y: number, radius: number): [number, number] {
   const q = ((Math.sqrt(3) / 3) * x - y / 3) / radius;
   const r = ((2 / 3) * y) / radius;
@@ -60,7 +60,7 @@ export function sechsecke(
   ansicht: Ansicht,
 ): FeatureCollection<Polygon, SechseckEigenschaften> {
   const features: Feature<Polygon, SechseckEigenschaften>[] = [];
-  // In der Ansicht µSv/h werden reine CPM-Stationen (z. B. Safecast) ausgeblendet.
+  // In the µSv/h view, CPM-only stations (e.g. Safecast) are hidden.
   const relevant = ansicht === "messwert" ? stationen.filter((s) => !s.cpm) : stationen;
   const punkte = relevant.map((s) => ({ s, x: zuX(s.lon), y: zuY(s.lat), v: farbwert(s, ansicht) }));
 

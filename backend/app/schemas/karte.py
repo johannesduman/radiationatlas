@@ -1,13 +1,13 @@
 """
-Pydantic-Schemas fuer die kompakten Kartendatensaetze.
+Pydantic schemas for the compact map datasets.
 
-Die Karte braucht je Station nur wenige Felder. Zeilen statt Objekte sparen
-die Feldnamen in jeder der ~2000 Stationen; `felder` nennt die Reihenfolge.
+The map needs only a few fields per station. Rows instead of objects save
+the field names in each of the ~2000 stations; `felder` states the order.
 """
 
 from pydantic import BaseModel
 
-# Reihenfolge der Werte in jeder Stationszeile (Vertrag mit dem Frontend:
+# Order of the values in each station row (contract with the frontend:
 # frontend/src/karte/daten.ts).
 KARTE_FELDER = [
     "id",
@@ -15,14 +15,14 @@ KARTE_FELDER = [
     "lat",
     "name",
     "source_id",
-    "zeit",          # Messzeit, Unix-Sekunden (UTC)
-    "wert",          # µSv/h, bei cpm=1 die Zaehlrate; auch bei status=2 gesetzt (> 50 µSv/h)
+    "zeit",          # Measurement time, Unix seconds (UTC)
+    "wert",          # µSv/h, or the count rate if cpm=1; also set when status=2 (> 50 µSv/h)
     "cpm",           # 1 = CPM, 0 = µSv/h
-    "bestaetigt",    # 1 = amtlich/bestaetigt, 0 = Buergerwert
+    "bestaetigt",    # 1 = official/confirmed, 0 = citizen reading
     "median_30d",
     "n_werte",
     "einstufung",
-    "status",        # 0 = aktuell, 1 = veraltet, 2 = ungewoehnlicher Wert (> 50 µSv/h, manuell pruefen)
+    "status",        # 0 = current, 1 = outdated, 2 = unusual value (> 50 µSv/h, check manually)
 ]
 
 KarteZeile = tuple[
@@ -31,15 +31,15 @@ KarteZeile = tuple[
 
 
 class KarteStationen(BaseModel):
-    """Alle Stationen mit gueltigem oder zu pruefendem Wert der letzten 30 Tage."""
+    """All stations with a valid or to-be-checked value from the last 30 days."""
 
     felder: list[str] = KARTE_FELDER
     stationen: list[KarteZeile]
 
 
 class KarteVerlauf(BaseModel):
-    """Tagesmediane der letzten 30 UTC-Tage. Tage ohne Messung sind null."""
+    """Daily medians of the last 30 UTC days. Days without a measurement are null."""
 
-    start: str  # erster Tag, YYYY-MM-DD (UTC)
+    start: str  # first day, YYYY-MM-DD (UTC)
     tage: int
     werte: dict[int, list[float | None]]

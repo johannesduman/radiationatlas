@@ -1,16 +1,16 @@
 /**
- * Accessibility-Tests mit axe-core.
+ * Accessibility tests with axe-core.
  *
- * Prüft die Schlüssel-Komponenten auf WCAG-Verletzungen: Legende (Farbfelder
- * aria-hidden, Form-Unterscheidung, aria-label) und das Layout-Chrome
- * (Header/Nav/Footer, Sprach- und Theme-Toggle mit aria-pressed/label).
+ * Checks the key components for WCAG violations: legend (color swatches
+ * aria-hidden, distinction by shape, aria-label) and the layout chrome
+ * (header/nav/footer, language and theme toggle with aria-pressed/label).
  *
- * Grenze in jsdom: axe kann keine echten Layouts/CSS-Boxen berechnen, also
- * fallen Regeln wie color-contrast (benötigt computed styles) weg. Diese
- * Regeln disablen wir explizit und dokumentieren sie als manuell zu prüfen
- * (Lighthouse/Browser-Audit, sobald ein echter Render läuft).
- * Strukturelle A11y (ARIA-Rollen, Label-Assoziation, Tastenrollen,
- * Heading-Reihenfolge, aria-hidden, duplicate-id) prüft axe hier verlässlich.
+ * Limit in jsdom: axe cannot compute real layouts/CSS boxes, so rules such as
+ * color-contrast (needs computed styles) do not apply. We disable these
+ * rules explicitly and document them as to be checked manually
+ * (Lighthouse/browser audit, as soon as a real render is running).
+ * Structural a11y (ARIA roles, label association, key roles,
+ * heading order, aria-hidden, duplicate-id) is checked reliably by axe here.
  */
 import { render } from "@testing-library/react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
@@ -23,16 +23,16 @@ import { I18nProvider } from "./i18n";
 import { Stationsliste } from "./karte/Stationsliste";
 import { station } from "./test/station";
 
-// Feste Sprache, damit die Prüfung nicht vom Standard abhängt.
+// Fixed language so that the check does not depend on the default.
 beforeEach(() => {
   localStorage.setItem("ra-theme", "hell");
 });
 
-// axe-Regeln, die in jsdom keine zuverlässige Aussage treffen (brauchen echtes
-// CSS-Layout/Browser-Rendering). Manuelles Audit bleibt offen.
+// axe rules that give no reliable result in jsdom (they need real
+// CSS layout/browser rendering). Manual audit remains open.
 const JSDOM_DISABLED_RULES = [
-  "color-contrast", // braucht computed styles / echtes Rendering
-  "region", // braucht echtes Layout-Wrapping
+  "color-contrast", // needs computed styles / real rendering
+  "region", // needs real layout wrapping
 ] as const;
 
 async function expectKeineVerletzungen(container: HTMLElement) {
@@ -40,11 +40,11 @@ async function expectKeineVerletzungen(container: HTMLElement) {
     rules: Object.fromEntries(
       JSDOM_DISABLED_RULES.map((r) => [r, { enabled: false }]),
     ),
-    // Nur WCAG 2.1 AA + best-practice (experimental/regional ausblenden).
+    // Only WCAG 2.1 AA + best-practice (hide experimental/regional).
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "best-practice"] },
   });
   if (ergebnis.violations.length > 0) {
-    // Lesbare Meldung beim Fehlschlag: welche Regel, welche Knoten.
+    // Readable message on failure: which rule, which nodes.
     const zusammenfassung = ergebnis.violations
       .map(
         (v) =>

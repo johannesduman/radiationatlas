@@ -1,4 +1,4 @@
-/** Barrierefreiheit (/accessibility, /de/barrierefreiheit). */
+/** Accessibility (/accessibility, /de/barrierefreiheit). */
 import { useI18n } from "../i18n";
 
 const PUNKTE = [1, 2, 3, 4, 5, 6, 7].map((n) => `methodik.barriere.${n}`);

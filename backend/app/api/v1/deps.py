@@ -1,11 +1,11 @@
 """
-Dependency Injection fuer API v1.
+Dependency injection for API v1.
 
-Definiert ein Repository-Interface, eine konkrete DbRepository-Implementierung
-( SQLAlchemy ) und eine InMemoryRepository-Implementierung fuer Tests.
+Defines a repository interface, a concrete DbRepository implementation
+( SQLAlchemy ) and an InMemoryRepository implementation for tests.
 
-Die FastAPI-Dependency `get_repository` liefert DbRepository im Produktivbetrieb
-und kann via `app.dependency_overrides` in Tests ersetzt werden.
+The FastAPI dependency `get_repository` returns DbRepository in production
+and can be replaced in tests via `app.dependency_overrides`.
 """
 
 import threading
@@ -27,37 +27,37 @@ from app.schemas.classification import ClassificationRead
 from app.schemas.duplicate import DuplicateLinkRead
 from app.schemas.karte import KarteStationen, KarteVerlauf
 
-# Nur diese Flags kennzeichnen verwertbare Strahlungswerte. "stale" bleibt
-# draussen: darunter liegen u. a. Safecast-Zeilen mit Temperatur oder Feinstaub.
+# Only these flags mark usable radiation values. "stale" stays
+# out: it includes, among others, Safecast rows with temperature or particulate matter.
 KARTE_FLAGS = ("raw_ok", "converted_from_nSvh", "converted_from_nGyh", "cpm_relative")
 KARTE_TAGE = 30
-# Status einer Station auf der Karte (Feld "status" in schemas/karte.py).
+# Status of a station on the map (field "status" in schemas/karte.py).
 KARTE_AKTUELL, KARTE_VERALTET, KARTE_IN_PRUEFUNG = 0, 1, 2
-# Extremwerte (> 50 µSv/h) erscheinen mit Wert und Warnhinweis, aber ohne Basislinie/Farbe.
+# Extreme values (> 50 µSv/h) appear with value and warning, but without baseline/color.
 KARTE_PRUEF_FLAG = "rejected_outlier"
 
 
-# Gueltige Qualitaetsflags fuer "letzter Messwert je Station" und
-# Basislinien-Berechnung (Median/MAD). Alles andere (stale, rejected_*)
-# ist nie Anzeigewert: rejected_future_ts hatte vorher gefehlt, stale liess
-# Fremdmessgroessen (Temperatur/PM10) als "letzten Wert" durch
-# (Fix 2026-12-24). Rohdaten-Endpunkte (list_measurements)
-# filtern bewusst nur rejected_future_ts und zeigen alle Flags.
+# Valid quality flags for "latest reading per station" and the
+# baseline calculation (median/MAD). Everything else (stale, rejected_*)
+# is never a display value: rejected_future_ts was missing before, stale let
+# unrelated quantities (temperature/PM10) through as the "latest value"
+# (fix 2026-12-24). Raw data endpoints (list_measurements)
+# deliberately filter only rejected_future_ts and show all flags.
 GUELTIGE_LEZTE_FLAGS = (
     "raw_ok",
     "converted_from_nSvh",
     "converted_from_nGyh",
     "cpm_relative",
 )
-# SQL-Literal desselben Tuples (fuer die Raw-SQL-CTEs).
+# SQL literal of the same tuple (for the raw SQL CTEs).
 GUELTIGE_LEZTE_FLAGS_SQL = "('" + "','".join(GUELTIGE_LEZTE_FLAGS) + "')"
 
 
 def _latest_sql(station_ref: str, spalten: str) -> str:
-    """Neueste gueltige Messung einer Station, fuer CROSS JOIN LATERAL.
+    """Latest valid measurement of a station, for CROSS JOIN LATERAL.
 
-    Liest je Station nur den Anfang von idx_measurements_station_zeit.
-    DISTINCT ON ueber die ganze Tabelle brauchte mit EPA-Historie ~3 s.
+    Reads only the start of idx_measurements_station_zeit per station.
+    DISTINCT ON over the whole table took ~3 s with the EPA history.
     """
     return (
         f"SELECT {spalten} FROM measurements m "
@@ -70,7 +70,7 @@ def _latest_sql(station_ref: str, spalten: str) -> str:
 # ── Interface ────────────────────────────────────────────────────────────────
 
 class Repository(ABC):
-    """Abstraktes Repository-Interface. Methoden liefern Pydantic-Schemas."""
+    """Abstract repository interface. Methods return Pydantic schemas."""
 
     @abstractmethod
     def list_sources(self) -> list[SourceRead]:
@@ -102,43 +102,43 @@ class Repository(ABC):
 
     @abstractmethod
     def get_baseline(self, station_id: int) -> BaselineRead:
-        """Basislinie (Median + MAD, 30 Tage) einer Station.
+        """Baseline (median + MAD, 30 days) of a station.
 
-        Liefert eine BaselineRead mit median_30d=None/n_werte=0, wenn keine
-        ausreichenden Messwerte vorliegen. Existenz der Station selbst prueft
-        der Endpunkt (get_station).
+        Returns a BaselineRead with median_30d=None/n_werte=0 if there are not
+        enough readings. The existence of the station itself is checked by
+        the endpoint (get_station).
         """
         ...
 
     @abstractmethod
     def get_classification(self, station_id: int) -> ClassificationRead:
-        """Einstufung des aktuellsten Messwerts relativ zur Stations-Basislinie."""
+        """Classification of the most recent reading relative to the station baseline."""
         ...
 
     @abstractmethod
     def get_duplicates(self, station_id: int) -> list[DuplicateLinkRead]:
-        """Duplikat-Links einer Station (Fall 1 + 3, s. ingest.duplicate)."""
+        """Duplicate links of a station (case 1 + 3, see ingest.duplicate)."""
         ...
 
     @abstractmethod
     def karte_stationen(self) -> KarteStationen:
-        """Kompakter Kartendatensatz: je Station letzter Wert, Median, Einstufung.
+        """Compact map dataset: latest value, median, classification per station.
 
-        Enthaelt Stationen mit gueltigem Strahlungswert der letzten 30 Tage und
-        solche, deren neuester Wert noch in Pruefung ist.
+        Contains stations with a valid radiation value from the last 30 days and
+        those whose newest value is still under review.
         """
         ...
 
     @abstractmethod
     def karte_verlauf(self, station_id: Optional[int] = None) -> KarteVerlauf:
-        """Tagesmediane der letzten 30 UTC-Tage, fuer alle oder eine Station."""
+        """Daily medians of the last 30 UTC days, for all stations or one station."""
         ...
 
 
-# ── DbRepository (Produktion) ────────────────────────────────────────────────
+# ── DbRepository (production) ────────────────────────────────────────────────
 
 def _dt_to_str(val) -> Optional[str]:
-    """datetime → ISO-String oder None."""
+    """datetime → ISO string or None."""
     if val is None:
         return None
     if isinstance(val, str):
@@ -146,8 +146,8 @@ def _dt_to_str(val) -> Optional[str]:
     return val.isoformat()
 
 
-# Safecast-Geraete stehen oft bei Privatpersonen: nur auf rund 1 km genau
-# ausgeben. Die Datenbank behaelt die genaue Position (Dopplungen, Zuordnung).
+# Safecast devices are often located at private homes: output them only to
+# about 1 km accuracy. The database keeps the exact position (duplicates, assignment).
 GRUNDSTELLEN = 4
 STELLEN_JE_QUELLE = {"safecast": 2}
 
@@ -157,19 +157,19 @@ def _koordinate(source_id: str, grad: float) -> float:
 
 
 def _station_ausgeben(s: StationRead) -> StationRead:
-    """Station mit gerundeter Position, wie sie die Schnittstelle zeigt."""
+    """Station with rounded position, as exposed by the API."""
     return s.model_copy(
         update={"lat": _koordinate(s.source_id, s.lat), "lon": _koordinate(s.source_id, s.lon)}
     )
 
 
 def _orm_source_to_read(s) -> SourceRead:
-    """ORM-Source → SourceRead via model_validate (from_attributes=True)."""
+    """ORM Source → SourceRead via model_validate (from_attributes=True)."""
     return SourceRead.model_validate(s)
 
 
 def _orm_station_to_read(s) -> StationRead:
-    """ORM-Station → StationRead. Datum/Zeit als ISO-String."""
+    """ORM Station → StationRead. Date/time as ISO string."""
     return StationRead(
         id=s.id,
         source_id=s.source_id,
@@ -186,7 +186,7 @@ def _orm_station_to_read(s) -> StationRead:
 
 
 def _orm_measurement_to_read(m) -> MeasurementRead:
-    """ORM-Measurement → MeasurementRead. zeitstempel (datetime) → ISO-String."""
+    """ORM Measurement → MeasurementRead. zeitstempel (datetime) → ISO string."""
     return MeasurementRead(
         id=m.id,
         station_id=m.station_id,
@@ -203,13 +203,13 @@ def _orm_measurement_to_read(m) -> MeasurementRead:
     )
 
 
-# ── Konvertierungshilfen Read → Create (fuer Berechnungen) ──────────
+# ── Conversion helpers Read → Create (for calculations) ─────────────
 
 def _measurement_read_to_create(m: MeasurementRead) -> MeasurementCreate:
-    """MeasurementRead → MeasurementCreate (fuer calculate_baseline / classify).
+    """MeasurementRead → MeasurementCreate (for calculate_baseline / classify).
 
-    qualitaetsflag=None wird zu 'raw_ok' normalisiert; calculate_baseline
-    filtert ungueltige Flags ohnehin heraus.
+    qualitaetsflag=None is normalized to 'raw_ok'; calculate_baseline
+    filters out invalid flags anyway.
     """
     return MeasurementCreate(
         station_id=m.station_id,
@@ -224,7 +224,7 @@ def _measurement_read_to_create(m: MeasurementRead) -> MeasurementCreate:
 
 
 def _station_read_to_create(s: StationRead) -> StationCreate:
-    """StationRead → StationCreate (fuer find_duplicates)."""
+    """StationRead → StationCreate (for find_duplicates)."""
     return StationCreate(
         source_id=s.source_id,
         name=s.name,
@@ -237,7 +237,7 @@ def _station_read_to_create(s: StationRead) -> StationCreate:
 
 
 def _baseline_create_to_read(b) -> BaselineRead:
-    """BaselineCreate → BaselineRead (berechnet_am als ISO-String)."""
+    """BaselineCreate → BaselineRead (berechnet_am as ISO string)."""
     return BaselineRead(
         station_id=b.station_id,
         median_30d=b.median_30d,
@@ -248,7 +248,7 @@ def _baseline_create_to_read(b) -> BaselineRead:
 
 
 def _karte_runden(wert: float) -> float:
-    """Vier gueltige Nachkommastellen reichen fuer µSv/h (Anzeige: drei)."""
+    """Four valid decimal places are enough for µSv/h (display: three)."""
     return round(float(wert), 4)
 
 
@@ -256,12 +256,12 @@ def _karte_zeile(
     id_, lon, lat, name, source_id, bestaetigt, zeit: Optional[datetime], cpm, wert,
     median_val, mad_val, n_werte, pruefung: Optional[tuple[datetime, bool, float]],
 ):
-    """Stationszeile in der Reihenfolge von KARTE_FELDER, inkl. Einstufung.
+    """Station row in the order of KARTE_FELDER, incl. classification.
 
-    ``pruefung`` ist ``(zeit, cpm, wert)`` des juengsten Extremwerts (> 50 µSv/h).
-    Ist er neuer als der letzte gueltige Wert, wird dieser Wert mit Status
-    ``KARTE_IN_PRUEFUNG`` (Warnhinweis) gezeigt, aber nicht eingestuft und nicht
-    in die Basislinie eingerechnet.
+    ``pruefung`` is ``(zeit, cpm, wert)`` of the most recent extreme value (> 50 µSv/h).
+    If it is newer than the last valid value, this value is shown with status
+    ``KARTE_IN_PRUEFUNG`` (warning), but it is not classified and not
+    included in the baseline.
     """
     from app.ingest.aktualitaet import ist_veraltet
     from app.ingest.classification import classify_value
@@ -293,16 +293,16 @@ def _karte_zeile(
 
 
 def _verlauf_start() -> datetime:
-    """Beginn des ersten der letzten 30 UTC-Tage (heute eingeschlossen)."""
+    """Start of the first of the last 30 UTC days (today included)."""
     heute = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     return heute - timedelta(days=KARTE_TAGE - 1)
 
 
 class DbRepository(Repository):
     """
-    Produktions-Repository: nutzt SQLAlchemy-Session und ORM-Modelle.
+    Production repository: uses the SQLAlchemy session and ORM models.
 
-    Hinweis: DbRepository benoetigt PostGIS. Unit-Tests nutzen
+    Note: DbRepository requires PostGIS. Unit tests use
     InMemoryRepository.
     """
 
@@ -360,12 +360,12 @@ class DbRepository(Repository):
         return [_orm_measurement_to_read(r) for r in rows]
 
     def get_baseline(self, station_id: int) -> BaselineRead:
-        """Persistierte Baseline laden oder live berechnen.
+        """Load the persisted baseline or calculate it live.
 
-        Versucht zuerst die gespeicherte station_baselines-Zeile. Fehlt diese,
-        wird die Basislinie aus den Messungen der Station live berechnet
-        (calculate_baseline). So bleibt der Endpunkt auch ohne vorgerechnete
-        Baselines nutzbar.
+        First tries the stored station_baselines row. If it is missing,
+        the baseline is calculated live from the station's measurements
+        (calculate_baseline). This keeps the endpoint usable even without
+        precalculated baselines.
         """
         from app.models.baseline import StationBaseline
 
@@ -383,7 +383,7 @@ class DbRepository(Repository):
                 n_werte=row.n_werte,
             )
 
-        # Live-Berechnung aus Messungen (Fallback bis Scheduler aktiv).
+        # Live calculation from measurements (fallback until the scheduler is active).
         from app.ingest.baseline import calculate_baseline
 
         reads = self.list_measurements(station_id=station_id, limit=1000)
@@ -392,7 +392,7 @@ class DbRepository(Repository):
         return _baseline_create_to_read(bl)
 
     def get_classification(self, station_id: int) -> ClassificationRead:
-        """Einstufung des aktuellsten Messwerts gegen die Stations-Basislinie."""
+        """Classification of the most recent reading against the station baseline."""
         from app.ingest.classification import classify
 
         reads = [
@@ -408,13 +408,13 @@ class DbRepository(Repository):
                 mad_30d=bl.mad_30d,
                 n_werte=bl.n_werte,
             )
-        # Neueste Messung (list_measurements sortiert zeitstempel desc).
+        # Latest measurement (list_measurements sorts by zeitstempel desc).
         latest = reads[0]
         bl = self.get_baseline(station_id)
         return classify(_measurement_read_to_create(latest), bl)
 
     def get_duplicates(self, station_id: int) -> list[DuplicateLinkRead]:
-        """Persistierte duplicate_links der Station ( beide Richtungen )."""
+        """Persisted duplicate_links of the station ( both directions )."""
         from app.models.duplicate import DuplicateLink
 
         rows = (
@@ -439,9 +439,9 @@ class DbRepository(Repository):
             for r in rows
         ]
 
-    # Beide Kartenabfragen lesen alle Messungen der letzten 30 Tage. Die Daten
-    # aendern sich hoechstens alle paar Minuten, deshalb teilen sich alle
-    # Anfragen das Ergebnis; der Lock verhindert parallele Neuberechnung.
+    # Both map queries read all measurements of the last 30 days. The data
+    # changes at most every few minutes, so all requests share
+    # the result; the lock prevents parallel recalculation.
     _KARTE_TTL_SEC = 300
     _karte_cache: dict[str, tuple[float, object]] = {}
     _karte_lock = threading.Lock()
@@ -578,16 +578,16 @@ class DbRepository(Repository):
 
 
 
-# ── InMemoryRepository (Tests) ───────────────────────────────────────────────
+# ── InMemoryRepository (tests) ───────────────────────────────────────────────
 
 class InMemoryRepository(Repository):
     """
-    Stub-Repository mit festen Daten. Fuer Tests ohne DB.
+    Stub repository with fixed data. For tests without DB.
 
-    Sortierung identisch zu DbRepository:
-    - stations: nach id aufsteigend
-    - measurements: nach zeitstempel absteigend
-    Damit decken Tests Sortierfehler auf.
+    Sorting identical to DbRepository:
+    - stations: by id ascending
+    - measurements: by zeitstempel descending
+    This way tests uncover sorting errors.
     """
 
     def __init__(
@@ -615,7 +615,7 @@ class InMemoryRepository(Repository):
             result = [s for s in result if s.source_id == source_id]
         if aktiv is not None:
             result = [s for s in result if s.aktiv == aktiv]
-        # Sortierung: nach id aufsteigend (identisch zu DbRepository).
+        # Sorting: by id ascending (identical to DbRepository).
         result = sorted(result, key=lambda s: s.id)
         return [_station_ausgeben(s) for s in result[offset : offset + limit]]
 
@@ -640,12 +640,12 @@ class InMemoryRepository(Repository):
             result = [m for m in result if m.station_id == station_id]
         if source_id is not None:
             result = [m for m in result if m.source_id == source_id]
-        # Sortierung: nach zeitstempel absteigend (identisch zu DbRepository).
+        # Sorting: by zeitstempel descending (identical to DbRepository).
         result = sorted(result, key=lambda m: m.zeitstempel or "", reverse=True)
         return result[offset : offset + limit]
 
     def get_baseline(self, station_id: int) -> BaselineRead:
-        """Live berechnete Basislinie aus den InMemory-Messungen der Station."""
+        """Baseline calculated live from the station's in-memory measurements."""
         from app.ingest.baseline import calculate_baseline
 
         reads = [m for m in self._measurements if m.station_id == station_id]
@@ -654,7 +654,7 @@ class InMemoryRepository(Repository):
         return _baseline_create_to_read(bl)
 
     def get_classification(self, station_id: int) -> ClassificationRead:
-        """Einstufung der neuesten Messung gegen die Stations-Basislinie."""
+        """Classification of the latest measurement against the station baseline."""
         from app.ingest.classification import classify
 
         reads = sorted(
@@ -678,11 +678,11 @@ class InMemoryRepository(Repository):
         return classify(_measurement_read_to_create(reads[0]), bl)
 
     def get_duplicates(self, station_id: int) -> list[DuplicateLinkRead]:
-        """Live berechnete Duplikate (Fall 1 + 3) fuer die Station.
+        """Duplicates calculated live (case 1 + 3) for the station.
 
-        Nutzt find_duplicates auf allen InMemory-Stationen und filtert nach
-        der angefragten station_id. IDs/erstellt_am werden generiert, da die
-        InMemory-Variante nicht persistiert.
+        Uses find_duplicates on all in-memory stations and filters by
+        the requested station_id. IDs/erstellt_am are generated, since the
+        in-memory variant does not persist.
         """
         from app.ingest.duplicate import find_duplicates
 
@@ -708,7 +708,7 @@ class InMemoryRepository(Repository):
         return result
 
     def _karte_werte(self, seit: datetime) -> dict[int, list[tuple[datetime, bool, float]]]:
-        """Gueltige Werte je Station (zeitlich sortiert, Einheit des letzten Werts)."""
+        """Valid values per station (sorted by time, unit of the last value)."""
         jetzt = datetime.now(timezone.utc)
         je_station: dict[int, list[tuple[datetime, bool, float]]] = {}
         for m in sorted(self._measurements, key=lambda m: m.id or 0):
@@ -725,7 +725,7 @@ class InMemoryRepository(Repository):
         return je_station
 
     def _karte_pruefung(self) -> dict[int, tuple[datetime, bool, float]]:
-        """Juengster Extremwert (> 50 µSv/h) je Station (30 Tage): (zeit, cpm, wert)."""
+        """Most recent extreme value (> 50 µSv/h) per station (30 days): (zeit, cpm, wert)."""
         jetzt = datetime.now(timezone.utc)
         ergebnis: dict[int, tuple[datetime, int, bool, float]] = {}
         for m in self._measurements:
@@ -780,8 +780,8 @@ class InMemoryRepository(Repository):
 
 
 
-# ── FastAPI-Dependency ───────────────────────────────────────────────────────
+# ── FastAPI dependency ───────────────────────────────────────────────────────
 
 def get_repository(db: Session = Depends(get_db)) -> Repository:
-    """Liefert DbRepository mit aktueller Session. In Tests ueberschreibbar."""
+    """Returns DbRepository with the current session. Can be overridden in tests."""
     return DbRepository(db)

@@ -4,11 +4,11 @@ import type { FarbModus } from "./einstufung";
 export type { FarbModus };
 
 /**
- * Farbmodus als gemeinsamer Zustand: Schalter (Layout) und Karte sehen immer
- * denselben Wert.
+ * Color mode as shared state: the toggle (layout) and the map always see the
+ * same value.
  *
- * Default „hell"; folgt bewusst nicht dem System-Dunkelmodus. Eine manuelle Wahl
- * bleibt in localStorage (lokale Präferenz, kein Tracking).
+ * Default "hell"; deliberately does not follow the system dark mode. A manual
+ * choice stays in localStorage (local preference, no tracking).
  */
 const KEY = "ra-theme";
 const hoerer = new Set<() => void>();
@@ -31,7 +31,7 @@ function toggle(): void {
   try {
     localStorage.setItem(KEY, modus);
   } catch {
-    // Speicher gesperrt (Privat-Modus): Wahl gilt nur bis zum Neuladen.
+    // Storage blocked (private mode): the choice only lasts until reload.
   }
   hoerer.forEach((f) => f());
 }

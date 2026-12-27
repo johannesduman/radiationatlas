@@ -2,21 +2,21 @@ import { defineConfig } from "vitest/config";
 import type { PluginOption } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Vite-Konfiguration für RadiationAtlas Frontend.
-// /api → Proxy zum FastAPI-Backend (lokal uvicorn :8000).
+// Vite configuration for the RadiationAtlas frontend.
+// /api → proxy to the FastAPI backend (locally uvicorn :8000).
 
 /**
- * CSP via <meta>-Tag, nur im Produktions-Build injiziert (transformIndexHtml).
- * Im Dev-Modus bewusst weggelassen: Vite-HMR braucht inline-Scripts/Eval,
- * eine strikte CSP würde den Dev-Server blockieren.
+ * CSP via <meta> tag, injected only in the production build (transformIndexHtml).
+ * Deliberately omitted in dev mode: Vite HMR needs inline scripts/eval,
+ * a strict CSP would block the dev server.
  *
- * In Produktion (dist/) lädt die SPA nur:
- *  - Scripte/Styles von 'self' (gehashte Vite-Assets)
- *  - API-Antworten von 'self' (/api → Caddy-Reverse-Proxy)
- *  - keine externen CDNs, keine externen Tiles (leerer background-Style)
- *  - MapLibre-Webworker (blob:/self)
- * style-src 'unsafe-inline': React inline-style-Attribute (style="...") und
- * MapLibre-Laufzeit-Styles brauchen das; script-src bleibt strikt 'self'.
+ * In production (dist/) the SPA only loads:
+ *  - scripts/styles from 'self' (hashed Vite assets)
+ *  - API responses from 'self' (/api → Caddy reverse proxy)
+ *  - no external CDNs, no external tiles (empty background style)
+ *  - MapLibre web workers (blob:/self)
+ * style-src 'unsafe-inline': React inline style attributes (style="...") and
+ * MapLibre runtime styles need this; script-src remains strictly 'self'.
  */
 function cspMetaPlugin(): PluginOption {
   return {
@@ -34,9 +34,9 @@ function cspMetaPlugin(): PluginOption {
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        // frame-ancestors wird in <meta> ignoriert — übernimmt der
-        // X-Frame-Options: DENY-Header des Backends (bzw. Caddy).
-        // Seit HTTPS (2026-12-24) aktiv.
+        // frame-ancestors is ignored in <meta> — handled by the
+        // X-Frame-Options: DENY header of the backend (or Caddy).
+        // Active since HTTPS (2026-12-24).
         "upgrade-insecure-requests",
       ].join("; ");
       const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}" />`;
@@ -61,13 +61,13 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
-    // Keine data:-URIs für kleine Schrift-Subsets (.woff2), damit die strenge CSP
-    // (font-src 'self') ohne Ausnahme greift.
+    // No data: URIs for small font subsets (.woff2), so that the strict CSP
+    // (font-src 'self') applies without an exception.
     assetsInlineLimit: 0,
-    // MapLibre (~1,4 MB) in einen eigenen Vendor-Chunk legen: paralleles Laden
-    // mit dem KartenSeite-Chunk, unabhängiger Browser-Cache. Die route-basierten
-    // Chunks entstehen durch React.lazy in App.tsx. Vite 8/Rolldown nutzt
-    // codeSplitting.groups statt des alten manualChunks-Objekts.
+    // Put MapLibre (~1.4 MB) into its own vendor chunk: parallel loading
+    // with the KartenSeite chunk, independent browser cache. The route-based
+    // chunks are created by React.lazy in App.tsx. Vite 8/Rolldown uses
+    // codeSplitting.groups instead of the old manualChunks object.
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -80,16 +80,16 @@ export default defineConfig({
         },
       },
     },
-    // MapLibre ist inherent ~1 MB; route-splitting + vendor-chunk ist das
-    // Optimum für diese SPA. Warnschwelle entsprechend angehoben.
+    // MapLibre is inherently ~1 MB; route splitting + vendor chunk is the
+    // optimum for this SPA. Warning threshold raised accordingly.
     chunkSizeWarningLimit: 1200,
   },
   test: {
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    // Playwright-E2E-Specs (e2e/**) laufen unter `playwright`, nicht vitest —
-    // sonst bricht vitest beim Laden von test.describe() aus @playwright/test.
+    // Playwright E2E specs (e2e/**) run under `playwright`, not vitest —
+    // otherwise vitest breaks when loading test.describe() from @playwright/test.
     exclude: ["e2e/**", "node_modules/**", "dist/**"],
   },
 });

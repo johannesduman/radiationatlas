@@ -1,24 +1,24 @@
 /**
- * Messdiagramm — 30-Tage-Verlauf als reines SVG (Plan D2, keine Chart-Lib).
+ * Measurement chart — 30-day history as pure SVG (plan D2, no chart library).
  *
- * Elemente:
- *  - Linie über die Tagesmediane. Tage ohne Wert unterbrechen sie.
- *  - Normalband: Rechteck Median ± MAD (Farbe --normalband).
- *  - Median-Linie gestrichelt (--diagramm-linie, halbtransparent).
- *  - Aktueller Wert als ◆ (Diamant) an seinem Messtag.
- *  - role="img" + <title>/<desc> für Screenreader.
- *  - Zeitbereich-Buttons 7T/30T mit aria-pressed.
+ * Elements:
+ *  - Line through the daily medians. Days without a value interrupt it.
+ *  - Normal band: rectangle median ± MAD (color --normalband).
+ *  - Median line dashed (--diagramm-linie, semi-transparent).
+ *  - Current value as ◆ (diamond) at its measurement day.
+ *  - role="img" + <title>/<desc> for screen readers.
+ *  - Time range buttons 7T/30T with aria-pressed.
  *
- * Alle Werte stehen in derselben Einheit: µSv/h oder CPM (modus "roh").
+ * All values are in the same unit: µSv/h or CPM (modus "roh").
  */
 import { useMemo, useState } from "react";
 import type { Baseline } from "../api/types";
 import { useI18n } from "../i18n";
 
 interface MessdiagrammProps {
-  /** Tagesmediane, ältester Tag zuerst, null = kein Wert (GET /map/history). */
+  /** Daily medians, oldest day first, null = no value (GET /map/history). */
   reihe: (number | null)[];
-  /** Erster Tag der Reihe, YYYY-MM-DD (UTC). */
+  /** First day of the series, YYYY-MM-DD (UTC). */
   start: string;
   aktuell: { wert: number; zeitstempel: string };
   baseline: Baseline;
@@ -29,13 +29,13 @@ type Bereich = 7 | 30;
 
 const BEREICHE: Bereich[] = [7, 30];
 
-// Format eines Y-Werts für die Achsenbeschriftung.
+// Format of a Y value for the axis labels.
 function formatY(w: number, modus: "usvh" | "roh"): string {
   if (modus === "usvh") return `${w.toFixed(3)}`;
   return `${Math.round(w)}`;
 }
 
-// Layout-Konstanten (viewBox 0 0 600 250, responsive via width=100%).
+// Layout constants (viewBox 0 0 600 250, responsive via width=100%).
 const W = 600;
 const H = 250;
 const padLinks = 48;
@@ -59,7 +59,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
     const tagAktuell = Math.floor((Date.parse(aktuell.zeitstempel) - ersterTag) / 864e5);
     const zeigeAktuell = tagAktuell >= 0 && tagAktuell < punkte.length;
 
-    // Y-Bereich: Daten, aktueller Wert und Normalband; mindestens kleines Padding.
+    // Y range: data, current value and normal band; at least a small padding.
     const alle = [...werte];
     if (zeigeAktuell || alle.length === 0) alle.push(aktuell.wert);
     if (median !== null) alle.push(median - (mad ?? 0), median + (mad ?? 0));
@@ -70,7 +70,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
       maxY += Math.abs(maxY) * 0.1 || 1;
     }
 
-    // Skalierung: x über den Tag, y linear.
+    // Scaling: x by day, y linear.
     const x = (i: number) => padLinks + (i / (punkte.length - 1 || 1)) * plotW;
     const y = (v: number) => padOben + plotH - ((v - minY) / (maxY - minY)) * plotH;
     const fehlt = (i: number) => (punkte[i] ?? null) === null;
@@ -79,7 +79,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
       pfad: punkte
         .map((w, i) => (w === null ? "" : `${fehlt(i - 1) ? "M" : "L"}${x(i).toFixed(1)} ${y(w).toFixed(1)}`))
         .join(""),
-      // Einzelne Tage zwischen Lücken ergeben keine Linie, deshalb als Punkt.
+      // Single days between gaps do not form a line, so they are drawn as a point.
       einzeln: punkte.flatMap((w, i) => (w !== null && fehlt(i - 1) && fehlt(i + 1) ? [{ x: x(i), y: y(w) }] : [])),
       diamantX: zeigeAktuell ? x(tagAktuell) : null,
       diamantY: y(aktuell.wert),
@@ -111,7 +111,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
       ? t("diagramm.desc.normal", { median: medianLabel, einheit: einheitLabel, mad: formatY(baseline.mad_30d, modus), n: baseline.n_werte })
       : t("diagramm.desc.kein", { n: baseline.n_werte });
 
-  // Diamant (◆) als Pfad um den aktuellen Wert.
+  // Diamond (◆) as a path around the current value.
   const d = 6;
   const diamantPath =
     diamantX === null
@@ -145,7 +145,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
         <title>{title}</title>
         <desc>{desc}</desc>
 
-        {/* Normalband Median ± MAD */}
+        {/* Normal band median ± MAD */}
         {bandY1 !== bandY2 && (
           <rect
             x={padLinks}
@@ -157,7 +157,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
           />
         )}
 
-        {/* Median-Linie gestrichelt */}
+        {/* Median line dashed */}
         {medianY !== null && (
           <line
             x1={padLinks}
@@ -172,7 +172,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
           />
         )}
 
-        {/* Y-Achsen-Beschriftung (min/max) */}
+        {/* Y axis labels (min/max) */}
         <text x={padLinks - 6} y={padOben + 4} textAnchor="end" fontSize={11} fill="var(--text-mute)" aria-hidden="true">
           {maxLabel}
         </text>
@@ -180,11 +180,11 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
           {minLabel}
         </text>
         <text x={padLinks - 6} y={medianY ?? -99} textAnchor="end" fontSize={10} fill="var(--text-mute)" aria-hidden="true">
-          {/* Nah am Rand würde das Median-Label die Min/Max-Zahl überdecken. */}
+          {/* Close to the edge, the median label would cover the min/max number. */}
           {medianY !== null && medianY > padOben + 18 && medianY < padOben + plotH - 14 ? `↦ ${medianLabel}` : ""}
         </text>
 
-        {/* Tagesmediane */}
+        {/* Daily medians */}
         <path
           d={pfad}
           fill="none"
@@ -198,7 +198,7 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
           <circle key={p.x} cx={p.x} cy={p.y} r={3} fill="var(--diagramm-linie)" aria-hidden="true" />
         ))}
 
-        {/* X-Achsen-Beschriftung (erster und letzter Tag) */}
+        {/* X axis labels (first and last day) */}
         <text x={padLinks} y={H - 8} fontSize={11} fill="var(--text-mute)" aria-hidden="true">
           {datum(ersterTag)}
         </text>
@@ -206,11 +206,11 @@ export function Messdiagramm({ reihe, start, aktuell, baseline, modus }: Messdia
           {datum(ersterTag + (punkte.length - 1) * 864e5)}
         </text>
 
-        {/* Achsen */}
+        {/* Axes */}
         <line x1={padLinks} y1={padOben} x2={padLinks} y2={padOben + plotH} stroke="var(--rand)" strokeWidth={1} aria-hidden="true" />
         <line x1={padLinks} y1={padOben + plotH} x2={W - padRechts} y2={padOben + plotH} stroke="var(--rand)" strokeWidth={1} aria-hidden="true" />
 
-        {/* Aktueller Wert ◆ */}
+        {/* Current value ◆ */}
         {diamantPath && <path d={diamantPath} fill="var(--text)" stroke="var(--bg)" strokeWidth={1} aria-hidden="true" />}
       </svg>
 

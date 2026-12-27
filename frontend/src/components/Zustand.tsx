@@ -1,6 +1,6 @@
 /**
- * Einheitliche Zustands-Bausteine (Loading, Success, Info, Warning, Error).
- * Alle Farben, Schriftgrößen, Abstände und Radien stammen aus styles/tokens.css.
+ * Uniform state building blocks (Loading, Success, Info, Warning, Error).
+ * All colors, font sizes, spacings and radii come from styles/tokens.css.
  */
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -14,7 +14,7 @@ interface LadezustandProps {
   zeilen?: number;
 }
 
-/** Ruhiger, barrierefreier Ladezustand mit feinen Skeleton-Linien. */
+/** Calm, accessible loading state with fine skeleton lines. */
 export function Ladezustand({ text, zeilen = 3 }: LadezustandProps) {
   const { t } = useI18n();
   return (
@@ -36,7 +36,7 @@ interface StatusHinweisProps {
   rolle?: "status" | "alert";
 }
 
-/** Schlanker Status-Hinweis mit 2px-Seitenlinie statt schwerer Box. */
+/** Slim status notice with a 2px side line instead of a heavy box. */
 export function StatusHinweis({ typ, titel, children, rolle }: StatusHinweisProps) {
   const role = rolle ?? (typ === "error" ? "alert" : "status");
   return (
@@ -55,7 +55,7 @@ interface FehlerzustandProps {
   mitKarteLink?: boolean;
 }
 
-/** Einheitliche Fehleransicht für fehlgeschlagene Abrufe oder nicht verfügbare Einträge. */
+/** Uniform error view for failed fetches or unavailable entries. */
 export function Fehlerzustand({
   titel,
   text,

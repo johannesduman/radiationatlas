@@ -1,20 +1,20 @@
 """
-PostGIS-Integrationstest für DbRepository.
+PostGIS integration test for DbRepository.
 
-Diese Tests laufen NUR, wenn eine Test-PostGIS-DB erreichbar ist:
+These tests run ONLY if a test PostGIS DB is reachable:
     RADAR_DB_DSN_TEST=postgresql+psycopg://user:pw@localhost:5432/ra_test
 
-Ohne die Env-Variable werden sie übersprungen (Skip, kein Fehler). So bleiben
-die 368 Unit-Tests (InMemoryRepository) die Default-Suite; dieser Test läuft
-lokal (docker compose db) oder in CI mit einem PostGIS-Service-Container.
+Without the env variable they are skipped (skip, not an error). This way
+the 368 unit tests (InMemoryRepository) remain the default suite; this test runs
+locally (docker compose db) or in CI with a PostGIS service container.
 
-Warum dieser Test existiert: die InMemoryRepository-Tests faken die SQL-Abfrage
-und sehen Fehler darin nicht. Dieser Test führt die echte DbRepository-SQL gegen
-PostGIS aus.
+Why this test exists: the InMemoryRepository tests fake the SQL query
+and do not see errors in it. This test runs the real DbRepository SQL against
+PostGIS.
 
-Abgedeckte DbRepository-Methoden (nur hier, da SQL/PostGIS-spezifisch):
-  - get_classification (Stationen ohne Messungen → keine_aussage)
-  - karte_stationen / karte_verlauf (Kartendatensatz, gleiche Regeln wie InMemory)
+Covered DbRepository methods (only here, since SQL/PostGIS-specific):
+  - get_classification (stations without measurements → keine_aussage)
+  - karte_stationen / karte_verlauf (map dataset, same rules as InMemory)
 """
 
 import os
@@ -24,7 +24,7 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-# Ganzes Modul überspringen, wenn keine Test-DB konfiguriert ist.
+# Skip the entire module if no test DB is configured.
 _TEST_DSN = os.environ.get("RADAR_DB_DSN_TEST", "")
 pytestmark = pytest.mark.skipif(
     not _TEST_DSN,
@@ -51,13 +51,13 @@ from app.api.v1.deps import DbRepository  # noqa: E402
 
 @pytest.fixture(scope="module")
 def engine():
-    """Engine + Schema (create_all) für die Test-DB. Drop am Modul-Ende."""
+    """Engine + schema (create_all) for the test DB. Drop at the end of the module."""
     eng = create_engine(_TEST_DSN, pool_pre_ping=True)
-    # PostGIS muss aktiv sein, bevor Tabellen mit geography-Spalten angelegt werden.
+    # PostGIS must be active before tables with geography columns are created.
     with eng.connect() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
         conn.commit()
-    # Tabellen aus ORM-Modellen anlegen (DRY — gleiche Definitionen wie Prod).
+    # Create tables from the ORM models (DRY — same definitions as prod).
     Base.metadata.create_all(eng)
     yield eng
     Base.metadata.drop_all(eng)
@@ -66,11 +66,11 @@ def engine():
 
 @pytest.fixture()
 def db(engine):
-    """Frische Session mit rollback → jede Testfunktion sieht eine leere DB.
+    """Fresh session with rollback → every test function sees an empty DB.
 
-    Äußere Transaktion + Savepoint-Modus: die Session arbeitet in Savepoints
-    innerhalb der äußeren Tx, sodass SET LOCAL gilt und ein Rollback am Ende
-    alle Einfügungen verwirft, ohne die Verbindung zu schließen.
+    Outer transaction + savepoint mode: the session works in savepoints
+    within the outer tx, so that SET LOCAL applies and a rollback at the end
+    discards all inserts without closing the connection.
     """
     conn = engine.connect()
     trans = conn.begin()
@@ -88,23 +88,23 @@ NOW = datetime.now(timezone.utc)
 
 def _seed(db: Session):
     """
-    Drei Stationen in zwei Quellen:
+    Three stations in two sources:
 
-      Station 1 (bfs, Berlin): 10 Messungen à 0,10 µSv/h → normal
-          (median=0,10, MAD=0, latest=0,10 → wert<=median → normal)
-      Station 2 (bfs, ohne Koordinate für Cluster irrelevant): 0 Messungen
+      Station 1 (bfs, Berlin): 10 measurements of 0.10 µSv/h each → normal
+          (median=0.10, MAD=0, latest=0.10 → wert<=median → normal)
+      Station 2 (bfs, without coordinate, irrelevant for clusters): 0 measurements
           → keine_aussage
-      Station 3 (stuk, Helsinki): 9×0,10 + 1×0,50 (latest) → stark_erhoeht
-          (median=0,10, MAD=0, latest 0,50 > median → stark_erhoeht)
+      Station 3 (stuk, Helsinki): 9×0.10 + 1×0.50 (latest) → stark_erhoeht
+          (median=0.10, MAD=0, latest 0.50 > median → stark_erhoeht)
 
-    Koordinaten so gewählt, dass Station 1 in DE-BBOX (5,47,15,55),
-    Station 3 außerhalb liegt.
+    Coordinates chosen so that station 1 lies within DE-BBOX (5,47,15,55)
+    and station 3 outside.
     """
     db.add(Source(id="bfs", name="BfS", land="DE", typ="odl", status="aktiv",
                   einheit="µSv/h", quellentyp="amtlich"))
     db.add(Source(id="stuk", name="STUK", land="FI", typ="odl", status="aktiv",
                   einheit="µSv/h", quellentyp="amtlich"))
-    db.flush()  # Sources zuerst persistieren (Stations FK→sources).
+    db.flush()  # Persist sources first (stations FK→sources).
 
     s1 = Station(id=1, source_id="bfs", name="Himmelpforten", lat=52.0, lon=12.0,
                  geo=WKTElement("POINT(12.0 52.0)", srid=4326))
@@ -113,16 +113,16 @@ def _seed(db: Session):
     s3 = Station(id=3, source_id="stuk", name="Helsinki", lat=60.0, lon=25.0,
                  geo=WKTElement("POINT(25.0 60.0)", srid=4326))
     db.add_all([s1, s2, s3])
-    db.flush()  # Stations persistieren, bevor Measurements sie referenzieren.
+    db.flush()  # Persist stations before measurements reference them.
 
-    # Station 1: 10 identische Messungen (jeweils neuester Stand).
+    # Station 1: 10 identical measurements (latest state in each case).
     for i in range(10):
         db.add(Measurement(
             station_id=1, zeitstempel=NOW - timedelta(hours=10 - i),
             rohwert=0.10, roheinheit="µSv/h", wert_usvh=0.10,
             qualitaetsflag="raw_ok", source_id="bfs",
         ))
-    # Station 3: 9×0,10 (älter) + 1×0,50 (latest, neuester Zeitstempel).
+    # Station 3: 9×0.10 (older) + 1×0.50 (latest, newest timestamp).
     for i in range(9):
         db.add(Measurement(
             station_id=3, zeitstempel=NOW - timedelta(hours=20 - i),
@@ -137,21 +137,21 @@ def _seed(db: Session):
     db.flush()
 
 
-# ── Kartendatensatz ──────────────────────────────────────────────────────────
+# ── Map dataset ──────────────────────────────────────────────────────────────
 
 @pytest.fixture()
 def karte(db):
-    """_seed + Temperatur-Zeile, CPM/µSv-Wechsel und Zukunftswert."""
+    """_seed + temperature row, CPM/µSv switch and future value."""
     _seed(db)
     zusatz = [
-        # Station 2: echter Wert, danach Temperatur (stale) und Zukunftsstempel.
+        # Station 2: real value, then temperature (stale) and future timestamp.
         dict(station_id=2, zeitstempel=NOW - timedelta(hours=2), rohwert=0.08,
              roheinheit="µSv/h", wert_usvh=0.08, qualitaetsflag="raw_ok"),
         dict(station_id=2, zeitstempel=NOW - timedelta(hours=1), rohwert=25.5,
              roheinheit="celcius", qualitaetsflag="stale"),
         dict(station_id=2, zeitstempel=NOW + timedelta(days=300), rohwert=9.99,
              roheinheit="µSv/h", wert_usvh=9.99, qualitaetsflag="rejected_future_ts"),
-        # Station 1: juengster Wert in CPM → Vergleich nur mit CPM.
+        # Station 1: most recent value in CPM → comparison only with CPM.
         dict(station_id=1, zeitstempel=NOW - timedelta(minutes=5), rohwert=30,
              roheinheit="cpm", qualitaetsflag="cpm_relative"),
     ]
@@ -186,7 +186,7 @@ def test_karte_stationen_wird_gecacht(karte):
 
 
 def test_karte_status_sql(karte):
-    """Extremwert verdraengt den alten Wert; alte Werte gelten als veraltet."""
+    """Extreme value displaces the old value; old values count as outdated."""
     karte.db.add(Measurement(
         source_id="stuk", station_id=3, zeitstempel=NOW, rohwert=60, roheinheit="µSv/h",
         wert_usvh=60, qualitaetsflag="rejected_outlier",
@@ -204,7 +204,7 @@ def test_karte_status_sql(karte):
 
 
 def test_get_classification_db(db):
-    """Station 1 (10×0,10) normal, 2 ohne Messung, 3 (0,50 über Median 0,10) stark."""
+    """Station 1 (10×0.10) normal, 2 no measurement, 3 (0.50 above median 0.10) stark."""
     _seed(db)
     repo = DbRepository(db)
     ergebnis = {sid: repo.get_classification(sid) for sid in (1, 2, 3)}

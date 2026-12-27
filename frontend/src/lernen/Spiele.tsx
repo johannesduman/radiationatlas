@@ -1,10 +1,10 @@
 /**
- * Drei kleine, barrierefreie Verständnisspiele für den Lernbereich:
- *  - AbschirmungsLabor (Alpha / Beta / Gamma gegen Papier / Aluminium / Blei-Beton)
- *  - DosisSortierer (4 belegte BfS-Vergleichswerte der Größe nach ordnen)
- *  - StrahlungsDetektiv (4 realistische Messkurven richtig einordnen)
+ * Three small, accessible comprehension games for the learning section:
+ *  - AbschirmungsLabor (alpha / beta / gamma against paper / aluminum / lead-concrete)
+ *  - DosisSortierer (sort 4 documented BfS reference values by size)
+ *  - StrahlungsDetektiv (interpret 4 realistic measurement curves correctly)
  *
- * Deterministischer Startzustand (kein Math.random) für fehlerfreie SSR-Hydrierung.
+ * Deterministic initial state (no Math.random) for error-free SSR hydration.
  */
 import { useState } from "react";
 import { useI18n } from "../i18n";
@@ -12,7 +12,7 @@ import { useI18n } from "../i18n";
 type StrahlArt = "alpha" | "beta" | "gamma";
 type Barriere = "papier" | "alu" | "blei";
 
-/** Ergebnis: "gestoppt" | "abgeschwaecht" | "durch" */
+/** Result: "gestoppt" | "abgeschwaecht" | "durch" */
 function durchdringung(art: StrahlArt, barriere: Barriere): "gestoppt" | "abgeschwaecht" | "durch" {
   if (art === "alpha") return "gestoppt";
   if (art === "beta") return barriere === "papier" ? "durch" : "gestoppt";
@@ -66,14 +66,14 @@ export function AbschirmungsLabor() {
 
       <figure className="lern-grafik" style={{ marginBottom: 0 }}>
         <svg viewBox="0 0 600 110" role="img" aria-label={t(`spiel.labor.ergebnis.${art}.${barriere}` as never)}>
-          {/* Quelle links */}
+          {/* Source on the left */}
           <circle cx="48" cy="55" r="22" fill="var(--logo-akzent)" fillOpacity="0.18" stroke="var(--logo-akzent)" strokeWidth="2" />
           <text x="48" y="60" textAnchor="middle" fill="var(--text)" fontSize="15" fontWeight="700">
             {art === "alpha" ? "α" : art === "beta" ? "β" : "γ"}
           </text>
-          {/* Strahl vor der Barriere */}
+          {/* Beam before the barrier */}
           <line x1="74" y1="55" x2={Math.min(endeX, 300)} y2="55" stroke="var(--logo-akzent)" strokeWidth={art === "alpha" ? 5 : 3} strokeDasharray={art === "gamma" ? "6 4" : undefined} />
-          {/* Strahl nach der Barriere (falls durch oder abgeschwächt) */}
+          {/* Beam after the barrier (if it passes through or is attenuated) */}
           {status !== "gestoppt" && (
             <line
               x1={300 + barriereBreite}
@@ -86,12 +86,12 @@ export function AbschirmungsLabor() {
               strokeDasharray={art === "gamma" ? "6 4" : undefined}
             />
           )}
-          {/* Barriere */}
+          {/* Barrier */}
           <rect x="300" y="16" width={barriereBreite} height="78" rx="4" fill={barriereFarbe} stroke="var(--text-mute)" />
           <text x={300 + barriereBreite / 2} y="106" textAnchor="middle" fill="var(--text-mute)" fontSize="11">
             {t(`spiel.labor.barriere.${barriere}`)}
           </text>
-          {/* Stopp-Marke oder Pfeilspitze */}
+          {/* Stop mark or arrowhead */}
           {status === "gestoppt" ? (
             <text x="292" y="42" textAnchor="end" fill="var(--farbe-normal)" fontSize="12" fontWeight="700">
               {t("spiel.labor.status.gestoppt")}
@@ -119,14 +119,14 @@ export function AbschirmungsLabor() {
 
 interface SortEintrag {
   id: string;
-  rang: number; // 0 = stärkste, 3 = niedrigste Dosis
+  rang: number; // 0 = highest, 3 = lowest dose
   labelKey: string;
   wertKey: string;
 }
 
-// Vier eindeutig getrennte BfS-Vergleichswerte (Faktor 5–30 dazwischen),
-// deterministisch gemischt (keiner startet auf seiner Zielposition) für
-// identisches SSR- und Client-Rendering. Ziel: stärkste (1.) → niedrigste (4.).
+// Four clearly separated BfS reference values (factor 5–30 between them),
+// shuffled deterministically (none starts at its target position) for
+// identical SSR and client rendering. Goal: highest (1st) → lowest (4th).
 const SORT_START: SortEintrag[] = [
   { id: "ny", rang: 2, labelKey: "einfach.vergleich.ny", wertKey: "einfach.vergleich.ny.wert" },
   { id: "bauch", rang: 0, labelKey: "einfach.vergleich.bauch", wertKey: "einfach.vergleich.bauch.wert" },

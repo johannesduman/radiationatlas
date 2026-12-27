@@ -1,8 +1,8 @@
 """
-Tests fuer den IngestScheduler.
+Tests for the IngestScheduler.
 
-FakeAdapter: konfigurierbar (fail_n_times dann success, immer fail, Timeout).
-Zaehlt fetch-Aufrufe. Keine Live-Netzwerkaufrufe.
+FakeAdapter: configurable (fail_n_times then success, always fail, timeout).
+Counts fetch calls. No live network calls.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -29,20 +29,20 @@ from app.schemas.measurement import MeasurementCreate
 
 class FakeAdapter(BaseAdapter):
     """
-    Konfigurierbarer Test-Adapter.
+    Configurable test adapter.
 
-    Modi:
-    - fail_n_times=N: die ersten N fetch()-Aufrufe werfen eine Exception,
-      danach Erfolg.
-    - always_fail=True: jeder fetch()-Aufruf wirft eine Exception.
-    - always_timeout=True: jeder fetch()-Aufruf wirft httpx.TimeoutException.
-    - rejected_count=N: die ersten N normalisierten Messungen bekommen
-      qualitaetsflag='rejected_negative', der Rest 'raw_ok'.
+    Modes:
+    - fail_n_times=N: the first N fetch() calls raise an exception,
+      then success.
+    - always_fail=True: every fetch() call raises an exception.
+    - always_timeout=True: every fetch() call raises httpx.TimeoutException.
+    - rejected_count=N: the first N normalized measurements get
+      qualitaetsflag='rejected_negative', the rest 'raw_ok'.
     """
 
     source_id: str = "fake"
     endpoint: str = "http://fake.example"
-    intervall_sec: int = 0  # Immer faellig fuer Tests
+    intervall_sec: int = 0  # Always due for tests
     timeout_sec: int = 5
     retry: int = 3
     circuit_breaker_threshold: int = 5
@@ -112,11 +112,11 @@ class FakeAdapter(BaseAdapter):
 
 
 # ---------------------------------------------------------------------------
-# Hilfsfunktion: injizierbare Uhr
+# Helper: injectable clock
 # ---------------------------------------------------------------------------
 
 class FakeClock:
-    """Injizierbare Uhr fuer Tests — keine echte Zeit noetig."""
+    """Injectable clock for tests — no real time needed."""
 
     def __init__(self, start: datetime | None = None) -> None:
         self._current = start or datetime(2026, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
@@ -129,14 +129,14 @@ class FakeClock:
 
 
 # ---------------------------------------------------------------------------
-# Tests: Retry
+# Tests: retry
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_retry_fail_then_success():
     """
-    fail 2x dann success, retry=3 (4 Versuche moeglich) -> Lauf erfolgreich,
-    fetch wurde 3x gerufen (Erfolg beim 3. Versuch), status=ok.
+    fail 2x then success, retry=3 (4 attempts possible) -> run successful,
+    fetch was called 3x (success on the 3rd attempt), status=ok.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -156,7 +156,7 @@ async def test_retry_fail_then_success():
     assert run.gestartet_am is not None
     assert run.beendet_am is not None
 
-    # Recorder hat genau einen Record
+    # Recorder has exactly one record
     assert len(recorder.runs) == 1
     assert recorder.runs[0].status == "erfolgreich"
 
@@ -164,8 +164,8 @@ async def test_retry_fail_then_success():
 @pytest.mark.asyncio
 async def test_retry_always_fail():
     """
-    Immer fail, retry=3 (total_attempts=4) -> nach 4 Versuchen status=fehlgeschlagen,
-    fehler-Text gesetzt, http_status=500.
+    Always fail, retry=3 (total_attempts=4) -> after 4 attempts status=fehlgeschlagen,
+    fehler text set, http_status=500.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -190,7 +190,7 @@ async def test_retry_always_fail():
 @pytest.mark.asyncio
 async def test_retry_timeout():
     """
-    Immer Timeout, retry=2 (total_attempts=3) -> status=timeout, timeout=True.
+    Always timeout, retry=2 (total_attempts=3) -> status=timeout, timeout=True.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -210,8 +210,8 @@ async def test_retry_timeout():
 @pytest.mark.asyncio
 async def test_retry_zero_one_attempt():
     """
-    retry=0 → genau 1 Versuch (der Initialversuch). Mindestens ein Versuch
-    laeuft immer, auch ohne Wiederholungen.
+    retry=0 → exactly 1 attempt (the initial attempt). At least one attempt
+    always runs, even without retries.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -230,7 +230,7 @@ async def test_retry_zero_one_attempt():
 @pytest.mark.asyncio
 async def test_retry_zero_success():
     """
-    retry=0 mit Erfolg → genau 1 Versuch, status=ok.
+    retry=0 with success → exactly 1 attempt, status=ok.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -247,35 +247,35 @@ async def test_retry_zero_success():
 
 
 # ---------------------------------------------------------------------------
-# Tests: Circuit Breaker
+# Tests: circuit breaker
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_circuit_breaker_opens_after_threshold():
     """
-    threshold=2, immer fail -> nach 2 fehlgeschlagenen Laeufen wird Adapter
-    paused; weiterer Lauf versucht fetch nicht (fetch-Zaehler steigt nicht).
+    threshold=2, always fail -> after 2 failed runs the adapter is
+    paused; a further run does not attempt fetch (fetch counter does not increase).
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
     scheduler = IngestScheduler(recorder=recorder, now=clock, circuit_breaker_threshold=2)
 
-    # retry=0 → total_attempts=1 pro Lauf, damit fetch_count pro Lauf == 1
+    # retry=0 → total_attempts=1 per run, so that fetch_count per run == 1
     adapter = FakeAdapter(source_id="breaker_test", always_fail=True, retry=0)
     adapter.circuit_breaker_threshold = 2
     scheduler.register(adapter)
 
-    # Erster Lauf: 1 Versuch, fehlschlagen
+    # First run: 1 attempt, fails
     run1 = await scheduler.run_once(adapter)
     assert run1.status == "fehlgeschlagen"
     assert adapter.fetch_count == 1
 
-    # Zweiter Lauf: 1 Versuch, fehlschlagen -> threshold erreicht -> open
+    # Second run: 1 attempt, fails -> threshold reached -> open
     run2 = await scheduler.run_once(adapter)
     assert run2.status == "fehlgeschlagen"
     assert adapter.fetch_count == 2
 
-    # Dritter Lauf: Circuit Breaker ist open -> paused, kein fetch
+    # Third run: circuit breaker is open -> paused, no fetch
     run3 = await scheduler.run_once(adapter)
     assert run3.status == "paused"
     assert adapter.fetch_count == 2, "fetch-Zaehler darf nicht weiter steigen"
@@ -285,38 +285,38 @@ async def test_circuit_breaker_opens_after_threshold():
 @pytest.mark.asyncio
 async def test_circuit_breaker_half_open_after_cooldown():
     """
-    Nach dem Cooldown wird der Circuit Breaker half-open.
-    Ein erfolgreicher Probelauf schliesst ihn wieder (closed).
+    After the cooldown the circuit breaker becomes half-open.
+    A successful trial run closes it again (closed).
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
     scheduler = IngestScheduler(recorder=recorder, now=clock, circuit_breaker_threshold=1)
 
-    # retry=0 → total_attempts=1. fail_n_times=1: erster fetch failt,
-    # zweiter gelingt.
+    # retry=0 → total_attempts=1. fail_n_times=1: first fetch fails,
+    # second succeeds.
     adapter = FakeAdapter(source_id="halfopen_test", fail_n_times=1, retry=0)
     adapter.circuit_breaker_threshold = 1
     scheduler.register(adapter)
 
-    # Erster Lauf: 1 Versuch, fehlschlagen -> open
+    # First run: 1 attempt, fails -> open
     run1 = await scheduler.run_once(adapter)
     assert run1.status == "fehlgeschlagen"
     assert adapter.fetch_count == 1
 
-    # Zweiter Lauf sofort: paused (open, kein Cooldown abgelaufen)
+    # Second run immediately: paused (open, cooldown not elapsed)
     run2 = await scheduler.run_once(adapter)
     assert run2.status == "paused"
     assert adapter.fetch_count == 1
 
-    # Cooldown abwarten (60 Sekunden)
+    # Wait for the cooldown (60 seconds)
     clock.advance(61)
 
-    # Dritter Lauf: half-open, Erfolg -> closed
+    # Third run: half-open, success -> closed
     run3 = await scheduler.run_once(adapter)
     assert run3.status == "erfolgreich"
     assert adapter.fetch_count == 2
 
-    # Vierter Lauf: wieder normal (closed)
+    # Fourth run: back to normal (closed)
     run4 = await scheduler.run_once(adapter)
     assert run4.status == "erfolgreich"
     assert adapter.fetch_count == 3
@@ -325,8 +325,8 @@ async def test_circuit_breaker_half_open_after_cooldown():
 @pytest.mark.asyncio
 async def test_threshold_zero_breaker_disabled():
     """
-    threshold=0 → Breaker deaktiviert. Adapter wird nie paused,
-    unabhaengig der Anzahl aufeinanderfolgender Fehler.
+    threshold=0 → breaker disabled. The adapter is never paused,
+    regardless of the number of consecutive failures.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -338,14 +338,14 @@ async def test_threshold_zero_breaker_disabled():
     adapter.circuit_breaker_threshold = 0
     scheduler.register(adapter)
 
-    # 5 Laufe — keiner darf pausiert werden
+    # 5 runs — none may be paused
     for i in range(5):
         run = await scheduler.run_once(adapter)
         assert run.status == "fehlgeschlagen", f"Lauf {i+1} sollte fehlgeschlagen sein, nicht paused"
         assert run.fehler is not None
 
     assert adapter.fetch_count == 5
-    # Kein einziger Lauf hat status=paused
+    # Not a single run has status=paused
     assert all(r.status == "fehlgeschlagen" for r in recorder.runs)
 
 
@@ -356,14 +356,14 @@ async def test_threshold_zero_breaker_disabled():
 @pytest.mark.asyncio
 async def test_anzahl_neu_excludes_rejected():
     """
-    anzahl_neu zaehlt nur Messungen deren qualitaetsflag NICHT mit 'rejected_'
-    beginnt und nicht 'stale' ist. Verworfene Messungen gelten nicht als neu.
+    anzahl_neu only counts measurements whose qualitaetsflag does NOT start with
+    'rejected_' and is not 'stale'. Rejected measurements do not count as new.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
     scheduler = IngestScheduler(recorder=recorder, now=clock)
 
-    # 5 Messungen, davon 2 rejected (die ersten beiden)
+    # 5 measurements, 2 of them rejected (the first two)
     adapter = FakeAdapter(
         source_id="rejected_test", measurements=5, rejected_count=2, retry=0
     )
@@ -380,7 +380,7 @@ async def test_anzahl_neu_excludes_rejected():
 @pytest.mark.asyncio
 async def test_anzahl_neu_all_rejected():
     """
-    Wenn alle Messungen rejected sind → anzahl_neu = 0, status = ok.
+    If all measurements are rejected → anzahl_neu = 0, status = ok.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -399,7 +399,7 @@ async def test_anzahl_neu_all_rejected():
 
 def test_ist_verworfen():
     """
-    _ist_verworfen erkennt rejected_* und stale korrekt.
+    _ist_verworfen detects rejected_* and stale correctly.
     """
     assert _ist_verworfen("rejected_negative") is True
     assert _ist_verworfen("rejected_zero_coord") is True
@@ -420,8 +420,8 @@ def test_ist_verworfen():
 @pytest.mark.asyncio
 async def test_ingest_run_recorded_in_memory():
     """
-    IngestRun-Records werden an einen InMemoryRecorder geliefert.
-    Felder plausibel.
+    IngestRun records are delivered to an InMemoryRecorder.
+    Fields are plausible.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -450,7 +450,7 @@ async def test_ingest_run_recorded_in_memory():
 @pytest.mark.asyncio
 async def test_multiple_runs_recorded():
     """
-    Mehrere Laeufe erzeugen mehrere Records im Recorder.
+    Multiple runs create multiple records in the recorder.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -476,7 +476,7 @@ async def test_multiple_runs_recorded():
 @pytest.mark.asyncio
 async def test_tick_runs_due_adapters():
     """
-    tick() fuehrt nur Adapter aus, deren Intervall abgelaufen ist.
+    tick() only runs adapters whose interval has elapsed.
     """
     recorder = InMemoryRecorder()
     clock = FakeClock()
@@ -490,16 +490,16 @@ async def test_tick_runs_due_adapters():
     adapter_b.intervall_sec = 3600
     scheduler.register(adapter_b)
 
-    # Erster tick: beide faellig (last_run ist minimal)
+    # First tick: both due (last_run is minimal)
     results = await scheduler.tick()
     assert len(results) == 2
 
-    # 30 Sekunden vergehen: keiner faellig
+    # 30 seconds pass: none due
     clock.advance(30)
     results2 = await scheduler.tick()
     assert len(results2) == 0
 
-    # 60 weitere Sekunden (insgesamt 90): adapter_a faellig, adapter_b nicht
+    # 60 more seconds (90 in total): adapter_a due, adapter_b not
     clock.advance(60)
     results3 = await scheduler.tick()
     assert len(results3) == 1
@@ -507,12 +507,12 @@ async def test_tick_runs_due_adapters():
 
 
 # ---------------------------------------------------------------------------
-# Tests: IngestRunRecord Pydantic-Modell
+# Tests: IngestRunRecord Pydantic model
 # ---------------------------------------------------------------------------
 
 def test_ingest_run_record_model():
     """
-    IngestRunRecord ist ein gueltiges Pydantic-Modell mit den erwarteten Feldern.
+    IngestRunRecord is a valid Pydantic model with the expected fields.
     """
     now = datetime.now(timezone.utc)
     record = IngestRunRecord(
@@ -535,7 +535,7 @@ def test_ingest_run_record_model():
 
 def test_ingest_run_record_defaults():
     """
-    IngestRunRecord hat sinnvolle Defaults.
+    IngestRunRecord has sensible defaults.
     """
     now = datetime.now(timezone.utc)
     record = IngestRunRecord(source_id="test", gestartet_am=now)

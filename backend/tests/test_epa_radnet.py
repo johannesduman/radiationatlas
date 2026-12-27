@@ -1,7 +1,7 @@
 """
-Tests fuer den EPA-RadNet-Adapter. Gegen die erfundene Fixture
-fixtures/epa_birmingham.csv und das Register sources/epa_stations.csv.
-Kein Netzwerk.
+Tests for the EPA RadNet adapter. Against the invented fixture
+fixtures/epa_birmingham.csv and the register sources/epa_stations.csv.
+No network.
 """
 
 from datetime import datetime, timezone
@@ -76,7 +76,7 @@ def test_parse_time():
 
 
 def test_nullwert_ist_ungueltig():
-    """0 nSv/h bleibt gespeichert, ist aber kein Anzeigewert."""
+    """0 nSv/h stays stored but is not a display value."""
     m = EpaRadNetAdapter().normalize({
         "LOCATION_NAME": "AL: BIRMINGHAM",
         "SAMPLE COLLECTION TIME": "01/02/2025 03:00:00",
@@ -87,10 +87,10 @@ def test_nullwert_ist_ungueltig():
 
 
 def test_abruf_behaelt_nur_das_zeitfenster(adapter):
-    """Ganze Jahresdateien aller Stationen im Speicher legten den Server lahm."""
+    """Holding entire yearly files of all stations in memory brought the server down."""
     ab = datetime(2026, 6, 1, tzinfo=timezone.utc)
     raw = FIXTURE.read_text(encoding="utf-8")
     alle, fenster = adapter.parse(raw), adapter._im_fenster(raw, ab)
     assert 0 < len(fenster) < len(alle)
-    # Gleiches Ergebnis wie beim spaeten Filtern.
+    # Same result as with late filtering.
     assert adapter.zeilen_auswerten(fenster, 1, NAME, ab) == adapter.zeilen_auswerten(alle, 1, NAME, ab)

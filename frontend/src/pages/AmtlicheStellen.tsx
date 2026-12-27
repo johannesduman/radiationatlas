@@ -1,6 +1,6 @@
 /**
- * Amtliche Stellen (/official-sources, /de/amtliche-stellen).
- * Nur geprüfte Links, Stand siehe amtlich.geprueft.
+ * Official authorities (/official-sources, /de/amtliche-stellen).
+ * Only verified links, for the date see amtlich.geprueft.
  */
 import { useI18n } from "../i18n";
 

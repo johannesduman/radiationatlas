@@ -1,9 +1,9 @@
 """
-Tests fuer den Safecast-Adapter (app/adapters/safecast.py).
+Tests for the Safecast adapter (app/adapters/safecast.py).
 
-Nutzt die Fixture fixtures/safecast_measurements.json — keine
-Live-Netzwerkaufrufe. Die Fixture enthaelt 25 Messungen mit CPM-Werten,
-gemischt mit und ohne device_id.
+Uses the fixture fixtures/safecast_measurements.json — no live
+network calls. The fixture contains 6 entries (CPM, µSv/h and status),
+a mix of with and without device_id.
 """
 
 import pytest
@@ -20,14 +20,14 @@ def adapter() -> SafecastAdapter:
 
 @pytest.fixture
 def raw_fixture(fixtures_dir) -> str:
-    """Liest die Safecast-Fixture als JSON-Text (simuliert HTTP-Antwort)."""
+    """Reads the Safecast fixture as JSON text (simulates an HTTP response)."""
     path = fixtures_dir / "safecast_measurements.json"
     return path.read_text(encoding="utf-8")
 
 
 @pytest.fixture
 def parsed(adapter, raw_fixture):
-    """Geparste Messungen aus der Fixture."""
+    """Parsed measurements from the fixture."""
     return adapter.parse(raw_fixture)
 
 
@@ -35,25 +35,25 @@ def parsed(adapter, raw_fixture):
 
 
 def test_parse_nur_strahlungsmessungen(parsed):
-    """6 Eintraege in der Fixture, davon 5 mit Strahlungseinheit."""
+    """6 entries in the fixture, 5 of them with a radiation unit."""
     assert len(parsed) == 5
     assert {m["unit"] for m in parsed} <= {"cpm", "usv"}
 
 
 def test_parse_returns_list_of_dicts(parsed):
-    """parse() liefert Liste von Dicts."""
+    """parse() returns a list of dicts."""
     assert isinstance(parsed, list)
     assert all(isinstance(m, dict) for m in parsed)
 
 
 def test_parse_empty_body_returns_empty_list(adapter):
-    """parse() liefert leere Liste bei leerem Body."""
+    """parse() returns an empty list for an empty body."""
     assert adapter.parse("") == []
     assert adapter.parse(None) == []
 
 
 def test_parse_invalid_json_returns_empty_list(adapter):
-    """parse() liefert leere Liste bei ungueltigem JSON."""
+    """parse() returns an empty list for invalid JSON."""
     assert adapter.parse("{kaputt") == []
 
 
@@ -61,7 +61,7 @@ def test_parse_invalid_json_returns_empty_list(adapter):
 
 
 def test_normalize_first_measurement(adapter, parsed):
-    """normalize() mappt erste Messung (device_id=900001, value=46.0) korrekt."""
+    """normalize() maps the first measurement (device_id=900001, value=46.0) correctly."""
     result = adapter.normalize(parsed[0])
 
     assert isinstance(result, MeasurementCreate)
@@ -76,8 +76,8 @@ def test_normalize_first_measurement(adapter, parsed):
 
 
 def test_normalize_without_device_id_has_none_station_key(adapter, parsed):
-    """Messung ohne device_id liefert station_key=None."""
-    # Index 1 hat device_id=None
+    """A measurement without device_id yields station_key=None."""
+    # Index 1 has device_id=None
     result = adapter.normalize(parsed[1])
     assert result.station_key is None
     assert result.rohwert == 26.0
@@ -85,7 +85,7 @@ def test_normalize_without_device_id_has_none_station_key(adapter, parsed):
 
 
 def test_normalize_missing_value_sets_stale(adapter):
-    """normalize() crasht nicht wenn 'value' fehlt — liefert stale."""
+    """normalize() does not crash if 'value' is missing — returns stale."""
     fake = {"captured_at": "2025-03-01T00:00:00.000Z", "unit": "cpm"}
     result = adapter.normalize(fake)
     assert result.qualitaetsflag == "stale"
@@ -94,7 +94,7 @@ def test_normalize_missing_value_sets_stale(adapter):
 
 
 def test_normalize_none_value_sets_stale(adapter):
-    """normalize() crasht nicht bei value=None."""
+    """normalize() does not crash on value=None."""
     fake = {
         "value": None,
         "unit": "cpm",
@@ -106,7 +106,7 @@ def test_normalize_none_value_sets_stale(adapter):
 
 
 def test_normalize_non_numeric_value_sets_stale(adapter):
-    """normalize() crasht nicht bei nicht-numerischem value."""
+    """normalize() does not crash on a non-numeric value."""
     fake = {
         "value": "n/a",
         "unit": "cpm",
@@ -118,18 +118,18 @@ def test_normalize_non_numeric_value_sets_stale(adapter):
 
 
 def test_validate_negative_sets_rejected(adapter):
-    """validate() setzt rejected_negative bei negativem CPM-Wert."""
+    """validate() sets rejected_negative for a negative CPM value."""
     fake = {"value": -10.0, "unit": "cpm", "captured_at": "2025-03-01T00:00:00.000Z"}
     normalized = adapter.normalize(fake)
     validated = adapter.validate(normalized)
     assert validated.qualitaetsflag == "rejected_negative"
 
 
-# --- Einheiten-spezifische Behandlung ---
+# --- Unit-specific handling ---
 
 
 def test_normalize_usv_ist_raw_ok(adapter):
-    """unit='usv' ist µSv/h → raw_ok, wert_usvh=value (NICHT cpm_relative)."""
+    """unit='usv' is µSv/h → raw_ok, wert_usvh=value (NOT cpm_relative)."""
     fake = {
         "value": 0.074,
         "unit": "usv",
@@ -146,7 +146,7 @@ def test_normalize_usv_ist_raw_ok(adapter):
 
 
 def test_normalize_fehlwert_999_ist_stale(adapter):
-    """Exakt 9,99 µSv/h ist ein Fehlwert und wird nicht angezeigt; CPM bleibt."""
+    """Exactly 9.99 µSv/h is an error value and is not displayed; CPM stays."""
     basis = {"captured_at": "2026-12-25T10:00:00Z", "device_id": 1}
     m = adapter.normalize({**basis, "unit": "usv", "value": "9.99"})
     assert (m.qualitaetsflag, m.wert_usvh, m.rohwert) == ("stale", None, 9.99)
@@ -155,7 +155,7 @@ def test_normalize_fehlwert_999_ist_stale(adapter):
 
 
 def test_normalize_status_ist_stale(adapter):
-    """unit='status' ist Geraetestatus, keine Strahlungsmessung → stale."""
+    """unit='status' is device status, not a radiation measurement → stale."""
     fake = {
         "value": 20.0,
         "unit": "status",
@@ -181,20 +181,20 @@ def test_normalize_unbekannte_einheit_ist_stale(adapter):
 
 
 def test_extract_stations_returns_unique_devices(adapter, parsed):
-    """extract_stations() liefert eindeutige Stationen fuer device_id+lat+lon."""
+    """extract_stations() returns unique stations for device_id+lat+lon."""
     stations = adapter.extract_stations(parsed)
-    # Fixture hat 3 eindeutige device_ids mit lat/lon.
+    # Fixture has 3 unique device_ids with lat/lon.
     assert len(stations) > 0
     assert len(stations) <= 3
-    # Alle station_keys sind eindeutig.
+    # All station_keys are unique.
     keys = [s.station_key for s in stations]
     assert len(keys) == len(set(keys))
 
 
 def test_extract_stations_correct_data(adapter, parsed):
-    """extract_stations() mappt Koordinaten und Hoehe korrekt."""
+    """extract_stations() maps coordinates and elevation correctly."""
     stations = adapter.extract_stations(parsed)
-    # Erste Station: device_id=900001, lat=35, lon=135, height=34
+    # First station: device_id=900001, lat=35, lon=135, height=34
     st900001 = [s for s in stations if s.station_key == "900001"][0]
     assert st900001.name == "Safecast device 900001"
     assert abs(st900001.lat - 35.0) < 0.001
@@ -204,24 +204,24 @@ def test_extract_stations_correct_data(adapter, parsed):
 
 
 def test_extract_stations_skips_no_device_id(adapter, parsed):
-    """extract_stations() ignoriert Messungen ohne device_id."""
+    """extract_stations() ignores measurements without device_id."""
     stations = adapter.extract_stations(parsed)
     keys = {s.station_key for s in stations}
-    # Keine station_key darf None sein.
+    # No station_key may be None.
     assert None not in keys
 
 
-# --- e2e mit InMemoryStationResolver ---
+# --- e2e with InMemoryStationResolver ---
 
 
 def test_run_with_resolver_assigns_station_id(adapter, raw_fixture):
     """
-    End-to-End: run() mit InMemoryStationResolver weist station_id fuer
-    Messungen mit device_id zu; ohne device_id bleibt station_id=None.
+    End-to-end: run() with InMemoryStationResolver assigns station_id to
+    measurements with device_id; without device_id, station_id stays None.
     """
     resolver = InMemoryStationResolver()
     adapter.resolver = resolver
-    # fetch() ueberschreiben — kein Netzwerk.
+    # Override fetch() — no network.
     adapter.fetch = _make_fake_fetch(raw_fixture)
 
     import asyncio
@@ -230,7 +230,7 @@ def test_run_with_resolver_assigns_station_id(adapter, raw_fixture):
 
     assert len(results) == 5
 
-    # Messungen mit device_id haben eine station_id zugewiesen bekommen.
+    # Measurements with device_id have been assigned a station_id.
     with_device = [r for r in results if r.station_key is not None]
     without_device = [r for r in results if r.station_key is None]
 
@@ -248,7 +248,7 @@ def test_run_with_resolver_assigns_station_id(adapter, raw_fixture):
 
 
 def _make_fake_fetch(raw_text: str):
-    """Hilfsfunktion: ersetzt fetch() mit einem Coroutine die den Fixture-Text liefert."""
+    """Helper: replaces fetch() with a coroutine that returns the fixture text."""
 
     async def _fake_fetch():
         return raw_text
@@ -256,11 +256,11 @@ def _make_fake_fetch(raw_text: str):
     return _fake_fetch
 
 
-# --- devicetype_id und station_typ ---
+# --- devicetype_id and station_typ ---
 
 
 def test_normalize_extracts_devicetype_id(adapter):
-    """normalize() extrahiert devicetype_id aus der Rohmessung."""
+    """normalize() extracts devicetype_id from the raw measurement."""
     fake = {
         "value": 50.0,
         "unit": "cpm",
@@ -275,7 +275,7 @@ def test_normalize_extracts_devicetype_id(adapter):
 
 
 def test_normalize_devicetype_id_none_for_mobile(adapter):
-    """normalize() setzt devicetype_id=None wenn Feld fehlt."""
+    """normalize() sets devicetype_id=None if the field is missing."""
     fake = {
         "value": 30.0,
         "unit": "cpm",
@@ -289,7 +289,7 @@ def test_normalize_devicetype_id_none_for_mobile(adapter):
 
 
 def test_extract_stations_sets_fest_for_pointcast(adapter):
-    """extract_stations() setzt station_typ='fest' bei vorhandenem devicetype_id."""
+    """extract_stations() sets station_typ='fest' if devicetype_id is present."""
     parsed = [
         {
             "device_id": 900002,
@@ -306,7 +306,7 @@ def test_extract_stations_sets_fest_for_pointcast(adapter):
 
 
 def test_extract_stations_sets_mobile_for_no_devicetype(adapter):
-    """extract_stations() setzt station_typ='mobile' wenn devicetype_id fehlt."""
+    """extract_stations() sets station_typ='mobile' if devicetype_id is missing."""
     parsed = [
         {
             "device_id": 900001,
@@ -322,7 +322,7 @@ def test_extract_stations_sets_mobile_for_no_devicetype(adapter):
 
 
 def test_fetch_fragt_nur_aktuelle_messungen_ab(adapter, monkeypatch):
-    """Ohne captured_after liefert die API beliebige Altdaten."""
+    """Without captured_after the API returns arbitrary old data."""
     import asyncio
 
     import httpx

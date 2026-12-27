@@ -1,5 +1,5 @@
 """
-Pydantic-Schemas fuer sources.
+Pydantic schemas for sources.
 """
 
 from datetime import date

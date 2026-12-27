@@ -1,11 +1,11 @@
 """
-Einmalig: entfernt ``user_id`` aus den archivierten Safecast-Antworten.
+One-off: removes ``user_id`` from the archived Safecast responses.
 
-    python -m app.ingest.archiv_bereinigen               # nur zaehlen
-    python -m app.ingest.archiv_bereinigen --schreiben   # Dateien ersetzen
+    python -m app.ingest.archiv_bereinigen               # count only
+    python -m app.ingest.archiv_bereinigen --schreiben   # replace files
 
-Vor ``--schreiben`` das Archiv sichern. Jede Datei wird erst vollstaendig neu
-geschrieben und dann ersetzt; ein Abbruch hinterlaesst keine halbe Datei.
+Back up the archive before ``--schreiben``. Each file is first completely
+rewritten and then replaced; an abort leaves no half-written file behind.
 """
 
 import argparse

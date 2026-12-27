@@ -1,8 +1,8 @@
 """
-SQLAlchemy-Engine, SessionLocal und get_db-Dependency.
+SQLAlchemy engine, SessionLocal and get_db dependency.
 
-Der Engine wird nur erzeugt, wenn DB_DSN gesetzt ist.
-Ohne DB (lokale Tests) bleibt engine auf None.
+The engine is only created if DB_DSN is set.
+Without a DB (local tests), engine stays None.
 """
 
 from typing import Optional
@@ -17,7 +17,7 @@ _SessionLocal: Optional[sessionmaker] = None
 
 
 def get_engine():
-    """Lazy Engine-Erzeugung. Nur mit gueltigem DB_DSN."""
+    """Lazy engine creation. Only with a valid DB_DSN."""
     global _engine
     if _engine is None and settings.db_dsn:
         _engine = create_engine(
@@ -37,7 +37,7 @@ def get_session_local() -> Optional[sessionmaker]:
 
 
 def get_db():
-    """FastAPI-Dependency: yield eine DB-Session pro Request."""
+    """FastAPI dependency: yield one DB session per request."""
     session_local = get_session_local()
     if session_local is None:
         raise RuntimeError(

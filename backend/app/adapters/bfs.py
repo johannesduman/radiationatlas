@@ -1,10 +1,10 @@
 """
-BfS-Adapter fuer das ODL-IMS (Integriertes Mess- und Informationssystem).
+BfS adapter for the ODL-IMS (Integrated Measuring and Information System).
 
-Quelle: Bundesamt fuer Strahlenschutz (BfS)
-Endpunkt: WFS 1.1.0 / GeoJSON (odlinfo_odl_1h_latest)
-Einheit: µSv/h — keine Umrechnung noetig.
-Lizenz: dl-de/by-2-0
+Source: Bundesamt fuer Strahlenschutz (BfS)
+Endpoint: WFS 1.1.0 / GeoJSON (odlinfo_odl_1h_latest)
+Unit: µSv/h — no conversion needed.
+License: dl-de/by-2-0
 """
 
 import json
@@ -16,7 +16,7 @@ from app.schemas.station import StationCreate
 
 
 class BfsAdapter(BaseAdapter):
-    """Adapter fuer BfS ODL GeoJSON-WFS."""
+    """Adapter for the BfS ODL GeoJSON WFS."""
 
     source_id: str = "bfs_odl"
     endpoint: str = (
@@ -26,20 +26,20 @@ class BfsAdapter(BaseAdapter):
         "&outputFormat=application/json"
     )
 
-    # fetch() wird von BaseAdapter geerbt — kein redundanter Override noetig.
+    # fetch() is inherited from BaseAdapter — no redundant override needed.
 
     def parse(self, raw: Any) -> List[dict]:
-        """Parst GeoJSON-Text in Liste von Feature-Dicts."""
+        """Parses GeoJSON text into a list of feature dicts."""
         data = json.loads(raw)
         return data.get("features", [])
 
     def extract_stations(self, parsed: List[dict]) -> List[StationCreate]:
         """
-        Extrahiert eindeutige Stationen aus GeoJSON-Features.
+        Extracts unique stations from GeoJSON features.
 
-        BfS liefert je Feature: properties.name, properties.kenn (stabile
-        BfS-Kennung), geometry.coordinates [lon, lat], height_above_sea.
-        station_key = kenn (stabil, eindeutig pro BfS-Station).
+        BfS provides per feature: properties.name, properties.kenn (stable
+        BfS identifier), geometry.coordinates [lon, lat], height_above_sea.
+        station_key = kenn (stable, unique per BfS station).
         """
         seen = set()
         stations: List[StationCreate] = []
@@ -79,12 +79,12 @@ class BfsAdapter(BaseAdapter):
         return stations
 
     def normalize(self, feature: dict) -> MeasurementCreate:
-        """Normalisiert ein GeoJSON-Feature zu MeasurementCreate."""
+        """Normalizes a GeoJSON feature to MeasurementCreate."""
         props = feature.get("properties", {})
 
-        # float-Konvertierung absichern: KeyError (Feld fehlt), TypeError
-        # (None), ValueError (nicht-numerisch wie "n/a"). Bei Fehlschlag
-        # rohwert=0.0 und qualitaetsflag='stale' — kein Pipeline-Crash.
+        # Guard the float conversion: KeyError (field missing), TypeError
+        # (None), ValueError (non-numeric such as "n/a"). On failure
+        # rohwert=0.0 and qualitaetsflag='stale' — no pipeline crash.
         try:
             rohwert = float(props["value"])
             qualitaetsflag = "raw_ok"
@@ -96,13 +96,13 @@ class BfsAdapter(BaseAdapter):
 
         roheinheit = props.get("unit", "µSv/h")
 
-        # Zeitstempel: end_measure, Fallback start_measure. .get(…, "")
-        # liefert None, wenn der Schluessel mit Wert null existiert — daher
-        # explizites ``or ""``, damit zeitstempel immer ein String ist
-        # (leer → validate() setzt 'stale', Persister ueberspringt).
+        # Timestamp: end_measure, fallback start_measure. .get(…, "")
+        # returns None if the key exists with the value null — hence the
+        # explicit ``or ""``, so that zeitstempel is always a string
+        # (empty → validate() sets 'stale', persister skips it).
         zeitstempel = props.get("end_measure") or props.get("start_measure") or ""
 
-        # station_key = kenn (stabile BfS-Kennung); Resolver traegt station_id ein.
+        # station_key = kenn (stable BfS identifier); the resolver fills in station_id.
         station_key = props.get("kenn") or props.get("name")
 
         return MeasurementCreate(

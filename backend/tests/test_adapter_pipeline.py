@@ -1,8 +1,8 @@
 """
-End-to-end-Test fuer BaseAdapter.run().
+End-to-end test for BaseAdapter.run().
 
-Prueft die komplette Pipeline fetch → parse → normalize → validate
-an einem FakeAdapter mit festem Roh-String. Keine Live-Netzwerkaufrufe.
+Checks the complete pipeline fetch → parse → normalize → validate
+on a FakeAdapter with a fixed raw string. No live network calls.
 """
 
 from typing import Any, List
@@ -14,7 +14,7 @@ from app.schemas.measurement import MeasurementCreate
 
 
 # ---------------------------------------------------------------------------
-# FakeAdapter — fester Roh-String, keine Netzwerkanfragen
+# FakeAdapter — fixed raw string, no network requests
 # ---------------------------------------------------------------------------
 
 FAKE_GEOJSON = """\
@@ -54,8 +54,8 @@ FAKE_GEOJSON = """\
 
 class FakePipelineAdapter(BaseAdapter):
     """
-    Minimaler Adapter fuer den Pipeline-Test.
-    Gibt einen festen GeoJSON-String zurueck (keine Netzwerk-Abhaengigkeit).
+    Minimal adapter for the pipeline test.
+    Returns a fixed GeoJSON string (no network dependency).
     """
 
     source_id: str = "fake_pipeline"
@@ -97,17 +97,17 @@ class FakePipelineAdapter(BaseAdapter):
 
 
 # ---------------------------------------------------------------------------
-# Test: Pipeline fetch → parse → normalize → validate
+# Test: pipeline fetch → parse → normalize → validate
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_adapter_run_end_to_end():
     """
-    BaseAdapter.run() durchlaeuft fetch → parse → normalize → validate.
-    Ergebnis ist eine Liste von MeasurementCreate mit korrekten Flags:
-    - Feature 1: rohwert=0.12, positiv → raw_ok
-    - Feature 2: rohwert=-0.5, negativ → rejected_negative
-    - Feature 3: value="n/a", nicht-numerisch → stale (aus normalize)
+    BaseAdapter.run() passes through fetch → parse → normalize → validate.
+    The result is a list of MeasurementCreate with correct flags:
+    - Feature 1: rohwert=0.12, positive → raw_ok
+    - Feature 2: rohwert=-0.5, negative → rejected_negative
+    - Feature 3: value="n/a", non-numeric → stale (from normalize)
     """
     adapter = FakePipelineAdapter()
     results = await adapter.run()
@@ -115,19 +115,19 @@ async def test_adapter_run_end_to_end():
     assert isinstance(results, list)
     assert len(results) == 3
 
-    # Feature 1: positiv, gueltig → raw_ok
+    # Feature 1: positive, valid → raw_ok
     assert results[0].rohwert == pytest.approx(0.12)
     assert results[0].qualitaetsflag == "raw_ok"
     assert results[0].source_id == "fake_pipeline"
 
-    # Feature 2: negativ → rejected_negative (validate setzt das Flag)
+    # Feature 2: negative → rejected_negative (validate sets the flag)
     assert results[1].rohwert == pytest.approx(-0.5)
     assert results[1].qualitaetsflag == "rejected_negative"
 
-    # Feature 3: nicht-numerisch "n/a" → stale (normalize setzt das Flag)
+    # Feature 3: non-numeric "n/a" → stale (normalize sets the flag)
     assert results[2].rohwert == 0.0
     assert results[2].qualitaetsflag == "stale"
     assert results[2].wert_usvh is None
 
-    # Alle Ergebnisse sind MeasurementCreate-Instanzen
+    # All results are MeasurementCreate instances
     assert all(isinstance(r, MeasurementCreate) for r in results)

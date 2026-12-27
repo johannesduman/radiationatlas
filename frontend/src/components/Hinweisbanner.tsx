@@ -1,9 +1,9 @@
 /**
- * Hinweisbanner auf jeder Seite, geschaltet über /hinweis.json.
+ * Notice banner on every page, controlled via /hinweis.json.
  *
- * Die Datei liegt auf dem Server außerhalb des Images (tools/hinweis) und lässt
- * sich ohne Auslieferung ändern. Fehlt sie oder ist sie ungültig, erscheint
- * nichts. Der Inhalt ist reiner Text, nie HTML.
+ * The file is on the server outside the image (tools/hinweis) and can be changed
+ * without a deployment. If it is missing or invalid, nothing appears. The
+ * content is plain text, never HTML.
  */
 import { useEffect, useState } from "react";
 import { useI18n, type Locale } from "../i18n";
@@ -20,12 +20,12 @@ interface Hinweis {
 
 const text = (w: unknown): w is string => typeof w === "string" && w.trim() !== "";
 
-/** Prüft die Datei; null, wenn sie abgeschaltet oder unvollständig ist. */
+/** Checks the file; null if it is switched off or incomplete. */
 export function lesen(d: unknown): Hinweis | null {
   const h = d as (Partial<Hinweis> & { aktiv?: unknown }) | null;
   if (!h || h.aktiv !== true || !text(h.de) || !text(h.en)) return null;
   if (!text(h.stand) || Number.isNaN(Date.parse(h.stand))) return null;
-  // Nur https: Ein javascript:-Link wäre ausführbar.
+  // https only: a javascript: link would be executable.
   const link = text(h.link) && h.link.startsWith("https://") && text(h.linktext?.de) && text(h.linktext?.en);
   return { stand: h.stand, de: h.de, en: h.en, ...(link ? { link: h.link, linktext: h.linktext } : {}) };
 }
@@ -42,7 +42,7 @@ export function Hinweisbanner() {
         const neu = r.ok ? lesen(await r.json().catch(() => null)) : null;
         if (aktiv) setHinweis(neu);
       } catch {
-        // Kein Netz: Der zuletzt gelesene Hinweis bleibt stehen.
+        // No network: the last notice read stays in place.
       }
     };
     void laden();

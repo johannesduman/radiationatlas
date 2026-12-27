@@ -1,8 +1,8 @@
 /**
- * Liste der Stationen im Kartenausschnitt.
+ * List of the stations in the map viewport.
  *
- * Gerendert werden nur sichtbare Zeilen (feste Zeilenhöhe), damit auch 2000
- * Stationen flüssig bleiben. Tastatur: ein Tab-Stopp, Pfeile/Pos1/Ende bewegen.
+ * Only visible rows are rendered (fixed row height), so that even 2000
+ * stations stay smooth. Keyboard: one tab stop, arrows/Home/End move.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { FarbModus } from "../einstufung";
@@ -47,7 +47,7 @@ export function Stationsliste({ stationen, ansicht, modus, auswahl, quelleKurz, 
     return () => beobachter.disconnect();
   }, []);
 
-  // In der Karte gewählte Station in der Liste sichtbar machen.
+  // Make the station selected on the map visible in the list.
   useEffect(() => {
     const i = stationen.findIndex((s) => s.id === auswahl);
     if (i >= 0) sichtbar(i);
@@ -67,7 +67,7 @@ export function Stationsliste({ stationen, ansicht, modus, auswahl, quelleKurz, 
   const von = Math.max(0, Math.floor(scroll / ZEILE_PX) - PUFFER);
   const bis = Math.min(n, Math.ceil((scroll + hoehe) / ZEILE_PX) + PUFFER);
   const indizes = Array.from({ length: Math.max(0, bis - von) }, (_, i) => von + i);
-  // Der Tab-Stopp bleibt im Dokument, auch wenn er weggescrollt ist.
+  // The tab stop stays in the document even when it is scrolled out of view.
   if (n && (aktivSicher < von || aktivSicher >= bis)) indizes.push(aktivSicher);
 
   useEffect(() => {

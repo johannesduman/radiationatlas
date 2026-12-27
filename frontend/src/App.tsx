@@ -3,9 +3,9 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { routen, type Ansicht } from "./routen";
 import { seiteZu } from "./seiten";
 
-// Code-Splitting je Route: jede Seite wird ein eigener Chunk.
-// MapLibre (~1,4 MB) landet so nur im KartenSeite-Chunk und wird nur geladen,
-// wenn die Karte wirklich aufgerufen wird — alle anderen Seiten bleiben klein.
+// Code splitting per route: each page becomes its own chunk.
+// This way MapLibre (~1.4 MB) ends up only in the KartenSeite chunk and is only
+// loaded when the map is actually opened — all other pages stay small.
 const LADER: Record<Ansicht, () => Promise<ComponentType>> = {
   karte: () => import("./pages/KartenSeite").then((m) => m.KartenSeite),
   station: () => import("./pages/Stationsdetail").then((m) => m.Stationsdetail),
@@ -21,8 +21,8 @@ const LADER: Record<Ansicht, () => Promise<ComponentType>> = {
 };
 
 /**
- * Die erste Seite wird vorab geladen: Beim Übernehmen des Vorab-HTML darf sie
- * nicht erst nachladen, sonst wirft React das fertige HTML weg.
+ * The first page is loaded in advance: when taking over the prerendered HTML it
+ * must not still have to load, otherwise React throws the finished HTML away.
  */
 export async function appVorbereiten(pathname: string): Promise<ComponentType> {
   const erste = seiteZu(pathname);
@@ -33,8 +33,8 @@ export async function appVorbereiten(pathname: string): Promise<ComponentType> {
       a === erste && fertig ? fertig : lazy(() => LADER[a]().then((C) => ({ default: C }))),
     ]),
   ) as Record<Ansicht, ComponentType>;
-  // Cloud-Vorschau: SPA läuft unter <basePath>/, Vite --base setzt BASE_URL.
-  // Lokaler dev: BASE_URL = "/" → kein basename.
+  // Cloud preview: the SPA runs under <basePath>/, Vite --base sets BASE_URL.
+  // Local dev: BASE_URL = "/" → no basename.
   const router = createBrowserRouter(routen(ansichten), { basename: import.meta.env.BASE_URL });
   return function App() {
     return <RouterProvider router={router} />;

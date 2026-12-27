@@ -1,1 +1,1 @@
-# Ingest-Package: Scheduler, Recorder und zugehoerige Typen.
+# Ingest package: scheduler, recorder and associated types.

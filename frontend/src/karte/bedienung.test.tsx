@@ -1,4 +1,4 @@
-/** Bedienung von Liste, Filter, Stationskarte, Legende und Zeitleiste. */
+/** Operation of list, filter, station card, legend and timeline. */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { act, useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -103,13 +103,13 @@ describe("Stationskarte", () => {
     expect(within(dialog).getByText("+20%")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Teststation" })).toHaveFocus();
     const bild = await screen.findByRole("img");
-    // Zwei Tage mit Lücke dazwischen: zwei Teilstücke, keine verbindende Linie.
+    // Two days with a gap in between: two segments, no connecting line.
     const pfad = bild.querySelector("path")!.getAttribute("d")!;
     expect(pfad.match(/M/g)).toHaveLength(2);
     expect(pfad).not.toContain("L");
     expect(getKarteVerlauf).toHaveBeenCalledWith(1);
     expect(within(dialog).getAllByRole("link").map((l) => l.getAttribute("href"))).toContain("/station/1");
-    // Tageswerte auch ohne Zeiger: Regler mit ausgesprochenem Datum und Wert.
+    // Daily values even without a pointer: slider with spoken date and value.
     const regler = within(dialog).getByRole("slider", { name: "Choose a day in the history" });
     fireEvent.change(regler, { target: { value: "1" } });
     expect(regler).toHaveAttribute("aria-valuetext", expect.stringContaining("0.100 µSv/h"));
@@ -180,6 +180,6 @@ describe("Zeitleiste", () => {
     zeigen(<Rahmen />);
     await vor(5000);
     expect(regler()).toHaveValue("0");
-    expect(screen.getAllByRole("button")).toHaveLength(1); // nur „Beenden"
+    expect(screen.getAllByRole("button")).toHaveLength(1); // only "Beenden"
   });
 });

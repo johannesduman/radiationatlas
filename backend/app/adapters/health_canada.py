@@ -1,17 +1,17 @@
 """
-Health-Canada-Adapter fuer das Fixed Point Surveillance Network (FPSN).
+Health Canada adapter for the Fixed Point Surveillance Network (FPSN).
 
-Quelle: Health Canada (Canadian Radiation Protection Bureau)
-Endpunkt: ESRI MapServer REST JSON (Layer 1)
-Einheit: nSv/h → Umrechnung in µSv/h (÷1000).
-Lizenz: Open Government Licence Canada
+Source: Health Canada (Canadian Radiation Protection Bureau)
+Endpoint: ESRI MapServer REST JSON (Layer 1)
+Unit: nSv/h → conversion to µSv/h (÷1000).
+License: Open Government Licence Canada
 status: aktiv
 
-Besonderheit: Die ESRI-Geometrie (x/y) liegt im projizierten CRS EPSG:3978
-(Lambert Conformal Conic, Meter) vor und wird NICHT fuer Lat/Lon verwendet.
-Stattdessen enthaelt das Feld ``location_name`` die WGS84-Koordinaten direkt
-im Format ``1000_<id>_<lat>_<lon>``, z.B. ``1000_10_43.8173_-79.0614``.
-Diese werden per Regex extrahiert.
+Special case: The ESRI geometry (x/y) is in the projected CRS EPSG:3978
+(Lambert Conformal Conic, meters) and is NOT used for lat/lon.
+Instead, the field ``location_name`` contains the WGS84 coordinates directly
+in the format ``1000_<id>_<lat>_<lon>``, e.g. ``1000_10_43.8173_-79.0614``.
+These are extracted via regex.
 """
 
 import json
@@ -23,13 +23,13 @@ from app.adapters.base import BaseAdapter
 from app.schemas.measurement import MeasurementCreate
 from app.schemas.station import StationCreate
 
-# Regex: die letzten beiden Dezimalzahlen am Ende von location_name sind
-# lat und lon (WGS84). Muster: _<zahl>.<zahl>_<zahl>.<zahl>$
+# Regex: the last two decimal numbers at the end of location_name are
+# lat and lon (WGS84). Pattern: _<number>.<number>_<number>.<number>$
 _LATLON_RE = re.compile(r"_(-?\d+\.\d+)_(-?\d+\.\d+)$")
 
 
 class HealthCanadaAdapter(BaseAdapter):
-    """Adapter fuer Health Canada FPSN (ESRI REST JSON)."""
+    """Adapter for Health Canada FPSN (ESRI REST JSON)."""
 
     source_id: str = "health_canada_fps"
     endpoint: str = (
@@ -38,14 +38,14 @@ class HealthCanadaAdapter(BaseAdapter):
         "?where=1=1&outFields=*&returnGeometry=true&f=json"
     )
 
-    # fetch() wird von BaseAdapter geerbt.
+    # fetch() is inherited from BaseAdapter.
 
     def parse(self, raw: Any) -> List[dict]:
         """
-        Parst ESRI REST JSON in eine Liste von Feature-Dicts.
+        Parses ESRI REST JSON into a list of feature dicts.
 
-        Die Antwort enthaelt ein ``features``-Array auf oberster Ebene.
-        Bei Fehler oder leerer Antwort wird eine leere Liste zurueckgegeben.
+        The response contains a ``features`` array at the top level.
+        On error or an empty response, an empty list is returned.
         """
         try:
             data = json.loads(raw)
@@ -55,15 +55,15 @@ class HealthCanadaAdapter(BaseAdapter):
 
     def extract_stations(self, parsed: List[dict]) -> List[StationCreate]:
         """
-        Extrahiert eindeutige Stationen aus den geparsten Features.
+        Extracts unique stations from the parsed features.
 
-        Lat/Lon werden aus ``location_name`` geparst (WGS84, direkt im
-        Namen eingebettet). Die ESRI-Geometrie (EPSG:3978, projiziert)
-        wird nicht verwendet.
+        Lat/lon are parsed from ``location_name`` (WGS84, embedded directly
+        in the name). The ESRI geometry (EPSG:3978, projected)
+        is not used.
 
-        location_name dient als station_key und als Name.
-        Ungueltige location_name (keine Koordinaten erkennbar) werden
-        uebersprungen. Deduplizierung nach station_key.
+        location_name serves as station_key and as name.
+        Invalid location_name values (no recognizable coordinates) are
+        skipped. Deduplication by station_key.
         """
         stations: List[StationCreate] = []
         seen_keys: set[str] = set()
@@ -74,7 +74,7 @@ class HealthCanadaAdapter(BaseAdapter):
             if not location_name:
                 continue
 
-            # Lat/Lon aus location_name extrahieren
+            # Extract lat/lon from location_name
             match = _LATLON_RE.search(location_name)
             if not match:
                 continue
@@ -84,7 +84,7 @@ class HealthCanadaAdapter(BaseAdapter):
             except (TypeError, ValueError):
                 continue
 
-            # Deduplizierung
+            # Deduplication
             if location_name in seen_keys:
                 continue
             seen_keys.add(location_name)
@@ -102,23 +102,23 @@ class HealthCanadaAdapter(BaseAdapter):
 
     def normalize(self, feature: dict) -> MeasurementCreate:
         """
-        Normalisiert ein ESRI-Feature zu MeasurementCreate.
+        Normalizes an ESRI feature to MeasurementCreate.
 
         - rohwert = latest_value_nSvHr (int, in nSv/h)
-        - Umrechnung: wert_usvh = rohwert / 1000
+        - Conversion: wert_usvh = rohwert / 1000
         - qualitaetsflag = "converted_from_nSvh"
-        - Zeitstempel: epoch-ms → ISO UTC mit Z-Suffix
-        - station_key = location_name (vollstaendig, eindeutig)
+        - Timestamp: epoch ms → ISO UTC with Z suffix
+        - station_key = location_name (complete, unique)
         - messgroesse = "Gamma-Dosisleistung (Terrestrial Gamma)"
 
-        Bei fehlendem oder ungueltigem latest_value_nSvHr:
+        If latest_value_nSvHr is missing or invalid:
         rohwert=0.0, wert_usvh=None, qualitaetsflag="stale".
         """
         attrs = feature.get("attributes", {})
 
-        # float-Konvertierung absichern: KeyError (Feld fehlt), TypeError
-        # (None), ValueError (nicht-numerisch). Bei Fehlschlag
-        # rohwert=0.0 und qualitaetsflag='stale'.
+        # Guard the float conversion: KeyError (field missing), TypeError
+        # (None), ValueError (non-numeric). On failure
+        # rohwert=0.0 and qualitaetsflag='stale'.
         try:
             rohwert = float(attrs["latest_value_nSvHr"])
             qualitaetsflag = "converted_from_nSvh"
@@ -130,7 +130,7 @@ class HealthCanadaAdapter(BaseAdapter):
 
         roheinheit = "nSv/h"
 
-        # Zeitstempel: epoch-ms in ISO UTC mit Z-Suffix
+        # Timestamp: epoch ms to ISO UTC with Z suffix
         zeitstempel = ""
         raw_time = attrs.get("time")
         if raw_time is not None:

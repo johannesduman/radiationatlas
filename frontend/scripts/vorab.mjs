@@ -1,7 +1,7 @@
 /**
- * Schreibt nach `vite build` je Seite eine HTML-Datei mit eigenen Kopfdaten,
- * dazu app.html (leere Hülle), 404.html und sitemap.xml.
- * Aufruf: node scripts/vorab.mjs [dist] [dist-ssr]
+ * After `vite build`, writes one HTML file per page with its own head data,
+ * plus app.html (empty shell), 404.html and sitemap.xml.
+ * Usage: node scripts/vorab.mjs [dist] [dist-ssr]
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -42,7 +42,7 @@ for (const id of SEITEN_IDS) {
   const seite = SEITEN[id];
   for (const lang of ["en", "de"]) {
     const { pfad, titel, beschreibung, h1, intro } = seite[lang];
-    // Ohne Index: keine Adressangaben, nur die Sperre.
+    // Without index: no page URLs, only the noindex block.
     const kopf = seite.index
       ? [
           `<link rel="canonical" href="${URSPRUNG}${pfad}" />`,
@@ -61,7 +61,7 @@ for (const id of SEITEN_IDS) {
     let inhalt;
     if (seite.vorab === "voll") inhalt = await rendern(pfad);
     else {
-      // Karte: nur Überschrift, Text und Links; React ersetzt das beim Start.
+      // Map: only heading, text and links; React replaces this on startup.
       const links = SEITEN_IDS.filter((x) => x !== id && SEITEN[x].index)
         .map((x) => `<li><a href="${SEITEN[x][lang].pfad}">${sicher(SEITEN[x][lang].titel)}</a></li>`)
         .join("");

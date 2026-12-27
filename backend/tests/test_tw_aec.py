@@ -1,7 +1,7 @@
 """
-Tests fuer den TW-AEC-Adapter (app/adapters/tw_aec.py).
+Tests for the TW-AEC adapter (app/adapters/tw_aec.py).
 
-Nutzt die Fixture fixtures/tw_gammamonitor.csv — keine Live-Netzwerkaufrufe.
+Uses the fixture fixtures/tw_gammamonitor.csv — no live network calls.
 """
 
 import asyncio
@@ -21,10 +21,10 @@ def adapter() -> TwAecAdapter:
 
 @pytest.fixture
 def raw_fixture(fixtures_dir) -> str:
-    """Liest die TW-Fixture als Text (simuliert HTTP-Antwort, inkl. BOM)."""
+    """Reads the TW fixture as text (simulates an HTTP response, incl. BOM)."""
     path = fixtures_dir / "tw_gammamonitor.csv"
-    # BOM manuell voranstellen, da die Fixture möglicherweise ohne BOM
-    # gespeichert wurde. Der echte Endpunkt liefert BOM.
+    # Prepend the BOM manually, since the fixture may have been saved
+    # without a BOM. The real endpoint delivers a BOM.
     content = path.read_text(encoding="utf-8")
     if not content.startswith("﻿"):
         content = "﻿" + content
@@ -33,19 +33,19 @@ def raw_fixture(fixtures_dir) -> str:
 
 @pytest.fixture
 def parsed_rows(adapter, raw_fixture):
-    """Geparste CSV-Zeilen aus der Fixture."""
+    """Parsed CSV rows from the fixture."""
     return adapter.parse(raw_fixture)
 
 
 # --- parse() ---
 
 def test_parse_returns_rows(adapter, parsed_rows):
-    """parse() liefert mindestens eine Zeile."""
+    """parse() returns at least one row."""
     assert len(parsed_rows) > 0
 
 
 def test_parse_returns_list_of_dicts(parsed_rows):
-    """parse() liefert Liste von Dicts."""
+    """parse() returns a list of dicts."""
     assert isinstance(parsed_rows, list)
     assert all(isinstance(r, dict) for r in parsed_rows)
 
@@ -53,7 +53,7 @@ def test_parse_returns_list_of_dicts(parsed_rows):
 # --- normalize() ---
 
 def test_normalize_example_one(adapter, parsed_rows):
-    """normalize() mappt EXAMPLE_ONE korrekt (erste Zeile der Fixture)."""
+    """normalize() maps EXAMPLE_ONE correctly (first row of the fixture)."""
     row = parsed_rows[0]
     result = adapter.normalize(row)
 
@@ -68,7 +68,7 @@ def test_normalize_example_one(adapter, parsed_rows):
 
 
 def test_normalize_timestamp_format(adapter, parsed_rows):
-    """normalize() erzeugt ISO-UTC aus CSV-Zeitstempel (UTC+8 → UTC)."""
+    """normalize() produces ISO UTC from the CSV timestamp (UTC+8 → UTC)."""
     row = parsed_rows[0]
     result = adapter.normalize(row)
     # "2026-12-04 20:55" (UTC+8) → "2026-12-04T12:55:00Z" (UTC)
@@ -77,13 +77,13 @@ def test_normalize_timestamp_format(adapter, parsed_rows):
 
 def test_normalize_aktuelle_messung_nicht_zukunft(adapter):
     """
-    Regression: Eine UTC+8-Messung, die ~30 min alt ist,
-    darf von validate() NICHT als rejected_future_ts verworfen werden,
-    weil der Zeitstempel korrekt nach UTC konvertiert wird.
+    Regression: a UTC+8 measurement that is ~30 min old
+    must NOT be rejected by validate() as rejected_future_ts,
+    because the timestamp is correctly converted to UTC.
     """
     from datetime import datetime, timedelta, timezone
     now_utc = datetime.now(timezone.utc)
-    # Messung vor 30 min, in UTC+8-Lokalzeit aufgeschrieben.
+    # Measurement from 30 min ago, written in UTC+8 local time.
     messung_utc = now_utc - timedelta(minutes=30)
     lokal_str = messung_utc.astimezone(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
     fake_row = {
@@ -99,13 +99,13 @@ def test_normalize_aktuelle_messung_nicht_zukunft(adapter):
 
 
 def test_normalize_station_id_is_none(adapter, parsed_rows):
-    """station_id ist None (Resolver hat sie noch nicht befuellt)."""
+    """station_id is None (the resolver has not filled it in yet)."""
     result = adapter.normalize(parsed_rows[0])
     assert result.station_id is None
 
 
 def test_normalize_invalid_value_no_crash(adapter):
-    """normalize() crasht nicht bei ungueltigem Wert — liefert stale."""
+    """normalize() does not crash on an invalid value — returns stale."""
     fake_row = {
         "監測站(英文)": "TESTSTATION",
         "監測值(微西弗/時)": "n/a",
@@ -122,17 +122,17 @@ def test_normalize_invalid_value_no_crash(adapter):
 # --- extract_stations() ---
 
 def test_extract_stations_count(adapter, parsed_rows):
-    """extract_stations() liefert eindeutige Stationen."""
+    """extract_stations() returns unique stations."""
     stations = adapter.extract_stations(parsed_rows)
-    # Alle Stationsnamen der Fixture sind eindeutig
+    # All station names in the fixture are unique
     assert len(stations) > 0
-    # Deduplizierung pruefen: alle station_key sind eindeutig
+    # Check deduplication: all station_key are unique
     keys = [s.station_key for s in stations]
     assert len(keys) == len(set(keys))
 
 
 def test_extract_stations_lat_lon_are_floats(adapter, parsed_rows):
-    """extract_stations() liefert lat/lon als float."""
+    """extract_stations() returns lat/lon as float."""
     stations = adapter.extract_stations(parsed_rows)
     for st in stations:
         assert isinstance(st.lat, float)
@@ -140,7 +140,7 @@ def test_extract_stations_lat_lon_are_floats(adapter, parsed_rows):
 
 
 def test_extract_stations_example_one(adapter, parsed_rows):
-    """extract_stations() extrahiert EXAMPLE_ONE mit korrekten Koordinaten."""
+    """extract_stations() extracts EXAMPLE_ONE with correct coordinates."""
     stations = adapter.extract_stations(parsed_rows)
     example_one = next(s for s in stations if s.station_key == "EXAMPLE_ONE")
     assert example_one.name == "EXAMPLE_ONE"
@@ -148,25 +148,25 @@ def test_extract_stations_example_one(adapter, parsed_rows):
     assert abs(example_one.lon - 121.5) < 1e-6
 
 
-# --- e2e: run() mit InMemoryStationResolver ---
+# --- e2e: run() with InMemoryStationResolver ---
 
 def test_run_with_resolver(fixtures_dir):
     """
-    Ein e2e-run liefert station_id != None fuer gueltige Messungen.
+    An e2e run yields station_id != None for valid measurements.
 
-    fetch() wird ueberschrieben, um Fixture-Inhalt zurueckzugeben
-    (kein Netzwerk). Resolver upserted Stationen und traegt IDs ein.
+    fetch() is overridden to return the fixture content
+    (no network). The resolver upserts stations and fills in IDs.
     """
     adapter = TwAecAdapter()
     adapter.resolver = InMemoryStationResolver()
 
-    # Fixture-Inhalt laden
+    # Load fixture content
     path = fixtures_dir / "tw_gammamonitor.csv"
     content = path.read_text(encoding="utf-8")
     if not content.startswith("﻿"):
         content = "﻿" + content
 
-    # fetch() ueberschreiben mit Fixture-Inhalt
+    # Override fetch() with fixture content
     async def fake_fetch():
         return content
 
@@ -180,7 +180,7 @@ def test_run_with_resolver(fixtures_dir):
 
     assert len(results) > 0
 
-    # Mindestens eine Messung hat station_id gesetzt (EXAMPLE_ONE)
+    # At least one measurement has station_id set (EXAMPLE_ONE)
     example_one_msgs = [m for m in results if m.station_key == "EXAMPLE_ONE"]
     assert len(example_one_msgs) > 0
     assert example_one_msgs[0].station_id is not None

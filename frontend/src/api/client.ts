@@ -1,21 +1,21 @@
 /**
- * API-Client für RadiationAtlas.
+ * API client for RadiationAtlas.
  *
- * Im Dev-Modus (import.meta.env.DEV) liefert er Schema-konforme Fixtures
- * (src/api/dev-fixtures.ts), weil das Backend ohne Live-DB keine
- * Daten liefert. In Produktion (vite build → DEV=false) ruft er die echte
- * FastAPI unter /api/v1 auf.
+ * In dev mode (import.meta.env.DEV) it returns schema-compliant fixtures
+ * (src/api/dev-fixtures.ts), because the backend provides no data
+ * without a live DB. In production (vite build → DEV=false) it calls the real
+ * FastAPI under /api/v1.
  *
- * Endpunkte:
+ * Endpoints:
  *   GET /api/v1/health, /sources, /stations, /stations/:id, /measurements
- *   GET /api/v1/map/stations   Kartendatensatz: alle Stationen in einem Abruf
- *   GET /api/v1/map/history    Tagesmediane der letzten 30 Tage (?station_id=)
+ *   GET /api/v1/map/stations   Map dataset: all stations in one fetch
+ *   GET /api/v1/map/history    Daily medians of the last 30 days (?station_id=)
  *
- * Je Station:
+ * Per station:
  *   GET /api/v1/stations/:id/baseline      → Baseline
  *   GET /api/v1/stations/:id/classification → Classification
  *
- * Die Client-Methoden liefern im Dev-Modus die passenden Fixtures.
+ * In dev mode the client methods return the matching fixtures.
  */
 
 import {
@@ -56,22 +56,22 @@ async function getJson<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-// Verzögerte Fixture-Antwort (simuliert Latenz realistisch genug für UI-Loading).
+// Delayed fixture response (simulates latency realistically enough for UI loading).
 function fixture<T>(data: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(data), 80));
 }
 
-// ── TTL-Cache ─────────────────────────────────────────
+// ── TTL cache ─────────────────────────────────────────
 //
-// In-Memory-Cache für stabile Lese-Abrufe: beim wiederholten Karten-Laden
-// (Navigation zurück zur Karte, Filterwechsel ohne Datenwechsel) schlagen die
-// Daten im Speicher an statt jedes Mal die API zu rufen. Componiert sauber
-// mit dem HTTP-Cache (Cache-Control-Header der API): Client-Cache-Miss →
-// Browser-Cache → Origin. TTLs sind so gewählt, dass Daten (stündlicher Ingest)
-// nicht merklich veralten.
+// In-memory cache for stable read calls: when the map is loaded repeatedly
+// (navigating back to the map, changing filters without a data change), the
+// data is served from memory instead of calling the API every time. Composes
+// cleanly with the HTTP cache (Cache-Control header of the API): client cache
+// miss → browser cache → origin. TTLs are chosen so that data (hourly ingest)
+// does not become noticeably outdated.
 //
-// In DEV (Fixtures) cachen wir NICHT — Fixture-Latenz ist konstant, und Tests
-// sollen deterministisch bleiben.
+// In DEV (fixtures) we do NOT cache — fixture latency is constant, and tests
+// should stay deterministic.
 
 interface CacheEntry<T> {
   data: T;
@@ -80,8 +80,8 @@ interface CacheEntry<T> {
 
 const _cache = new Map<string, CacheEntry<unknown>>();
 
-/** Merkt `fetcher()`-Ergebnis für `ttlMs` ms unter `key`. Bei Miss/TTL-abgelaufen
- *  wird neu gerufen. Läuft parallel derselbe Key → dedup über ein Pending-Promise. */
+/** Remembers the `fetcher()` result for `ttlMs` ms under `key`. On a miss/expired TTL
+ *  it is called again. If the same key is running in parallel → dedup via a pending promise. */
 const _pending = new Map<string, Promise<unknown>>();
 
 function withCache<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Promise<T> {
@@ -90,7 +90,7 @@ function withCache<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Pr
   if (hit && hit.expires > now) {
     return Promise.resolve(hit.data as T);
   }
-  // Dedup: parallele Anrufe desselben Keys teilen sich einen Request.
+  // Dedup: parallel calls for the same key share one request.
   const pending = _pending.get(key);
   if (pending) return pending as Promise<T>;
   const p = fetcher().then((data) => {
@@ -99,20 +99,20 @@ function withCache<T>(key: string, ttlMs: number, fetcher: () => Promise<T>): Pr
     return data;
   });
   _pending.set(key, p);
-  // Bei Fehler: Pending-Eintrag aufräumen, Cache unangetastet (kein Fehl-Cache).
+  // On error: clean up the pending entry, cache untouched (errors are not cached).
   p.catch(() => _pending.delete(key));
   return p as Promise<T>;
 }
 
-/** Leert den In-Memory-Cache (z. B. nach Sprache-/Filterwechsel irrelevant,
- *  aber nützlich für Tests oder „Daten aktualisieren"). */
+/** Clears the in-memory cache (e.g. irrelevant after a language/filter change,
+ *  but useful for tests or "refresh data"). */
 export function clearApiCache(): void {
   _cache.clear();
 }
 
-const TTL_LONG = 5 * 60 * 1000; // 5 min: stabile Listen/Aggregationen
+const TTL_LONG = 5 * 60 * 1000; // 5 min: stable lists/aggregations
 
-// --- Endpunkte ---
+// --- Endpoints ---
 
 export function getHealth(): Promise<{ status: string; version: string }> {
   if (DEV) return fixture({ status: "ok", version: "0.1.0-dev" });
@@ -166,7 +166,7 @@ export function getMeasurements(params?: {
   offset?: number;
 }): Promise<Measurement[]> {
   if (DEV) {
-    // Für eine station_id: 30-Tage-Messreihe (für Diagramm).
+    // For one station_id: 30-day measurement series (for the chart).
     if (params?.station_id !== undefined) {
       const id = params.station_id;
       if (fixtureStations.some((x) => x.id === id)) return fixture(fixtureMessreihe(id));
@@ -206,10 +206,10 @@ export function getStationClassification(stationId: number): Promise<Classificat
 }
 
 /**
- * Paginiert über einen Listen-Endpunkt, bis alle Datensätze geladen sind.
- * Nutzt limit=1000 (API-Maximum für stations/measurements) und hört auf,
- * sobald eine Seite weniger als limit zurückliefert.
- * `fetch` ist die parametrisierte API-Funktion (limit/offset).
+ * Paginates over a list endpoint until all records are loaded.
+ * Uses limit=1000 (API maximum for stations/measurements) and stops
+ * as soon as a page returns fewer than limit.
+ * `fetch` is the parameterized API function (limit/offset).
  */
 async function fetchAll<T>(
   fetch: (params: { limit: number; offset: number }) => Promise<T[]>,
@@ -217,7 +217,7 @@ async function fetchAll<T>(
   const PAGE = 1000;
   let offset = 0;
   const acc: T[] = [];
-  // Sicherheits-Begrenzung (10 Seiten à 1000 = 10 000 — Bildungsprojekt).
+  // Safety limit (10 pages of 1000 = 10,000 — educational project).
   for (let i = 0; i < 10; i++) {
     const page = await fetch({ limit: PAGE, offset });
     acc.push(...page);
@@ -227,30 +227,30 @@ async function fetchAll<T>(
   return acc;
 }
 
-/** Lädt ALLE Stationen (paginiert) — nötig, damit jede Region Marker zeigt.
- *  Gecacht (5 min): wiederholtes Karten-Laden schlägt im Speicher an. */
+/** Loads ALL stations (paginated) — needed so that every region shows markers.
+ *  Cached (5 min): repeated map loading is served from memory. */
 export function getStationsAll(): Promise<Station[]> {
   if (DEV) return fixture(fixtureStations);
   return withCache("stations:all", TTL_LONG, () => fetchAll((p) => getStations(p)));
 }
 
-/** Lädt ALLE Messungen (paginiert) — Legacy: nur noch für die Detailseite
- *  gebraucht. Die Karte nutzt getLatestMeasurements (1 Request statt N Seiten).
- *  Gecacht (5 min). */
+/** Loads ALL measurements (paginated) — legacy: only needed for the detail page
+ *  now. The map uses its own endpoints (1 request instead of N pages).
+ *  Cached (5 min). */
 export function getMeasurementsAll(): Promise<Measurement[]> {
   if (DEV) return fixture(fixtureMeasurements);
   return withCache("measurements:all", TTL_LONG, () => fetchAll((p) => getMeasurements(p)));
 }
 
-// --- Karte ---
+// --- Map ---
 
-/** Kartendatensatz in einem Abruf (5 min gecacht). */
+/** Map dataset in one fetch (cached for 5 min). */
 export function getKarteStationen(): Promise<KartenStation[]> {
   if (DEV) return devKarte().then((k) => entpacken(k.stationen));
   return withCache("karte:stationen", TTL_LONG, () => getJson<KarteAntwort>("/map/stations").then(entpacken));
 }
 
-/** Kartenzeile einer Station; null, wenn sie in 30 Tagen keinen Wert hat. */
+/** Map row of a station; null if it has no value in 30 days. */
 export async function getKarteStation(id: number): Promise<KartenStation | null> {
   if (DEV) return (await getKarteStationen()).find((s) => s.id === id) ?? null;
   return withCache(`karte:station:${id}`, TTL_LONG, async () =>
@@ -258,7 +258,7 @@ export async function getKarteStation(id: number): Promise<KartenStation | null>
   );
 }
 
-/** Tagesmediane der letzten 30 Tage: alle Stationen oder nur eine. */
+/** Daily medians of the last 30 days: all stations or just one. */
 export function getKarteVerlauf(stationId?: number): Promise<KarteVerlauf> {
   if (DEV) return devKarte().then((k) => k.verlauf);
   if (stationId === undefined) {
@@ -269,13 +269,13 @@ export function getKarteVerlauf(stationId?: number): Promise<KarteVerlauf> {
   );
 }
 
-/** Bezugszeit für den Zeitfilter. In DEV der Stand der Beispieldaten. */
+/** Reference time for the time filter. In DEV, the date of the sample data. */
 export function karteJetzt(stationen: KartenStation[]): number {
   if (!DEV) return Date.now();
   return 1000 * stationen.reduce((m, s) => Math.max(m, s.zeit), 0);
 }
 
-// DEV: erfundene Beispieldaten, keine echten Messwerte.
+// DEV: made-up sample data, not real readings.
 async function devKarte(): Promise<{ stationen: KarteAntwort; verlauf: KarteVerlauf }> {
   const [stationen, verlauf] = await Promise.all([
     import("./fixtures/karte_stationen_beispiel.json"),
@@ -293,7 +293,7 @@ async function devKarteStation(id: number): Promise<KartenStation> {
   return s;
 }
 
-/** Tagesmediane als Messreihe, absteigend sortiert wie die echte API. */
+/** Daily medians as a measurement series, sorted descending like the real API. */
 async function devMessreihe(id: number): Promise<Measurement[]> {
   const [s, { verlauf }] = await Promise.all([devKarteStation(id), devKarte()]);
   const zeile = (zeit: number, wert: number, n: number): Measurement => ({

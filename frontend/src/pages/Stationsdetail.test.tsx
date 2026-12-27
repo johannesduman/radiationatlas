@@ -1,4 +1,4 @@
-/** Stationsseite: aktueller Wert, Verlauf mit Lücken und Zeitraumwahl. */
+/** Station page: current value, history with gaps and time range selection. */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +25,7 @@ const messung = (zeitstempel: string, wert: number, qualitaetsflag: Measurement[
   id: 1, station_id: 5, zeitstempel, rohwert: wert, roheinheit: "µSv/h", wert_usvh: wert, einheit_usvh: "µSv/h",
   qualitaetsflag, messgroesse: null, source_id: "bfs_odl", ingest_run_id: null, devicetype_id: null,
 });
-// Wie die echte API: neueste Messung zuerst.
+// Like the real API: newest measurement first.
 const ABSTEIGEND = [
   messung("2026-12-24T10:00:00Z", 0.222),
   messung("2026-12-23T10:00:00Z", 0.111),
@@ -97,7 +97,7 @@ describe("Verlauf", () => {
   it("lässt fehlende Tage als Lücke und bietet 7 und 30 Tage", async () => {
     await seite();
     const bild = screen.getByRole("img", { name: /last 30 days/ });
-    // Werte an Tag 27 und 29, Tag 28 fehlt: keine verbindende Linie.
+    // Values on days 27 and 29, day 28 is missing: no connecting line.
     expect(bild.querySelector('path[fill="none"]')!.getAttribute("d")).not.toContain("L");
     expect(bild.querySelectorAll("circle")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "7d" }));

@@ -21,16 +21,16 @@ build/
 .idea/
 .vscode/
 
-# Lokale Test- und Cache-Dateien
+# Local test and cache files
 *.log
 .cache/
 .pytest_cache/
 .ruff_cache/
 
-# Geschalteter Hinweis, liegt nur auf dem Server
+# Active notice, exists only on the server
 hinweis/hinweis.json
 
-# Betriebsdaten auf dem Server
+# Operational data on the server
 backups/
 raw-archive/
 pmtiles/
@@ -39,6 +39,6 @@ pmtiles/
 test-results/
 playwright-report/
 
-# Schlüssel
+# Keys
 *.pem
 *.key
