@@ -66,10 +66,12 @@ live data, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 | Folder | Content |
 |---|---|
-| `backend/` | Python, FastAPI, PostGIS: adapters, checks, API |
+| `backend/` | Python, FastAPI, PostGIS: adapters, checks, API, creator chat |
 | `frontend/` | React, TypeScript, Vite, MapLibre GL JS |
 | `sources/` | Register of data sources with licences |
 | `fixtures/` | Invented test data |
+| `docs/` | Deployment guide, screenshots and social preview |
+| `scripts/` | Database backup and EPA station register scripts |
 | `hinweis/`, `tools/` | Notice banner |
 
 Code comments are in English, many identifiers are in German.

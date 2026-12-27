@@ -87,7 +87,10 @@ default `22`–`8` in `RADAR_CHAT_TIMEZONE=Europe/Berlin`), while `/away` is set
 or if no Telegram reply arrives within `RADAR_CHAT_REPLY_TIMEOUT_SEC` (default
 `600` seconds = 10 minutes), the backend forwards the inquiry by SMTP email to
 `RADAR_CHAT_FALLBACK_EMAIL` (defaulting to the first `RADAR_ALERT_RECIPIENTS`
-entry) and adds an explanatory notice in the visitor's chat window.
+entry) and adds an explanatory notice in the visitor's chat window. If a visitor
+adds their email address after sending a message, the backend sends a follow-up
+email with the updated `Reply-To` address and posts the address in the Telegram
+Topic.
 
 ## Backup
 
@@ -112,4 +115,6 @@ tools/hinweis aus                    # switch off
   They describe one specific setup under German law and are not legal advice.
 - Replace `radiationatlas.org` in `frontend/index.html`, `frontend/public/robots.txt`,
   `frontend/scripts/vorab.mjs` and `frontend/src/entry-server.tsx`.
+- Set `VITE_GITHUB_URL` in `.env` and update the repository links in
+  `frontend/src/components/CreatorCorner.tsx` and `frontend/src/i18n/locales/*.ts`.
 - Use your own name and logo. Both are excluded from the licence.
