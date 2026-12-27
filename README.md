@@ -3,6 +3,7 @@
 Self-hosted map of environmental radiation readings from public monitoring networks, compared with what is usual at each place.
 
 [![CI](https://github.com/johannesduman/radiationatlas/actions/workflows/ci.yml/badge.svg)](https://github.com/johannesduman/radiationatlas/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/johannesduman/radiationatlas/badge)](https://scorecard.dev/viewer/?uri=github.com/johannesduman/radiationatlas)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 ![RadiationAtlas logo: Environmental radiation, compared with what is usual at each place](frontend/public/og.png)
