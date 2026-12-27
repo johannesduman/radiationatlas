@@ -40,6 +40,8 @@ sources every hour (EPA RadNet every six hours).
 
 ## Health checks
 
+Both endpoints answer `GET` and `HEAD`.
+
 - `/api/v1/health`: site and backend are running.
 - `/api/v1/status`: 200 if every active source delivered in time, otherwise 503.
 - `/api/v1/chat/status`: creator chat availability (`online`, `quiet_hours`,
@@ -50,7 +52,8 @@ sources every hour (EPA RadNet every six hours).
 The floating bottom-right corner shows a GitHub link (`VITE_GITHUB_URL`) and a
 direct chat window. Visitor messages are cached locally in the browser
 (`localStorage`, key `ra-chat-v1`) and stored in PostgreSQL (`0007_chat.sql`,
-`0008_chat_topics.sql`).
+`0008_chat_topics.sql`). The backend deletes chats 12 months after the last
+contact.
 
 ### Telegram setup (recommended: one Topic per inquiry)
 
@@ -112,6 +115,9 @@ tools/hinweis aus                    # switch off
 
 - Review the legal notice and privacy policy (`frontend/src/content/datenschutz.*.html`).
   They describe one specific setup under German law and are not legal advice.
+- The privacy policy promises anonymised access logs that are deleted after 14
+  days. This setup writes no access log and limits Docker logs by size only
+  (3 × 10 MB per service). Set up what your text promises, or change the text.
 - Replace `radiationatlas.org` in `frontend/index.html`, `frontend/public/robots.txt`,
   `frontend/scripts/vorab.mjs` and `frontend/src/entry-server.tsx`.
 - Set `VITE_GITHUB_URL` in `.env` and update the repository links in

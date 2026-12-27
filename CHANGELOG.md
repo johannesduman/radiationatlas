@@ -10,6 +10,18 @@ All notable changes to this project are documented here. The format follows
 
 - Legal notice names the direct chat as second contact option and opens it.
 - Chats are deleted automatically 12 months after the last contact.
+- Footer notice and privacy policy text on server logs (anonymised, 14 days).
+
+### Changed
+
+- The site is public by default; password protection is optional. **If you rely
+  on it, add the `basic_auth` block from the top of the `Caddyfile` before you
+  upgrade.**
+
+### Fixed
+
+- `/api/v1/health` and `/api/v1/status` answer `HEAD` requests, so uptime
+  monitors work.
 
 ## [0.1.0] - 2026-12-27
 
