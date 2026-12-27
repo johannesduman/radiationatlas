@@ -6,6 +6,7 @@ import { Hinweisbanner } from "./Hinweisbanner";
 import { Fusszeile } from "./Fusszeile";
 import { Logo } from "./Logo";
 import { Ladezustand } from "./Zustand";
+import { CreatorCorner } from "./CreatorCorner";
 import { andereFassung, pfad, SEITEN, seiteZu } from "../seiten";
 
 /**
@@ -112,6 +113,7 @@ export function Layout() {
       <footer className="app-footer">
         <Fusszeile />
       </footer>
+      <CreatorCorner isMapPage={istKarte} />
     </div>
   );
 }
