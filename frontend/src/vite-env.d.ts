@@ -7,4 +7,5 @@ interface ImportMetaEnv {
   readonly VITE_OPERATOR_CONTACT_FORM_URL?: string;
   readonly VITE_HOSTING_PROVIDER?: string;
   readonly VITE_SUPERVISORY_AUTHORITY?: string;
+  readonly VITE_GITHUB_URL?: string;
 }

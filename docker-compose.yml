@@ -52,6 +52,14 @@ services:
       RADAR_SMTP_USER: ${RADAR_SMTP_USER:-}
       RADAR_SMTP_PASSWORD: ${RADAR_SMTP_PASSWORD:-}
       RADAR_ALERT_RECIPIENTS: ${RADAR_ALERT_RECIPIENTS:-}
+      # Creator chat (Telegram sync + email fallback; optional).
+      RADAR_TELEGRAM_BOT_TOKEN: ${RADAR_TELEGRAM_BOT_TOKEN:-}
+      RADAR_TELEGRAM_OWNER_CHAT_ID: ${RADAR_TELEGRAM_OWNER_CHAT_ID:-}
+      RADAR_CHAT_TIMEZONE: ${RADAR_CHAT_TIMEZONE:-Europe/Berlin}
+      RADAR_CHAT_QUIET_START_HOUR: ${RADAR_CHAT_QUIET_START_HOUR:-22}
+      RADAR_CHAT_QUIET_END_HOUR: ${RADAR_CHAT_QUIET_END_HOUR:-8}
+      RADAR_CHAT_REPLY_TIMEOUT_SEC: ${RADAR_CHAT_REPLY_TIMEOUT_SEC:-600}
+      RADAR_CHAT_FALLBACK_EMAIL: ${RADAR_CHAT_FALLBACK_EMAIL:-}
     volumes:
       # Quellen-Register live mountbar → Aenderungen ohne Image-Rebuild.
       - ./sources:/sources:ro
@@ -79,6 +87,7 @@ services:
         VITE_OPERATOR_CONTACT_FORM_URL: ${VITE_OPERATOR_CONTACT_FORM_URL:-}
         VITE_HOSTING_PROVIDER: ${VITE_HOSTING_PROVIDER:-}
         VITE_SUPERVISORY_AUTHORITY: ${VITE_SUPERVISORY_AUTHORITY:-}
+        VITE_GITHUB_URL: ${VITE_GITHUB_URL:-}
     ports:
       # Oeffentlich erreichbar; Zugang per Passwort (siehe Caddyfile).
       - "80:80"

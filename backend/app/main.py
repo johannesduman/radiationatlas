@@ -21,7 +21,9 @@ from app.adapters.health_canada import HealthCanadaAdapter
 from app.adapters.safecast import SafecastAdapter
 from app.adapters.stuk_fmi import StukFmiAdapter
 from app.adapters.tw_aec import TwAecAdapter
+from app.api.v1.chat_router import get_chat_service
 from app.api.v1.router import router as v1_router
+from app.chat.worker import ChatWorker
 from app.config import settings
 from app.db import get_session_local
 from app.ingest.persister import DbPersister
@@ -47,6 +49,7 @@ _STARTUP_ADAPTERS = (
 
 _scheduler_task: asyncio.Task | None = None
 _scheduler: IngestScheduler | None = None
+_chat_worker: ChatWorker | None = None
 
 
 def _build_scheduler() -> IngestScheduler | None:
@@ -87,7 +90,7 @@ async def _ingest_loop(sched: IngestScheduler) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup: Quellen seeden + Scheduler-Loop starten. Shutdown: stoppen."""
-    global _scheduler_task, _scheduler
+    global _scheduler_task, _scheduler, _chat_worker
 
     session_local = get_session_local()
     if session_local is not None:
@@ -103,7 +106,14 @@ async def lifespan(app: FastAPI):
     if _scheduler is not None:
         _scheduler_task = asyncio.create_task(_ingest_loop(_scheduler))
 
+    _chat_worker = ChatWorker(get_chat_service())
+    _chat_worker.start()
+
     yield
+
+    if _chat_worker is not None:
+        await _chat_worker.stop()
+        _chat_worker = None
 
     if _scheduler_task is not None:
         _scheduler_task.cancel()

@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     # Erlaubte Empfaenger, durch Komma getrennt; der erste bekommt die Alarme.
     alert_recipients: str = ""
 
+    # Creator chat (Telegram bot sync + email fallback during quiet hours/away/timeout).
+    telegram_bot_token: str = ""
+    telegram_owner_chat_id: str = ""
+    chat_timezone: str = "Europe/Berlin"
+    chat_quiet_start_hour: int = 22
+    chat_quiet_end_hour: int = 8
+    chat_reply_timeout_sec: int = 600
+    # Optional dedicated recipient for chat fallback emails; defaults to first alert_recipients entry.
+    chat_fallback_email: str = ""
+
     model_config = {"env_prefix": "RADAR_", "env_file": ".env"}
 
 

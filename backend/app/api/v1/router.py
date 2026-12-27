@@ -21,6 +21,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
+from app.api.v1.chat_router import router as chat_router
 from app.api.v1.deps import Repository, get_repository
 from app.ingest.aktualitaet import ist_veraltet
 from app.schemas.common import HealthResponse, QuellenStand, StatusResponse
@@ -33,6 +34,7 @@ from app.schemas.classification import ClassificationRead
 from app.schemas.duplicate import DuplicateLinkRead
 
 router = APIRouter()
+router.include_router(chat_router)
 
 
 @router.get("/health", response_model=HealthResponse)
