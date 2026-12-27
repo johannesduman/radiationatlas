@@ -72,6 +72,8 @@ describe("CreatorCorner", () => {
     await waitFor(() => {
       expect(globalThis.fetch).toHaveBeenCalled();
     });
+    // Passive visitors who never use the chat must not get a localStorage entry.
+    expect(localStorage.getItem(CHAT_STORAGE_KEY)).toBeNull();
   });
 
   it("opens floating chat window, sends a message, caches it, and closes on Escape", async () => {
@@ -202,10 +204,10 @@ describe("CreatorCorner", () => {
     expect(screen.getByText("Earlier visitor question")).toBeInTheDocument();
     expect(screen.getByText("Reply straight from Telegram!")).toBeInTheDocument();
 
-    // Clear history wipes localStorage and resets messages
+    // Clear history removes localStorage entry completely and resets messages
     fireEvent.click(screen.getByRole("button", { name: /clear saved chat history/i }));
     expect(screen.queryByText("Earlier visitor question")).not.toBeInTheDocument();
-    expect(localStorage.getItem(CHAT_STORAGE_KEY)).toContain('"messages":[]');
+    expect(localStorage.getItem(CHAT_STORAGE_KEY)).toBeNull();
   });
 
   it("has no structural WCAG 2.1 AA accessibility violations when open", async () => {

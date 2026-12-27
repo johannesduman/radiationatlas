@@ -85,10 +85,15 @@ export function CreatorCorner({ isMapPage = false }: CreatorCornerProps) {
     setHydrated(true);
   }, []);
 
-  // Persist changes back to localStorage after initial hydration.
+  // Persist to localStorage only once the visitor actively uses the chat;
+  // remove the key cleanly when empty so passive visitors leave no storage entry.
   useEffect(() => {
     if (!hydrated) return;
-    saveCachedChat(chat);
+    if (chat.sessionId || chat.messages.length > 0 || chat.visitorEmail.trim().length > 0) {
+      saveCachedChat(chat);
+    } else {
+      clearCachedChat();
+    }
   }, [chat, hydrated]);
 
   // Mark messages as seen whenever the chat drawer is open.
