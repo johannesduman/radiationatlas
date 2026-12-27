@@ -2,7 +2,7 @@
 # Base: python:3.13-slim.
 # psycopg[binary] ships its own libpq — no apt Geos dependencies needed,
 # since spatial operations (ST_DWithin, ST_ClusterDBSCAN) run server-side in PostGIS.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
