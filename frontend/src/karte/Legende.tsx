@@ -1,4 +1,4 @@
-/** Legende: schmaler Farbbalken mit Marken, dazu die Bedeutung der Formen. */
+/** Legend: narrow color bar with tick marks, plus the meaning of the shapes. */
 import type { FarbModus } from "../einstufung";
 import { useI18n } from "../i18n";
 import { SKALEN, skalaVerlauf, type Ansicht } from "./skala";

@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
 /**
- * matchMedia in jsdom nicht vorhanden — für useTheme (prefers-color-scheme)
- * und andere MediaQuery-Nutzungen minimal mocken.
+ * matchMedia does not exist in jsdom — minimal mock for useTheme
+ * (prefers-color-scheme) and other MediaQuery uses.
  */
 if (typeof window !== "undefined" && !window.matchMedia) {
   window.matchMedia = (query: string) => ({

@@ -1,18 +1,18 @@
 """
-Basislinien-Berechnung.
+Baseline calculation.
 
-Median + MAD (Median Absolute Deviation) der letzten 30 Tage je Station.
+Median + MAD (Median Absolute Deviation) of the last 30 days per station.
 
-- Median: robuster Zentralwert (unempfindlich gegen Ausreißer).
-- MAD: robustes Streuungsmass = median(|xi - median(x)|).
-- Nur Messungen mit qualitaetsflag in (raw_ok, converted_from_nSvh,
-  converted_from_nGyh, cpm_relative) werden einbezogen — abgelehnte/stale
-  Werte nicht.
-- CPM-Stationen: Median/MAD in CPM (wert_usvh ist None, also rohwert nutzen).
-- Mindestens 7 Tage / 7 Werte fuer eine gueltige Basislinie, sonst None.
+- Median: robust central value (insensitive to outliers).
+- MAD: robust measure of spread = median(|xi - median(x)|).
+- Only measurements with qualitaetsflag in (raw_ok, converted_from_nSvh,
+  converted_from_nGyh, cpm_relative) are included — rejected/stale
+  values are not.
+- CPM stations: median/MAD in CPM (wert_usvh is None, so use rohwert).
+- At least 7 values for a valid baseline, otherwise None.
 
-Die Berechnung arbeitet auf MeasurementCreate-Listen (InMemory, Tests) oder
-spaeter auf DB-Abfragen.
+The calculation works on MeasurementCreate lists (in-memory, tests) or
+later on DB queries.
 """
 
 import statistics
@@ -22,7 +22,7 @@ from typing import List, Optional
 from app.schemas.baseline import BaselineCreate
 from app.schemas.measurement import MeasurementCreate
 
-# Erlaubte Flags fuer die Basislinien-Berechnung (gueltige Messwerte).
+# Allowed flags for the baseline calculation (valid readings).
 VALID_FLAGS_FOR_BASELINE = frozenset(
     {
         "raw_ok",
@@ -32,15 +32,15 @@ VALID_FLAGS_FOR_BASELINE = frozenset(
     }
 )
 
-# Mindestanzahl Werte fuer eine gueltige Basislinie.
+# Minimum number of values for a valid baseline.
 MIN_WERTE_FOR_BASELINE = 7
 
-# Fenster: letzte 30 Tage.
+# Window: last 30 days.
 BASELINE_WINDOW_DAYS = 30
 
 
 def calculate_median(values: List[float]) -> Optional[float]:
-    """Median einer Werteliste. None bei leerer Liste."""
+    """Median of a list of values. None for an empty list."""
     if not values:
         return None
     return statistics.median(values)
@@ -49,7 +49,7 @@ def calculate_median(values: List[float]) -> Optional[float]:
 def calculate_mad(values: List[float], median: Optional[float]) -> Optional[float]:
     """
     MAD (Median Absolute Deviation) = median(|xi - median(x)|).
-    None bei leerer Liste oder None-Median.
+    None for an empty list or a None median.
     """
     if not values or median is None:
         return None
@@ -59,14 +59,14 @@ def calculate_mad(values: List[float], median: Optional[float]) -> Optional[floa
 
 def _extract_value(m: MeasurementCreate) -> Optional[float]:
     """
-    Extrahiert den Vergleichswert aus einer Messung.
+    Extracts the reference value from a measurement.
 
-    µSv/h-Messungen: wert_usvh (normalisiert).
-    CPM-Messungen (wert_usvh=None): rohwert (CPM-Zählrate).
+    µSv/h measurements: wert_usvh (normalized).
+    CPM measurements (wert_usvh=None): rohwert (CPM count rate).
     """
     if m.wert_usvh is not None:
         return m.wert_usvh
-    # CPM oder andere: rohwert nutzen (nur relativ vergleichbar).
+    # CPM or others: use rohwert (only comparable in relative terms).
     return m.rohwert
 
 
@@ -77,24 +77,24 @@ def calculate_baseline(
     window_days: int = BASELINE_WINDOW_DAYS,
 ) -> BaselineCreate:
     """
-    Berechnet die Basislinie (Median + MAD) einer Station.
+    Calculates the baseline (median + MAD) of a station.
 
-    Filtert die Messungen:
-    - nur gueltige qualitaetsflags (siehe VALID_FLAGS_FOR_BASELINE)
-    - nur Messungen der letzten `window_days` Tage (ab `now`)
-    - nur Messungen mit nicht-negativem Wert
+    Filters the measurements:
+    - only valid qualitaetsflags (see VALID_FLAGS_FOR_BASELINE)
+    - only measurements of the last `window_days` days (from `now`)
+    - only measurements with a non-negative value
 
-    Wenn nach Filterung < MIN_WERTE_FOR_BASELINE Werte uebrig sind,
-    werden median_30d und mad_30d auf None gesetzt (Einstufung "keine_aussage").
+    If < MIN_WERTE_FOR_BASELINE values remain after filtering,
+    median_30d and mad_30d are set to None (classification "keine_aussage").
 
-    Parameter:
-        station_id: ID der Station.
-        measurements: Alle Messungen der Station (jeder Zeitraum).
-        now: Referenzzeitpunkt (Default: datetime.now(utc)). Fuer Tests
-             injizierbar.
-        window_days: Zeitfenster in Tagen (Default 30).
+    Parameters:
+        station_id: ID of the station.
+        measurements: All measurements of the station (any period).
+        now: Reference time (default: datetime.now(utc)). Injectable
+             for tests.
+        window_days: Time window in days (default 30).
 
-    Rueckgabe: BaselineCreate mit median_30d, mad_30d, berechnet_am, n_werte.
+    Returns: BaselineCreate with median_30d, mad_30d, berechnet_am, n_werte.
     """
     if now is None:
         now = datetime.now(timezone.utc)
@@ -103,10 +103,10 @@ def calculate_baseline(
 
     values: List[float] = []
     for m in measurements:
-        # Nur gueltige Flags.
+        # Only valid flags.
         if m.qualitaetsflag not in VALID_FLAGS_FOR_BASELINE:
             continue
-        # Nur Messungen im Zeitfenster (zeitstempel ist ISO-String).
+        # Only measurements within the time window (zeitstempel is an ISO string).
         try:
             ts = datetime.fromisoformat(m.zeitstempel.replace("Z", "+00:00"))
             if ts.tzinfo is None:
@@ -115,7 +115,7 @@ def calculate_baseline(
             continue
         if ts < window_start or ts > now:
             continue
-        # Wert extrahieren.
+        # Extract the value.
         val = _extract_value(m)
         if val is None or val < 0:
             continue

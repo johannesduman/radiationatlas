@@ -1,8 +1,8 @@
 /**
- * Tests für die Ampel-Komponente.
+ * Tests for the Ampel component.
  *
- * WCAG-Kernforderung: Information nie nur durch Farbe. Der Farbkreis ist
- * dekorativ (aria-hidden), das Klartext-Label trägt die Aussage.
+ * Core WCAG requirement: never convey information by color alone. The color
+ * circle is decorative (aria-hidden), the plain-text label carries the message.
  */
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -10,8 +10,8 @@ import { Ampel } from "./Ampel";
 import { einstufungToFarbe, einstufungToLabel } from "../einstufung";
 import type { Einstufung } from "../api/types";
 
-// jsdom normalisiert Inline-`background: "#23713f"` zu `rgb(35, 113, 63)`.
-// Daher hex→rgb wandeln, bevor wir den style-String prüfen.
+// jsdom normalizes inline `background: "#23713f"` to `rgb(35, 113, 63)`.
+// Therefore convert hex→rgb before checking the style string.
 function hexToRgb(hex: string): string {
   const h = hex.replace("#", "");
   const r = parseInt(h.slice(0, 2), 16);
@@ -50,11 +50,11 @@ describe("Ampel", () => {
   });
 
   it("Farbkreis trägt die Farbe der Einstufung im Hellmodus (default)", () => {
-    // useTheme default im jsdom: kein gespeicherter Wert, matchMedia→false → hell.
+    // useTheme default in jsdom: no stored value, matchMedia→false → light.
     for (const e of ALLE) {
       const { container, unmount } = render(<Ampel einstufung={e} />);
       const kreis = container.querySelector(".ampel-kreis");
-      // Farbe als inline-style background — jsdom gibt sie als rgb() zurück.
+      // Color as inline-style background — jsdom returns it as rgb().
       const styleAttr = kreis?.getAttribute("style") ?? "";
       expect(styleAttr).toContain(hexToRgb(einstufungToFarbe(e, "hell")));
       unmount();

@@ -1,9 +1,9 @@
 """
-Pydantic-Schema fuer IngestRunRecord.
+Pydantic schema for IngestRunRecord.
 
-Spiegelt die Felder aus app/models/ingest_run.py (ORM), damit der Scheduler
-Lauf-Datensaetze ohne direkte DB-Abhaengigkeit erzeugen und an einen
-Recorder uebergeben kann.
+Mirrors the fields from app/models/ingest_run.py (ORM) so that the scheduler
+can create run records without a direct DB dependency and pass them to a
+recorder.
 """
 
 from datetime import datetime
@@ -14,9 +14,9 @@ from pydantic import BaseModel
 
 class IngestRunRecord(BaseModel):
     """
-    Ein einzelner Adapter-Lauf — protokolliert Start, Ende, Status und Ergebnis.
+    A single adapter run — logs start, end, status and result.
 
-    Entspricht den Spalten der Tabelle ingest_runs (app/models/ingest_run.py).
+    Corresponds to the columns of the table ingest_runs (app/models/ingest_run.py).
     """
 
     source_id: str
@@ -25,7 +25,7 @@ class IngestRunRecord(BaseModel):
     status: str = "laufend"  # laufend | erfolgreich | fehlgeschlagen | timeout | paused
     anzahl_neu: int = 0
     anzahl_aktualisiert: int = 0
-    # Messungen ohne station_id/Zeitstempel — nicht persistierbar.
+    # Measurements without station_id/timestamp — not persistable.
     anzahl_uebersprungen: int = 0
     fehler: Optional[str] = None
     timeout: bool = False

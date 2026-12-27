@@ -1,11 +1,11 @@
 """
-Pydantic-Schemas fuer Stationen.
+Pydantic schemas for stations.
 
-- StationCreate: vom Adapter gefuellt (extract_stations), an StationResolver
-  uebergeben.
-- StationRead: von der API zurueckgegeben (aus ORM-Station).
+- StationCreate: filled by the adapter (extract_stations), passed to
+  StationResolver.
+- StationRead: returned by the API (from the ORM Station).
 
-Persistenz (geo-Spalte, DB-Write) liegt in ``app.schemas.converters``.
+Persistence (geo column, DB write) lives in ``app.ingest.station_resolver``.
 """
 
 from typing import Optional
@@ -15,17 +15,17 @@ from pydantic import BaseModel
 
 class StationCreate(BaseModel):
     """
-    Eine Station, wie ein Adapter sie aus der Quelldaten extrahiert.
+    A station as extracted from the source data by an adapter.
 
-    Attribute:
-        source_id: Kuerzel der Quelle (z. B. 'bfs_odl').
-        name: Anzeigename der Station.
-        lat: Breitengrad (WGS84, EPSG:4326).
-        lon: Laengengrad (WGS84, EPSG:4326).
-        hoehe: Hoehe ueber NN in Metern (optional).
-        station_key: Matching-Schluessel fuer den Resolver. Default ist
-            ``name``. Bei fehlendem Namen (z. B. STUK nur mit Koordinaten)
-            kann ein Koordinaten-String verwendet werden.
+    Attributes:
+        source_id: Short code of the source (e.g. 'bfs_odl').
+        name: Display name of the station.
+        lat: Latitude (WGS84, EPSG:4326).
+        lon: Longitude (WGS84, EPSG:4326).
+        hoehe: Elevation above sea level in meters (optional).
+        station_key: Matching key for the resolver. Default is
+            ``name``. If the name is missing (e.g. STUK with coordinates only),
+            a coordinate string can be used.
     """
 
     source_id: str
@@ -34,7 +34,7 @@ class StationCreate(BaseModel):
     lon: float
     hoehe: Optional[float] = None
     station_key: Optional[str] = None
-    # Stationstyp und Bestätigungsstatus.
+    # Station type and confirmation status.
     station_typ: str = "unbekannt"
     bestaetigt: bool = True
 

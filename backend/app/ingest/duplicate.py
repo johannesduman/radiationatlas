@@ -1,19 +1,19 @@
 """
-Duplikat-Erkennung fuer Stationen.
+Duplicate detection for stations.
 
-Drei Faelle:
-  1. gleicher_ort:        Stationen am selben Standort (< 100 m).
-  2. werte_ueberlappend:  Zeitreihen korrelieren > 80% über 7 Tage.
-  3. koordinaten_nah:     Stationen < 25 km entfernt UND Korrelation > 60%
-                          über 7 Tage.
+Three cases:
+  1. gleicher_ort:        Stations at the same location (< 100 m).
+  2. werte_ueberlappend:  Time series correlate > 80% over 7 days.
+  3. koordinaten_nah:     Stations < 25 km apart AND correlation > 60%
+                          over 7 days.
 
-Die Distanzberechnung nutzt die Haversine-Formel (Great-Circle, WGS84),
-damit Duplikat-Erkennung auch ohne PostGIS funktioniert.
+The distance calculation uses the haversine formula (great circle, WGS84),
+so that duplicate detection also works without PostGIS.
 
-Die Schwellen sind konfigurierbar.
+The thresholds are configurable.
 
-Hinweis: Diese Implementierung arbeitet auf StationCreate-Listen (InMemory).
-Die DB-Variante nutzt spaeter PostGIS ST_Distance + ST_DWithin.
+Note: This implementation works on StationCreate lists (in-memory).
+The DB variant will later use PostGIS ST_Distance + ST_DWithin.
 """
 
 import math
@@ -22,21 +22,21 @@ from typing import List, Optional, Tuple
 from app.schemas.duplicate import DuplicateLinkCreate
 from app.schemas.station import StationCreate
 
-# Default-Schwellen
-SCHWELL_GLEICHER_ORT_M = 100.0       # Fall 1: < 100 m
-SCHWELL_KOORDINATEN_NAH_M = 25000.0  # Fall 3: < 25 km
-SCHWELL_WERTE_UEBERLAPPUNG_PCT = 0.8  # Fall 2: > 80% Korrelation
-SCHWELL_KOORDINATEN_NAH_PCT = 0.6     # Fall 3: > 60% Korrelation
-SCHWELL_ZEITFENSTER_TAGE = 7          # Fall 2/3: 7 Tage
+# Default thresholds
+SCHWELL_GLEICHER_ORT_M = 100.0       # Case 1: < 100 m
+SCHWELL_KOORDINATEN_NAH_M = 25000.0  # Case 3: < 25 km
+SCHWELL_WERTE_UEBERLAPPUNG_PCT = 0.8  # Case 2: > 80% correlation
+SCHWELL_KOORDINATEN_NAH_PCT = 0.6     # Case 3: > 60% correlation
+SCHWELL_ZEITFENSTER_TAGE = 7          # Case 2/3: 7 days
 
-EARTH_RADIUS_M = 6_371_000.0  # WGS84 mittlerer Radius in Metern
+EARTH_RADIUS_M = 6_371_000.0  # WGS84 mean radius in meters
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """
-    Great-Circle-Distanz zwischen zwei WGS84-Koordinaten in Metern.
+    Great-circle distance between two WGS84 coordinates in meters.
 
-    Haversine-Formel:
+    Haversine formula:
         a = sin²(Δlat/2) + cos(lat1)·cos(lat2)·sin²(Δlon/2)
         c = 2·atan2(√a, √(1−a))
         d = R·c
@@ -55,7 +55,7 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _station_pair_id(a: int, b: int) -> Tuple[int, int]:
-    """Sortiert ein Stationen-Paar (kleinere ID zuerst, fuer Unique-Constraint)."""
+    """Sorts a pair of stations (smaller ID first, for the unique constraint)."""
     return (a, b) if a <= b else (b, a)
 
 
@@ -65,16 +65,16 @@ def find_gleicher_ort(
     schwelle_m: float = SCHWELL_GLEICHER_ORT_M,
 ) -> List[DuplicateLinkCreate]:
     """
-    Fall 1: Stationen am selben Standort (< schwelle_m, Default 100 m).
+    Case 1: Stations at the same location (< schwelle_m, default 100 m).
 
-    Vergleicht alle Stationen paarweise (O(n²)). Fuer Tests akzeptabel;
-    bei > 10.000 Stationen spaeter raeumlicher Index (PostGIS).
+    Compares all stations pairwise (O(n²)). Acceptable for tests;
+    for > 10,000 stations a spatial index (PostGIS) later.
 
-    Parameter:
-        stations: Liste aller Stationen.
-        station_ids: IDs der Stationen (parallel zu stations). Wenn None,
-                     werden 1-basierte Indizes verwendet.
-        schwelle_m: Distanzschwelle in Metern (Default 100).
+    Parameters:
+        stations: List of all stations.
+        station_ids: IDs of the stations (parallel to stations). If None,
+                     1-based indices are used.
+        schwelle_m: Distance threshold in meters (default 100).
     """
     ids = station_ids if station_ids is not None else list(range(1, len(stations) + 1))
     results: List[DuplicateLinkCreate] = []
@@ -107,16 +107,16 @@ def find_koordinaten_nah(
     messungen_b=None,
 ) -> List[DuplicateLinkCreate]:
     """
-    Fall 3: Stationen < schwelle_m entfernt (Default 25 km).
+    Case 3: Stations < schwelle_m apart (default 25 km).
 
-    Der Korrelations-Teil (> 60% über 7 Tage) erfordert Messzeitreihen.
-    Ohne Messungen (messungen_a/b=None) wird nur die Distanz geprueft und
-    als vorlaeufig markiert (schwellen_konfig ohne Korrelation).
-    Mit Messungen: Pearson-Korrelation berechnen, nur bei > korrelation_pct
-    wird der Link erzeugt.
+    The correlation part (> 60% over 7 days) requires measurement time series.
+    Without measurements (messungen_a/b=None), only the distance is checked and
+    marked as provisional (schwellen_konfig without korrelation_gemessen).
+    With measurements: calculate the Pearson correlation; the link is
+    only created if > korrelation_pct.
 
-    Hinweis: Die Korrelation ist vereinfacht (Pearson ueber gepaarte
-    Zeitstempel). Das kann in SQL verfeinert werden.
+    Note: The correlation is simplified (Pearson over paired
+    timestamps). This can be refined in SQL.
     """
     ids = station_ids if station_ids is not None else list(range(1, len(stations) + 1))
     results: List[DuplicateLinkCreate] = []
@@ -127,13 +127,13 @@ def find_koordinaten_nah(
             s_a, s_b = stations[i], stations[j]
             dist = haversine_m(s_a.lat, s_a.lon, s_b.lat, s_b.lon)
             if dist < schwelle_m:
-                # Korrelation nur wenn Messungen vorhanden
+                # Correlation only if measurements are present
                 korr = None
                 if messungen_a is not None and messungen_b is not None:
                     korr = _pearson_correlation(messungen_a, messungen_b)
 
                 if korr is not None and korr < korrelation_pct:
-                    continue  # Distanz ok, aber Korrelation zu niedrig
+                    continue  # Distance ok, but correlation too low
 
                 a_id, b_id = _station_pair_id(ids[i], ids[j])
                 config = {
@@ -156,9 +156,9 @@ def find_koordinaten_nah(
 
 def _pearson_correlation(x: List[float], y: List[float]) -> Optional[float]:
     """
-    Pearson-Korrelationskoeffizient zwischen zwei Wertelisten.
+    Pearson correlation coefficient between two lists of values.
 
-    Erfordert gleich lange Listen. None bei < 2 Paaren oder 0 Varianz.
+    Requires lists of equal length. None for < 2 pairs or 0 variance.
     """
     n = min(len(x), len(y))
     if n < 2:
@@ -183,10 +183,10 @@ def find_werte_ueberlappend(
     korrelation_pct: float = SCHWELL_WERTE_UEBERLAPPUNG_PCT,
 ) -> Optional[DuplicateLinkCreate]:
     """
-    Fall 2: Zeitreihen korrelieren > 80% (Default).
+    Case 2: Time series correlate > 80% (default).
 
-    Erwartet zwei Wertelisten (gepaart nach Zeitstempel).
-    Rueckgabe: DuplicateLinkCreate wenn Korrelation > Schwelle, sonst None.
+    Expects two lists of values (paired by timestamp).
+    Returns: DuplicateLinkCreate if correlation > threshold, otherwise None.
     """
     korr = _pearson_correlation(werte_a, werte_b)
     if korr is None or korr < korrelation_pct:
@@ -211,20 +211,20 @@ def find_duplicates(
     schwelle_koordinaten_nah_m: float = SCHWELL_KOORDINATEN_NAH_M,
 ) -> List[DuplicateLinkCreate]:
     """
-    Findet alle Duplikate (Fall 1 + Fall 3 ohne Korrelation).
+    Finds all duplicates (case 1 + case 3 without correlation).
 
-    Fall 2 (werte_ueberlappend) erfordert Messzeitreihen und wird separat
-    aufgerufen (find_werte_ueberlappend). Diese Funktion deckt Fall 1
-    (gleicher_ort) und Fall 3 (koordinaten_nah, nur Distanz) ab.
+    Case 2 (werte_ueberlappend) requires measurement time series and is called
+    separately (find_werte_ueberlappend). This function covers case 1
+    (gleicher_ort) and case 3 (koordinaten_nah, distance only).
 
-    Dedupliziert: Jedes Paar appears hoechstens einmal pro Typ.
+    Deduplicated: each pair appears at most once per type.
     """
     results: List[DuplicateLinkCreate] = []
     results.extend(
         find_gleicher_ort(stations, station_ids, schwelle_gleicher_ort_m)
     )
-    # Fall 3 nur fuer Paare, die NICHT bereits gleicher_ort sind
-    # (sonst wuerden nahe Stationen doppelt gemeldet).
+    # Case 3 only for pairs that are NOT already gleicher_ort
+    # (otherwise nearby stations would be reported twice).
     nah = find_koordinaten_nah(stations, station_ids, schwelle_koordinaten_nah_m)
     gleicher_pairs = {
         (r.station_a, r.station_b) for r in results if r.typ == "gleicher_ort"

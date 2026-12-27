@@ -1,6 +1,6 @@
 /**
- * Unternavigation des Lernbereichs („Simply explained“ / „Strahlung verstehen“):
- * wechselt zwischen der Lernseite und der Unterseite „Methodik“.
+ * Sub-navigation of the learning section ("Simply explained" / „Strahlung verstehen“):
+ * switches between the learning page and the subpage „Methodik“.
  */
 import { NavLink } from "react-router-dom";
 import { useI18n } from "../i18n";

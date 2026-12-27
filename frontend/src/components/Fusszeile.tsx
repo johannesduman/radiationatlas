@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { pfad } from "../seiten";
 
-/** Dieselben Links unten auf jeder Seite und, auf schmalen Fenstern, im Menü. */
+/** The same links at the bottom of every page and, in narrow windows, in the menu. */
 export function Fusszeile() {
   const { t, locale } = useI18n();
   return (

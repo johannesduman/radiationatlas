@@ -1,16 +1,16 @@
 """
-Abstraktes Adapter-Interface (adapters/base.py).
+Abstract adapter interface (adapters/base.py).
 
 Pipeline: fetch -> parse -> normalize -> validate -> run.
 
-Jede Datenquelle (BfS, STUK, Safecast, Health Canada, EPA, TW AEC)
-erbt von BaseAdapter und implementiert parse() und normalize().
+Every data source (BfS, STUK, Safecast, Health Canada, EPA, TW AEC)
+inherits from BaseAdapter and implements parse() and normalize().
 
-Konfigurierbar: intervall, timeout, retry, circuit_breaker.
-Retry und Circuit-Breaker liegen in app/ingest/scheduler.py.
+Configurable: intervall, timeout, retry, circuit_breaker.
+Retry and circuit breaker live in app/ingest/scheduler.py.
 
-Hinweis: XML-Quellen (STUK/FMI) nutzen defusedxml in parse()
-(siehe adapters/stuk_fmi.py).
+Note: XML sources (STUK/FMI) use defusedxml in parse()
+(see adapters/stuk_fmi.py).
 """
 
 from abc import ABC, abstractmethod
@@ -29,15 +29,15 @@ logger = logging.getLogger(__name__)
 
 class BaseAdapter(ABC):
     """
-    Abstrakte Basisklasse fuer alle Quellen-Adapter.
+    Abstract base class for all source adapters.
 
-    Attribute (konfigurierbar pro Quelle):
-        source_id: Kuerzel aus sources.yaml (z.B. 'bfs_odl')
-        endpoint: URL des Datenendpunkts
-        intervall_sec: Abrufintervall in Sekunden
-        timeout_sec: HTTP-Timeout in Sekunden
-        retry: Anzahl Wiederholungen bei Fehler
-        circuit_breaker_threshold: max. Fehler bevor Adapter pausiert
+    Attributes (configurable per source):
+        source_id: short code from sources.yaml (e.g. 'bfs_odl')
+        endpoint: URL of the data endpoint
+        intervall_sec: fetch interval in seconds
+        timeout_sec: HTTP timeout in seconds
+        retry: number of retries on error
+        circuit_breaker_threshold: max. errors before the adapter pauses
     """
 
     source_id: str = ""
@@ -46,12 +46,12 @@ class BaseAdapter(ABC):
     timeout_sec: int = 30
     retry: int = 3
     circuit_breaker_threshold: int = 5
-    # Optional: StationResolver. Ohne Resolver bleibt station_id=None
-    # (Tests ohne DB). Mit Resolver fuellt run() die station_id.
+    # Optional: StationResolver. Without a resolver, station_id stays None
+    # (tests without DB). With a resolver, run() fills in station_id.
     resolver: Optional[StationResolver] = None
-    # Optional: RawArchiver. Wird in __init__ aus settings
-    # erzeugt, wenn RADAR_RAW_ARCHIVE_DIR gesetzt; sonst None (Tests/DEV).
-    # run() archiviert jede Rohantwort direkt nach fetch().
+    # Optional: RawArchiver. Created from settings in __init__
+    # if RADAR_RAW_ARCHIVE_DIR is set; otherwise None (tests/DEV).
+    # run() archives every raw response directly after fetch().
     archiver: Optional["RawArchiver"] = None
 
     def __init__(self, endpoint: Optional[str] = None, **kwargs: Any):
@@ -60,10 +60,10 @@ class BaseAdapter(ABC):
         for key, value in kwargs.items():
             if hasattr(self, key):
                 setattr(self, key, value)
-        # Auto-Verdrahtung: falls noch kein archiver gesetzt und ein
-        # Archiv-Verzeichnis konfiguriert ist, einen erzeugen. So archiviert
-        # jeder Adapter in beiden Prod-Pfaden (Ingest-Loop + CLI) automatisch,
-        # ohne dass die Verdrahtung pro Aufrufstelle gepflegt werden muss.
+        # Auto-wiring: if no archiver is set yet and an archive directory
+        # is configured, create one. This way every adapter archives
+        # automatically in both prod paths (ingest loop + CLI), without
+        # having to maintain the wiring at each call site.
         if self.archiver is None:
             from app.config import settings
             from app.ingest.raw_archive import RawArchiver
@@ -72,12 +72,12 @@ class BaseAdapter(ABC):
 
     async def fetch(self) -> Any:
         """
-        HTTP-Abruf der Quelldaten. Gibt raw bytes/str zurueck.
-        Nutzt httpx mit konfiguriertem Timeout.
+        HTTP fetch of the source data. Returns raw bytes/str.
+        Uses httpx with the configured timeout.
 
-        Nicht mehr @abstractmethod — konkrete Adapter koennen diese
-        Implementierung erben oder ueberschreiben (z.B. BfS mit eigenem
-        httpx-Call, StukFmi erbt direkt).
+        No longer @abstractmethod — concrete adapters can inherit this
+        implementation or override it (e.g. BfS with its own
+        httpx call, StukFmi inherits directly).
         """
         async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
             response = await client.get(self.endpoint)
@@ -87,102 +87,102 @@ class BaseAdapter(ABC):
     @abstractmethod
     def parse(self, raw: Any) -> List[Any]:
         """
-        Parst die Rohdaten in eine Liste von Roh-Messungen.
-        Quellen-spezifisch (GeoJSON, XML/GML, CSV, REST JSON).
+        Parses the raw data into a list of raw measurements.
+        Source-specific (GeoJSON, XML/GML, CSV, REST JSON).
 
-        Fuer XML-Quellen: defusedxml verwenden statt xml.etree.ElementTree,
-        um XML-Bomben und XXE-Angriffe zu verhindern.
+        For XML sources: use defusedxml instead of xml.etree.ElementTree
+        to prevent XML bombs and XXE attacks.
         """
         ...
 
     @abstractmethod
     def normalize(self, raw_measurement: Any) -> MeasurementCreate:
         """
-        Normalisiert eine Roh-Messung zu MeasurementCreate.
-        - rohwert und roheinheit bleiben erhalten
-        - wert_usvh wird berechnet
-        - qualitaetsflag wird gesetzt
+        Normalizes a raw measurement to MeasurementCreate.
+        - rohwert and roheinheit are preserved
+        - wert_usvh is calculated
+        - qualitaetsflag is set
         """
         ...
 
     def normalize_additional(self, raw_measurement: Any) -> List[MeasurementCreate]:
         """
-        Optionale Zusatz-Messungen aus derselben Roh-Zeile.
+        Optional additional measurements from the same raw row.
 
-        Default: leere Liste. Wird von run() nach normalize() aufgerufen.
-        EPA RadNet nutzt dies, um die 8 CPM-Kanaele R02-R09 als separate
-        Messungen zu speichern (die Dosisleistung bleibt die Hauptmessung
-        aus normalize()). Alle Zusatz-Messungen durchlaufen ebenfalls
-        validate() und werden an results angehaengt.
+        Default: empty list. Called by run() after normalize().
+        Adapters can override this if a row holds more than the main measurement
+        from normalize(). EPA RadNet does not use it: its CPM channels go to the
+        table epa_cpm. All additional measurements also pass through
+        validate() and are appended to results.
         """
         return []
 
     def extract_stations(self, parsed: List[Any]) -> List[StationCreate]:
         """
-        Extrahiert eindeutige Stationen aus den geparsten Roh-Daten.
+        Extracts unique stations from the parsed raw data.
 
-        Default: leere Liste (neue
-        Adapter implementieren diese Methode). Die hier gelieferten Stationen
-        werden in run() an den Resolver uebergeben; der Resolver liefert
-        station_key -> id, das in die Messungen eingetragen wird.
+        Default: empty list (new
+        adapters implement this method). The stations returned here
+        are passed to the resolver in run(); the resolver returns
+        station_key -> id, which is entered into the measurements.
 
-        Implementierungen muessen Stationen deduplizieren (gleicher
-        station_key nur einmal), damit der Resolver stabil arbeitet.
+        Implementations must deduplicate stations (same
+        station_key only once) so that the resolver works reliably.
         """
         return []
 
     def validate(self, normalized: MeasurementCreate) -> MeasurementCreate:
         """
-        Plausibilitaetspruefung. Gibt das normalisierte Measurement zurueck
-        oder setzt qualitaetsflag auf rejected_*.
+        Plausibility check. Returns the normalized measurement
+        or sets qualitaetsflag to rejected_*.
 
-        Implementierte Regeln:
-        - negativer Wert -> rejected_negative
-        - leerer/fehlender Zeitstempel -> stale
-        - Zukunftszeitstempel (Toleranz 5 Minuten) -> rejected_future_ts
-        - ungueltiger Zeitstempel -> stale
-        - Ausreißer: wert_usvh > ABSOLUTE_OUTLIER_THRESHOLD_USVH (50 µSv/h)
-          -> rejected_outlier (natuerliche Hintergrundstrahlung < 1
-          µSv/h; Sentinel-/Geraetefehler werden markiert, nicht geloescht.)
+        Implemented rules:
+        - negative value -> rejected_negative
+        - empty/missing timestamp -> stale
+        - future timestamp (tolerance 5 minutes) -> rejected_future_ts
+        - invalid timestamp -> stale
+        - outlier: wert_usvh > ABSOLUTE_OUTLIER_THRESHOLD_USVH (50 µSv/h)
+          -> rejected_outlier (natural background radiation < 1
+          µSv/h; sentinel/device errors are flagged, not deleted.)
 
-        Hinweis: rejected_zero_coord (Koordinaten 0/0) wird hier (noch) nicht
-        geprueft. Die Koordinatenvalidierung erfolgt auf Stationsebene,
-        wenn die Station zugeordnet wird.
+        Note: rejected_zero_coord (coordinates 0/0) is not checked here (yet).
+        Coordinate validation takes place at station level,
+        when the station is assigned.
         """
-        # Negativer Wert
+        # Negative value
         if normalized.rohwert < 0:
             normalized.qualitaetsflag = "rejected_negative"
 
-        # Leerer oder fehlender Zeitstempel — kein Datum fuer Pruefung
-        # verfuegbar. 'stale' ist das passendste Flag aus dem Enum, weil
-        # ohne Zeitstempel das Alter der Messung nicht bestimmbar ist.
+        # Empty or missing timestamp — no date available for the check.
+        # 'stale' is the most fitting flag from the enum, because
+        # without a timestamp the age of the measurement cannot be determined.
         if not normalized.zeitstempel or not normalized.zeitstempel.strip():
             normalized.qualitaetsflag = "stale"
             return normalized
 
-        # Zukunftszeitstempel (Toleranz: 5 Minuten)
+        # Future timestamp (tolerance: 5 minutes)
         try:
             ts = datetime.fromisoformat(normalized.zeitstempel.replace("Z", "+00:00"))
-            # Naive Zeitstempel ohne Offset als UTC annehmen, damit der
-            # Vergleich mit dem aware 'now' nicht in TypeError laeuft.
+            # Treat naive timestamps without offset as UTC so that the
+            # comparison with the aware 'now' does not end in a TypeError.
             if ts.tzinfo is None:
                 ts = ts.replace(tzinfo=timezone.utc)
             now = datetime.now(timezone.utc)
-            tolerance_seconds = 300  # 5 Minuten
+            tolerance_seconds = 300  # 5 minutes
             ts_diff = (ts - now).total_seconds()
             if ts_diff > tolerance_seconds:
                 normalized.qualitaetsflag = "rejected_future_ts"
         except (ValueError, AttributeError, TypeError):
-            # ValueError: ungueltiges ISO-Format
-            # AttributeError: zeitstempel ist None (sollte oben abgefangen sein)
-            # TypeError: ts - now mit inkompatiblen Typen (Sicherheitsnetz)
+            # ValueError: invalid ISO format
+            # AttributeError: zeitstempel is None (should be caught above)
+            # TypeError: ts - now with incompatible types (safety net)
             normalized.qualitaetsflag = "stale"
 
-        # Ausreißer: wert_usvh > 50 µSv/h (Schwelle gesenkt 2026-12-24,
-        # vorher 1000 — natuerliche Hintergrundstrahlung < 1 µSv/h, Sentinel- und
-        # Geraetefehlerwerte ueber 50 µSv/h werden markiert, nicht geloescht.)
-        # Nur pruefen wenn ein normalisierter Wert vorhanden ist (CPM hat
-        # wert_usvh=None und wird hier nicht geprueft).
+        # Outlier: wert_usvh > 50 µSv/h (threshold lowered 2026-12-24,
+        # previously 1000 — natural background radiation < 1 µSv/h, sentinel and
+        # device error values above 50 µSv/h are flagged, not deleted.)
+        # Only check if a normalized value is present (CPM has
+        # wert_usvh=None and is not checked here).
         from app.ingest.plausibility import ABSOLUTE_OUTLIER_THRESHOLD_USVH
 
         if (
@@ -194,24 +194,24 @@ class BaseAdapter(ABC):
         return normalized
 
     def fuer_archiv(self, raw: Any) -> Any:
-        """Rohantwort, wie sie ins Archiv darf. Quellen mit Personenbezug kuerzen."""
+        """Raw response as it may be archived. Trim sources containing personal data."""
         return raw
 
     async def run(self) -> List[MeasurementCreate]:
         """
         Orchestrator: fetch -> parse -> extract_stations -> normalize
-        -> validate -> station_id auftloesen.
+        -> validate -> resolve station_id.
 
-        Wenn ein Resolver gesetzt ist, werden die extrahierten Stationen
-        upserted und die zurueckgelieferten IDs in die Messungen eingetragen
-        (via station_key). Ohne Resolver bleibt station_id=None
-        (Tests ohne DB).
+        If a resolver is set, the extracted stations are
+        upserted and the returned IDs are entered into the measurements
+        (via station_key). Without a resolver, station_id stays None
+        (tests without DB).
 
-        Gibt die Liste validierter MeasurementCreate zurueck.
+        Returns the list of validated MeasurementCreate.
         """
         raw = await self.fetch()
-        # Rohantwort archivieren (append-only), bevor sie geparst
-        # wird. Schreibfehler blockieren den Ingest nicht (s. RawArchiver).
+        # Archive the raw response (append-only) before it is parsed.
+        # Write errors do not block the ingest (see RawArchiver).
         if self.archiver is not None:
             try:
                 self.archiver.archive(self.source_id, self.fuer_archiv(raw))
@@ -223,7 +223,7 @@ class BaseAdapter(ABC):
                 )
         raw_measurements = self.parse(raw)
 
-        # Stationen extrahieren + aufloesen, falls ein Resolver vorhanden ist.
+        # Extract + resolve stations if a resolver is present.
         key2id: Dict[str, int] = {}
         if self.resolver is not None:
             stations = self.extract_stations(raw_measurements)
@@ -240,7 +240,7 @@ class BaseAdapter(ABC):
                     validated.station_id = sid
             results.append(validated)
 
-            # Zusatz-Messungen aus derselben Roh-Zeile (z.B. EPA CPM-Kanaele)
+            # Additional measurements from the same raw row
             for extra in self.normalize_additional(raw_m):
                 extra_validated = self.validate(extra)
                 if key2id and extra_validated.station_key:

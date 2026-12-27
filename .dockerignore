@@ -1,4 +1,4 @@
-# Hält den Caddy/Frontend-Build-Context klein (root-Dockerfile).
+# Keeps the Caddy/frontend build context small (root Dockerfile).
 **/__pycache__/
 **/*.pyc
 **/.venv/

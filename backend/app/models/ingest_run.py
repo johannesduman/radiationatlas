@@ -1,6 +1,6 @@
 """
-Tabelle: ingest_runs
-Protokoll jedes Datenabrufs.
+Table: ingest_runs
+Log of every data fetch.
 """
 
 from sqlalchemy import BigInteger, Boolean, Column, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text
@@ -23,9 +23,9 @@ class IngestRun(Base):
     status = Column(String(16), nullable=False, server_default="laufend")
     anzahl_neu = Column(Integer, server_default="0")
     anzahl_aktualisiert = Column(Integer, server_default="0")
-    # Messungen, die nicht persistiert werden konnten (keine station_id /
-    # ungueltiger Zeitstempel) — seit 2026-12-24, sonst bleibt ein stummer
-    # Totalausfall (z. B. EPA ohne Stationskoordinaten) unsichtbar.
+    # Measurements that could not be persisted (no station_id /
+    # invalid timestamp) — since 2026-12-24, otherwise a silent
+    # total failure (e.g. EPA without station coordinates) stays invisible.
     anzahl_uebersprungen = Column(Integer, nullable=False, server_default="0")
     fehler = Column(Text)
     timeout = Column(Boolean, server_default="false")

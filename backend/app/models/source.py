@@ -1,6 +1,6 @@
 """
-Tabelle: sources
-Metadaten je Datenquelle. Direktes Abbild von sources/sources.yaml.
+Table: sources
+Metadata per data source. Direct mapping of sources/sources.yaml.
 """
 
 from sqlalchemy import CheckConstraint, Column, Index, Integer, String, Text, Date
@@ -8,7 +8,7 @@ from sqlalchemy.orm import DeclarativeBase
 
 
 class Base(DeclarativeBase):
-    """Basis-Klasse fuer alle ORM-Modelle. Wird in db.py an Engine gebunden."""
+    """Base class for all ORM models. Bound to the engine in db.py."""
     pass
 
 
@@ -20,10 +20,10 @@ class Source(Base):
     land = Column(String(16), nullable=False)
     betreiber = Column(String(256))
     typ = Column(String(32), nullable=False)
-    endpoint = Column(Text)  # nullable (nur_link-Quellen ohne Endpunkt)
+    endpoint = Column(Text)  # nullable (nur_link sources without an endpoint)
     endpoint_timeseries = Column(Text)
-    format = Column(String(64))  # nullable (nur_link-Quellen)
-    einheit = Column(String(256))  # nullable (nicht-aktive Quellen)
+    format = Column(String(64))  # nullable (nur_link sources)
+    einheit = Column(String(256))  # nullable (non-active sources)
     messgroesse = Column(String(128))
     intervall = Column(String(32))
     stationen_ca = Column(Integer)
@@ -34,8 +34,8 @@ class Source(Base):
     letzter_prueftermin = Column(Date)
     anfrage = Column(Text)
     kategorie = Column(String(32))
-    # Quellentyp unterscheidet amtliche (kalibrierte) Stationen
-    # von Buergermessnetzen. Werte: amtlich | Buergernetz | Forschung | Aggregator
+    # Source type distinguishes official (calibrated) stations
+    # from citizen networks. Values: amtlich | Buergernetz | Forschung | Aggregator
     quellentyp = Column(String(32), nullable=False, server_default="amtlich")
 
     __table_args__ = (

@@ -1,9 +1,9 @@
 /**
- * E2E-Smoke-Test gegen den Produktions-Build.
+ * E2E smoke test against the production build.
  *
- * Die API wird im Browser durch erfundene Beispieldaten ersetzt
- * (src/api/fixtures). So laufen die Tests ohne Backend und
- * prüfen trotzdem, welche Anfragen die Seite wirklich stellt.
+ * The API is replaced in the browser by made-up sample data
+ * (src/api/fixtures). This way the tests run without a backend and
+ * still check which requests the page really makes.
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
@@ -12,7 +12,7 @@ const lesen = (name: string) => JSON.parse(readFileSync(`src/api/fixtures/${name
 const karte = lesen("karte_stationen") as { felder: string[]; stationen: (string | number | null)[][] };
 const verlauf = lesen("karte_verlauf") as { start: string; tage: number; werte: Record<string, (number | null)[]> };
 
-// Messzeiten auf heute verschieben, sonst greift später der 30-Tage-Filter.
+// Shift measurement times to today, otherwise the 30-day filter kicks in later.
 const spalte = (feld: string) => karte.felder.indexOf(feld);
 const neueste = Math.max(...karte.stationen.map((z) => z[spalte("zeit")] as number));
 const versatz = Math.floor(Date.now() / 1000) - neueste;
@@ -28,7 +28,7 @@ const QUELLEN = [
   status: "aktiv", letzter_prueftermin: null, kategorie: null, quellentyp: "amtlich",
 }));
 
-/** Ersetzt die API und liefert die Liste der gestellten API-Anfragen. */
+/** Replaces the API and returns the list of API requests made. */
 async function apiErsetzen(page: Page): Promise<string[]> {
   const anfragen: string[] = [];
   await page.route("**/tiles/**", (r) => r.fulfill({ status: 404 }));
@@ -67,7 +67,7 @@ test("Karte lädt mit einem Datenabruf und ohne Fehlermeldung", async ({ page })
   });
   const anfragen = await oeffnen(page);
   await expect(page.locator(".karte-fehler")).toHaveCount(0);
-  // Die Karte füllt ihre Fläche, egal in welcher Reihenfolge die CSS-Dateien laden.
+  // The map fills its area regardless of the order in which the CSS files load.
   const [karte, flaeche] = await Promise.all([".karte-map", ".karte-flaeche"].map((x) => page.locator(x).boundingBox()));
   expect(karte).toEqual(flaeche);
   expect([...anfragen].sort()).toEqual(["/map/stations", "/sources"]);
@@ -82,7 +82,7 @@ test("Ansicht wechseln ändert Legende, Liste und blendet CPM in µSv/h aus", as
   await expect(page.getByRole("button", { name: "Reading", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".legende")).toContainText("µSv/h");
   await expect(page.locator(".liste-wert > span").first()).toHaveText(/µSv\/h/);
-  // Safecast (CPM) wird in der Ansicht µSv/h ausgeblendet.
+  // Safecast (CPM) is hidden in the µSv/h view.
   await expect.poll(() => titelZahl(page)).toBeLessThan(alleVorher);
 });
 
@@ -126,10 +126,10 @@ test("Ortssuche führt zum Ort und nennt die nächste Station", async ({ page })
   await expect(meldung).toContainText(/Nearest station: .+ km/);
   await expect(page.locator(".suche-liste")).toBeHidden();
   await expect.poll(() => titelZahl(page)).toBeLessThan(200);
-  // Kein Suchtext an den Server: nur die Datei zum Wortanfang.
+  // No search text sent to the server: only the file for the beginning of the word.
   expect(dateien.sort()).toEqual(["/orte/mu.json", "/orte/regionen.json"]);
   expect(anfragen).toHaveLength(vorher);
-  // Meldung „Nearest station“ ist anklickbar und öffnet die Station.
+  // The "Nearest station" message is clickable and opens the station.
   await meldung.locator(".meldung-link").click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
@@ -146,7 +146,7 @@ test("Verschieben und Zoomen stellt keine API-Anfrage", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(x - 200, y + 60, { steps: 8 });
   await page.mouse.up();
-  // Die Liste folgt dem Ausschnitt, also hat sich die Karte wirklich bewegt.
+  // The list follows the viewport, so the map has really moved.
   await expect.poll(() => titelZahl(page)).not.toBe(zahl);
   await page.waitForTimeout(800);
   expect(anfragen).toHaveLength(vorher);
@@ -190,7 +190,7 @@ for (const adresse of ["/radiation-levels-explained", "/de/strahlungswerte-erkla
     expect(roh).toContain(`data-vorab="${adresse}"`);
     await page.goto(adresse);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.locator(".theme-toggle").click(); // erst möglich, wenn React läuft
+    await page.locator(".theme-toggle").click(); // only possible once React is running
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dunkel");
     expect(fehler).toEqual([]);
   });
@@ -214,7 +214,7 @@ test("Handy: Liste öffnen und zurück zur Karte", async ({ page }) => {
 
 test("Handy: Blatt ohne Ziehen in allen Stufen, Verdecktes nicht fokussierbar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // Mit „reduzierte Bewegung" wirken Sichtbarkeitswechsel sonst erst im nächsten Bild.
+  // With "reduced motion", visibility changes otherwise only take effect in the next frame.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await oeffnen(page);
   const blatt = page.locator(".panel");
@@ -228,8 +228,8 @@ test("Handy: Blatt ohne Ziehen in allen Stufen, Verdecktes nicht fokussierbar", 
   await expect(verlaufKnopf).toBeHidden();
   await expect(suche).toBeVisible();
 
-  await page.locator(".panel-umschalter").click(); // halb: zu
-  await page.locator(".panel-umschalter").click(); // zu: voll
+  await page.locator(".panel-umschalter").click(); // from halb to zu
+  await page.locator(".panel-umschalter").click(); // from zu to voll
   await expect(blatt).toHaveAttribute("data-stufe", "voll");
   await expect(suche).toBeHidden();
 

@@ -1,47 +1,47 @@
 """
-Konfiguration ueber pydantic-settings.
+Configuration via pydantic-settings.
 
-Alle Werte koennen ueber Umgebungsvariablen gesetzt werden.
-DB_DSN zeigt auf PostGIS; Adapter-Intervalle haben
-sinnvolle Standardwerte.
+All values can be set via environment variables.
+DB_DSN points to PostGIS; adapter intervals have
+sensible default values.
 """
 
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # Datenbank — PostGIS-DSN. Default ist leer; muss gesetzt werden
-    # fuer Live-Betrieb.
+    # Database — PostGIS DSN. Default is empty; must be set
+    # for live operation.
     db_dsn: str = ""
 
-    # Adapter-Konfiguration
+    # Adapter configuration
     adapter_default_intervall_sec: int = 3600
     adapter_default_timeout_sec: int = 30
     adapter_default_retry: int = 3
     adapter_circuit_breaker_threshold: int = 5
 
-    # Quellen-Schluessel (Platzhalter — keine echten Geheimnisse hier)
+    # Source keys (placeholders — no real secrets here)
     safecast_api_key: str = ""
     openradiation_api_key: str = ""
 
-    # Pfad zu sources.yaml. Im Container via Volume + RADAR_SOURCES_YAML_PATH
-    # gesetzt (z. B. /sources/sources.yaml). Leer → Heuristik im Seeder.
+    # Path to sources.yaml. Set in the container via volume + RADAR_SOURCES_YAML_PATH
+    # (e.g. /sources/sources.yaml). Empty → heuristic in the seeder.
     sources_yaml_path: str = ""
 
-    # Rohdaten-Archiv: jeder Quellen-Abruf wird gzip-komprimiert
-    # unter <dir>/<source_id>/<YYYY-MM-DD>/<HHMMSS>Z_<source>.<ext>.gz
-    # gespeichert — append-only, keine Löschung. So lassen sich empfangene
-    # Rohdaten im Zeitverlauf nachvollziehen und bei geänderter Parser-Logik
-    # rekonstruieren. Leer (Tests/DEV) → kein Archiv (BaseAdapter.archiver=None).
+    # Raw data archive: every source fetch is stored gzip-compressed
+    # under <dir>/<source_id>/<YYYY-MM-DD>/<HHMMSS>Z_<source>.<ext>.gz
+    # — append-only, no deletion. This makes it possible to trace received
+    # raw data over time and to reconstruct it when the parser logic
+    # changes. Empty (tests/DEV) → no archive (BaseAdapter.archiver=None).
     raw_archive_dir: str = ""
 
-    # SMTP für Alarm-Mails. Zugangsdaten nur über .env, nie im Repo.
-    # Ohne Host, Benutzer oder Passwort → Mailer im disabled-Modus.
+    # SMTP for alarm mails. Credentials only via .env, never in the repo.
+    # Without host, user or password → mailer in disabled mode.
     smtp_host: str = ""
     smtp_port: int = 465
     smtp_user: str = ""
     smtp_password: str = ""
-    # Erlaubte Empfaenger, durch Komma getrennt; der erste bekommt die Alarme.
+    # Allowed recipients, separated by commas; the first one receives the alarms.
     alert_recipients: str = ""
 
     # Creator chat (Telegram bot sync + email fallback during quiet hours/away/timeout).

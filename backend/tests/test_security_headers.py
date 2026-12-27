@@ -1,9 +1,9 @@
 """
-Tests für die Security-Header-Middleware.
+Tests for the security header middleware.
 
-Prüft, dass jede Antwort die defensive Header trägt und /api/-Antworten
-nicht vom Browser gecacht werden (veraltete Messdaten wären irreführend).
-Nutzt InMemoryRepository (wie test_api.py), damit /api-Routen ohne DB laufen.
+Checks that every response carries the defensive headers and that /api/ responses
+are not cached by the browser (outdated measurement data would be misleading).
+Uses InMemoryRepository (like test_api.py) so that /api routes run without a DB.
 """
 
 import pytest
@@ -23,7 +23,7 @@ def client() -> TestClient:
 
 
 def test_security_header_auf_beliebiger_route():
-    # /health braucht keine DB → direkt über app, ohne Override.
+    # /health needs no DB → directly via app, without override.
     r = TestClient(app).get("/health")
     assert r.status_code == 200
     assert r.headers["X-Content-Type-Options"] == "nosniff"
@@ -35,12 +35,12 @@ def test_security_header_auf_beliebiger_route():
 
 
 def test_api_antworten_cache_policy(client: TestClient):
-    # /health liegt nicht unter /api → kein Cache-Control: no-store.
+    # /health is not under /api → no Cache-Control: no-store.
     r_health = client.get("/health")
     assert r_health.headers.get("Cache-Control") != "no-store"
 
-    # Stabiler Lese-Endpoint → kurz cacheable (Daten ändern sich
-    # höchstens stündlich; 5 min max-age + stale-while-revalidate).
+    # Stable read endpoint → briefly cacheable (data changes at most
+    # hourly; 5 min max-age + stale-while-revalidate).
     r_sources = client.get("/api/v1/sources")
     assert r_sources.status_code == 200
     cc = r_sources.headers["Cache-Control"]
@@ -48,17 +48,17 @@ def test_api_antworten_cache_policy(client: TestClient):
     assert "stale-while-revalidate" in cc
     assert "public" in cc
 
-    # Per-Station-Detail + paginierte Messungen → no-store (immer frisch).
+    # Per-station detail + paginated measurements → no-store (always fresh).
     r_meas = client.get("/api/v1/measurements")
     assert r_meas.headers["Cache-Control"] == "no-store"
 
 
 def test_non_get_api_nicht_gespeichert(client: TestClient):
-    # Nicht-GET (hier OPTIONS-Preflight-artig via get mit anderem Method-
-    # Check) → no-store. Wir prüfen die Policy-Funktion direkt, da TestClient
-    # nur GET-Routen auf /api/v1 hat.
+    # Non-GET (here OPTIONS-preflight-like via get with a different method
+    # check) → no-store. We test the policy function directly, since TestClient
+    # only has GET routes on /api/v1.
     from app.security_headers import _cache_control_for
     assert _cache_control_for("/api/v1/sources", "POST") == "no-store"
     assert _cache_control_for("/api/v1/stations/123", "GET") == "no-store"
     assert _cache_control_for("/api/v1/stations", "GET") != "no-store"
-    # Defensive Header auf /api-Antworten deckt test_security_header_auf_beliebiger_route.
+    # Defensive headers on /api responses are covered by test_security_header_auf_beliebiger_route.

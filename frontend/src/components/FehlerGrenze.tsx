@@ -1,6 +1,6 @@
 /**
- * Kurze, sachliche Fehlerseite für unerwartete Laufzeit- oder Routingfehler.
- * Wird als errorElement im Router und als Fallback genutzt.
+ * Short, factual error page for unexpected runtime or routing errors.
+ * Used as errorElement in the router and as a fallback.
  */
 import { isRouteErrorResponse, Link, useLocation, useRouteError } from "react-router-dom";
 import { I18nProvider, useI18n } from "../i18n";

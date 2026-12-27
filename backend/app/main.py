@@ -1,12 +1,12 @@
 """
-FastAPI-Application.
+FastAPI application.
 
-Router-Mount unter /api/v1.
-/health als Top-Level-Endpunkt.
+Router mounted under /api/v1.
+/health as a top-level endpoint.
 
-Beim Startup wird der Ingest-Scheduler mit DbPersister gestartet
-(ein Hintergrund-Task ruft periodisch tick() auf). Ohne RADAR_DB_DSN
-laeuft die API weiter, nur ohne Live-Ingest.
+At startup the ingest scheduler is started with DbPersister
+(a background task calls tick() periodically). Without RADAR_DB_DSN
+the API keeps running, just without live ingest.
 """
 
 import asyncio
@@ -33,11 +33,11 @@ from app.security_headers import SecurityHeadersMiddleware
 
 logger = logging.getLogger("app.main")
 
-# Tick-Granularitaet: der Scheduler prueft pro Adapter das Intervall selbst;
-# 60s sind fein genug fuer stuendliche Quellen.
+# Tick granularity: the scheduler checks the interval per adapter itself;
+# 60s is fine-grained enough for hourly sources.
 INGEST_TICK_INTERVAL_SEC = 60
 
-# Adapter, die beim Startup registriert werden (nur Implementierte).
+# Adapters registered at startup (implemented ones only).
 _STARTUP_ADAPTERS = (
     BfsAdapter,
     StukFmiAdapter,
@@ -53,7 +53,7 @@ _chat_worker: ChatWorker | None = None
 
 
 def _build_scheduler() -> IngestScheduler | None:
-    """Baut den Scheduler mit Persister, falls DB konfiguriert ist."""
+    """Builds the scheduler with a persister if a DB is configured."""
     session_local = get_session_local()
     if session_local is None:
         logger.warning("RADAR_DB_DSN nicht gesetzt — Ingest-Scheduler deaktiviert.")
@@ -66,7 +66,7 @@ def _build_scheduler() -> IngestScheduler | None:
 
 
 async def _ingest_loop(sched: IngestScheduler) -> None:
-    """Periodischer tick()-Loop. Bricht bei Cancel sauber ab."""
+    """Periodic tick() loop. Stops cleanly on cancel."""
     logger.info("Ingest-Loop gestartet (Tick alle %ds).", INGEST_TICK_INTERVAL_SEC)
     while True:
         try:
@@ -89,12 +89,12 @@ async def _ingest_loop(sched: IngestScheduler) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Startup: Quellen seeden + Scheduler-Loop starten. Shutdown: stoppen."""
+    """Startup: seed sources + start scheduler loop. Shutdown: stop it."""
     global _scheduler_task, _scheduler, _chat_worker
 
     session_local = get_session_local()
     if session_local is not None:
-        # Quellen beim Startup idempotent seeden.
+        # Seed sources idempotently at startup.
         try:
             with session_local() as session:
                 n = seed_sources(session)
@@ -135,7 +135,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Defensive Header auf jede Antwort.
+# Defensive headers on every response.
 app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(v1_router, prefix="/api/v1")
@@ -143,5 +143,5 @@ app.include_router(v1_router, prefix="/api/v1")
 
 @app.get("/health")
 async def root_health():
-    """Top-Level Gesundheitspruefung."""
+    """Top-level health check."""
     return {"status": "ok", "version": "0.1.0"}

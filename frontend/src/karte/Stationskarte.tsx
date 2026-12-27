@@ -1,4 +1,4 @@
-/** Kurzinfo zur gewählten Station, direkt auf der Karte. */
+/** Brief info on the selected station, directly on the map. */
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { getKarteVerlauf } from "../api/client";
@@ -22,11 +22,11 @@ import { skalaFarbe } from "./skala";
 import { tagDatum } from "./Zeitleiste";
 
 interface Props {
-  /** Immer der aktuelle Stand, auch während der Verlauf abgespielt wird. */
+  /** Always the current state, even while the history is being played. */
   station: KartenStation;
   quelle: Source | undefined;
   modus: FarbModus;
-  /** Tag der Zeitleiste, zur Markierung im Verlauf. */
+  /** Day of the timeline, for marking it in the history. */
   tag: number | null;
   onSchliessen: () => void;
 }
@@ -37,12 +37,12 @@ export function Stationskarte({ station: s, quelle, modus, tag, onSchliessen }: 
   const titel = useRef<HTMLHeadingElement>(null);
   const [verlauf, setVerlauf] = useState<KarteVerlauf | "fehler" | null>(null);
 
-  // Fokus in die Karte und beim Schließen zurück zum Auslöser.
+  // Focus into the card and, on closing, back to the trigger.
   useEffect(() => {
     const vorher = document.activeElement as HTMLElement | null;
     return () => {
       if (vorher?.isConnected) vorher.focus({ preventScroll: true });
-      // Am Handy ist die Liste dann zugeklappt und nicht fokussierbar.
+      // On phones the list is then collapsed and not focusable.
       if (document.activeElement !== vorher) document.querySelector<HTMLElement>(".panel-umschalter")?.focus();
     };
   }, []);
@@ -140,13 +140,13 @@ export function Stationskarte({ station: s, quelle, modus, tag, onSchliessen }: 
 const B = 300;
 const H = 84;
 
-/** Tagesmediane als Linie. Fehlende Tage unterbrechen sie. */
+/** Daily medians as a line. Missing days interrupt it. */
 function Verlauf({ verlauf, reihe, station, tag }: { verlauf: KarteVerlauf; reihe: (number | null)[]; station: KartenStation; tag: number | null }) {
   const { t, locale } = useI18n();
   const [zeiger, setZeiger] = useState<number | null>(null);
   const werte = reihe.filter((w): w is number => w !== null);
   const mitte = station.median ?? werte[0];
-  // Mindestens ±25 % um den Median: kleines Rauschen soll klein aussehen.
+  // At least ±25% around the median: small noise should look small.
   const min = Math.min(...werte, mitte * 0.75);
   const max = Math.max(...werte, mitte * 1.25);
   const x = (i: number) => 4 + (i / (reihe.length - 1)) * (B - 8);
@@ -187,7 +187,7 @@ function Verlauf({ verlauf, reihe, station, tag }: { verlauf: KarteVerlauf; reih
         {markiert !== null && <line className="zeiger" x1={x(markiert)} x2={x(markiert)} y1={0} y2={H} />}
         {markiert !== null && reihe[markiert] !== null && <circle cx={x(markiert)} cy={y(reihe[markiert]!)} r={4.5} />}
       </svg>
-      {/* Unsichtbar über dem Bild: Tageswerte per Tastatur und Screenreader. */}
+      {/* Invisible above the image: daily values via keyboard and screen reader. */}
       <input
         type="range"
         min={0}

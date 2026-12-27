@@ -1,9 +1,9 @@
 """
-API-Tests fuer /api/v1.
+API tests for /api/v1.
 
-Nutzt FastAPI TestClient mit dependency_overrides:
-get_repository wird durch eine InMemoryRepository mit festen Testdaten ersetzt.
-Keine Live-DB noetig.
+Uses FastAPI TestClient with dependency_overrides:
+get_repository is replaced by an InMemoryRepository with fixed test data.
+No live DB needed.
 """
 
 import pytest
@@ -17,7 +17,7 @@ from app.schemas.station import StationRead
 from app.schemas.measurement import MeasurementRead
 
 
-# ── Testdaten (canned) ───────────────────────────────────────────────────────
+# ── Test data (canned) ───────────────────────────────────────────────────────
 
 SOURCES = [
     SourceRead(
@@ -268,11 +268,11 @@ class TestMeasurements:
             assert key in first
 
 
-# ── /measurements/latest (Bulk-Latest) ─────────────────────────
+# ── /measurements/latest (bulk latest) ─────────────────────────
 
 # ── /summary ─────────────────────────────────────────────────────────────────
 
-# ── Leerfall (leere DB) ─────────────────────────────────────────────────────
+# ── Empty case (empty DB) ───────────────────────────────────────────────────
 
 class TestEmptyRepo:
     def test_empty_sources(self):
@@ -298,12 +298,12 @@ class TestEmptyRepo:
             app.dependency_overrides.clear()
 
 
-# ── Pagination-Validierung (MINOR E) ────────────────────────────────────────
+# ── Pagination validation (MINOR E) ─────────────────────────────────────────
 
 class TestPaginationValidation:
     """
-    limit/offset werden ueber FastAPI Query-Parameter validiert.
-    Negative Werte und limit=0 erzeugen 422 Unprocessable Entity.
+    limit/offset are validated via FastAPI query parameters.
+    Negative values and limit=0 produce 422 Unprocessable Entity.
     """
 
     def test_stations_limit_negative_rejected(self, client: TestClient):
@@ -335,13 +335,13 @@ class TestPaginationValidation:
         assert resp.status_code == 422
 
 
-# ── Sortierreihenfolge (MAJOR B) ────────────────────────────────────────────
+# ── Sort order (MAJOR B) ────────────────────────────────────────────────────
 
 class TestSortOrder:
     """
-    InMemoryRepository sortiert identisch zu DbRepository:
-    - stations: nach id aufsteigend
-    - measurements: nach zeitstempel absteigend
+    InMemoryRepository sorts identically to DbRepository:
+    - stations: by id ascending
+    - measurements: by zeitstempel descending
     """
 
     def test_stations_sorted_by_id_asc(self, client: TestClient):
@@ -361,11 +361,11 @@ class TestSortOrder:
 
 # ── /stations/{id}/baseline, /classification, /duplicates ────────────────────
 
-# Eigene Fixture: zwei Stationen sehr nah beieinander (Berlin-Mitte, ~13 m)
-# + 10 Messungen in den letzten 20 Tagen fuer eine gueltige Basislinie.
+# Separate fixture: two stations very close together (Berlin-Mitte, ~13 m)
+# + 10 measurements in the last 20 days for a valid baseline.
 
 def _iso(days_ago: int, hour: int = 10) -> str:
-    """ISO-Zeitstempel `days_ago` Tage vor heute (deterministisch im 30-Tage-Fenster)."""
+    """ISO timestamp `days_ago` days before today (deterministic in the 30-day window)."""
     return (datetime.now(timezone.utc) - timedelta(days=days_ago)).replace(
         hour=hour, minute=0, second=0, microsecond=0
     ).isoformat()
@@ -383,14 +383,14 @@ DETAIL_SOURCES = [
 DETAIL_STATIONS = [
     # Station 1: Berlin-Mitte
     StationRead(id=1, source_id="bfs_odl", name="Berlin-Mitte", lat=52.52, lon=13.405, aktiv=True, hoehe=34.0),
-    # Station 2: ~13 m entfernt (gleicher_ort + koordinaten_nah)
+    # Station 2: ~13 m away (gleicher_ort + koordinaten_nah)
     StationRead(id=2, source_id="bfs_odl", name="Berlin-Naehe", lat=52.5201, lon=13.4051, aktiv=True, hoehe=35.0),
-    # Station 3: weit weg (Hamburg) — kein Duplikat
+    # Station 3: far away (Hamburg) — not a duplicate
     StationRead(id=3, source_id="bfs_odl", name="Hamburg", lat=53.55, lon=9.99, aktiv=True),
 ]
 
 DETAIL_MEASUREMENTS = [
-    # 10 Messungen fuer Station 1 in den letzten 20 Tagen (>= 7 Werte => gueltige Basislinie)
+    # 10 measurements for station 1 in the last 20 days (>= 7 values => valid baseline)
     *[
         MeasurementRead(
             id=i + 1, station_id=1, zeitstempel=_iso(20 - i),
@@ -400,7 +400,7 @@ DETAIL_MEASUREMENTS = [
         )
         for i in range(10)
     ],
-    # 2 Messungen fuer Station 2
+    # 2 measurements for station 2
     MeasurementRead(
         id=101, station_id=2, zeitstempel=_iso(1),
         rohwert=0.12, roheinheit="µSv/h", wert_usvh=0.12, einheit_usvh="µSv/h",
@@ -440,14 +440,14 @@ class TestStationBaseline:
             assert key in data
 
     def test_baseline_valid_values(self, detail_client: TestClient):
-        """Station 1 hat 10 Werte im Fenster => gueltige Basislinie."""
+        """Station 1 has 10 values in the window => valid baseline."""
         data = detail_client.get("/api/v1/stations/1/baseline").json()
         assert data["n_werte"] >= 7
         assert data["median_30d"] is not None
         assert data["mad_30d"] is not None
 
     def test_baseline_no_data(self, detail_client: TestClient):
-        """Station 3 hat keine Messungen => n_werte=0, median None."""
+        """Station 3 has no measurements => n_werte=0, median None."""
         data = detail_client.get("/api/v1/stations/3/baseline").json()
         assert data["n_werte"] == 0
         assert data["median_30d"] is None
@@ -470,14 +470,14 @@ class TestStationClassification:
             assert key in data
 
     def test_classification_valid_einstufung(self, detail_client: TestClient):
-        """Station 1 hat gueltige Basislinie => eine der 5 Einstufungen."""
+        """Station 1 has a valid baseline => one of the 5 classifications."""
         data = detail_client.get("/api/v1/stations/1/classification").json()
         assert data["einstufung"] in {
             "normal", "leicht_erhoeht", "deutlich_erhoeht", "stark_erhoeht", "keine_aussage"
         }
 
     def test_classification_no_data_keine_aussage(self, detail_client: TestClient):
-        """Station 3 ohne Messungen => keine_aussage."""
+        """Station 3 without measurements => keine_aussage."""
         data = detail_client.get("/api/v1/stations/3/classification").json()
         assert data["einstufung"] == "keine_aussage"
 
@@ -493,7 +493,7 @@ class TestStationDuplicates:
         assert isinstance(resp.json(), list)
 
     def test_duplicates_finds_near_station(self, detail_client: TestClient):
-        """Station 1 + 2 sind ~13 m entfernt => Duplikat (gleicher_ort)."""
+        """Stations 1 + 2 are ~13 m apart => duplicate (gleicher_ort)."""
         data = detail_client.get("/api/v1/stations/1/duplicates").json()
         assert len(data) >= 1
         partner_ids = {d["station_a"] for d in data} | {d["station_b"] for d in data}
@@ -509,7 +509,7 @@ class TestStationDuplicates:
                 assert key in first
 
     def test_duplicates_far_station_empty(self, detail_client: TestClient):
-        """Station 3 (Hamburg) hat keine nahen Stationen => leere Liste."""
+        """Station 3 (Hamburg) has no nearby stations => empty list."""
         data = detail_client.get("/api/v1/stations/3/duplicates").json()
         assert data == []
 
@@ -519,13 +519,13 @@ class TestStationDuplicates:
 
 
 def _kartenwerte(repo: InMemoryRepository, station_id: int) -> list[float]:
-    """Alle Werte, die die Karte für eine Station als Anzeigewert zulässt."""
+    """All values that the map allows as the display value for a station."""
     seit = datetime(2000, 1, 1, tzinfo=timezone.utc)
     return [w for _, _, w in repo._karte_werte(seit).get(station_id, [])]
 
 
 def test_zukunftsstempel_zaehlen_nicht_als_messwert():
-    """Safecast liefert Zeitstempel bis 2029; die sind nie 'neuester Wert'."""
+    """Safecast delivers timestamps up to 2029; these are never the 'latest value'."""
     zukunft = MeasurementRead(
         id=99, station_id=1, zeitstempel="2029-01-01T00:00:00+00:00",
         rohwert=9.9, roheinheit="µSv/h", wert_usvh=9.9, einheit_usvh="µSv/h",
@@ -539,9 +539,9 @@ def test_zukunftsstempel_zaehlen_nicht_als_messwert():
 
 
 def test_stale_und_rejected_sind_nie_letzter_messwert():
-    """Fremdmessgroessen (stale) und rejected_outlier sind nie Anzeigewert
-    (Fix 2026-12-24: vorher waren 15 Stationen mit Temperatur/PM10 als
-    'neuester Messwert' eingestuft worden)."""
+    """Foreign quantities (stale) and rejected_outlier are never the display value
+    (fix 2026-12-24: previously 15 stations with temperature/PM10 had been
+    classified as 'latest reading')."""
     stale = MeasurementRead(
         id=100, station_id=2, zeitstempel="2026-12-05T00:00:00+00:00",
         rohwert=25.5, roheinheit="celcius", wert_usvh=None,
@@ -559,7 +559,7 @@ def test_stale_und_rejected_sind_nie_letzter_messwert():
     )
     assert 25.5 not in _kartenwerte(repo, 2)
     assert 999.0 not in _kartenwerte(repo, 1)
-    # Rohdaten-Ansicht zeigt beide (nur rejected_future_ts ist dort gefiltert).
+    # The raw data view shows both (only rejected_future_ts is filtered there).
     alle_ids = [m.id for m in repo.list_measurements()]
     assert 100 in alle_ids
     assert 101 in alle_ids

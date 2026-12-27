@@ -1,5 +1,5 @@
--- 0006_epa_cpm.sql — CPM-Kanaele der EPA-RadNet-Monitore in eigener Tabelle.
--- Ausfuehrung: psql -d radiationatlas -f 0006_epa_cpm.sql (nach 0005).
+-- 0006_epa_cpm.sql — CPM channels of the EPA RadNet monitors in a separate table.
+-- Usage: psql -d radiationatlas -f 0006_epa_cpm.sql (after 0005).
 
 CREATE TABLE IF NOT EXISTS epa_cpm (
     station_id  bigint      NOT NULL REFERENCES stations (id),

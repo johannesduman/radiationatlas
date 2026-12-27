@@ -19,7 +19,7 @@ appVorbereiten(location.pathname).then((App) => {
       <App />
     </StrictMode>
   );
-  // data-vorab nennt die Adresse, für die das HTML gebaut wurde.
+  // data-vorab names the address for which the HTML was built.
   if (wurzel.dataset.vorab === location.pathname) hydrateRoot(wurzel, app);
   else createRoot(wurzel).render(app);
 });

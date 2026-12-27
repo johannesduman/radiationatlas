@@ -1,16 +1,16 @@
 """
-Konvertierungshilfen fuer die Persistenzgrenze.
+Conversion helpers for the persistence boundary.
 
-Adapter liefern Zeitstempel als ISO-8601-Strings (``str``).
-Das ORM erwartet ``datetime`` mit ``timezone=True``.
-Diese Helfer uebernehmen die Konvertierung robust:
+Adapters deliver timestamps as ISO 8601 strings (``str``).
+The ORM expects ``datetime`` with ``timezone=True``.
+These helpers handle the conversion robustly:
 
-- ``zeitstempel_to_datetime`` — fuer ``MeasurementCreate.zeitstempel``
-  und jedes andere Feld, das einen ISO-String in ein timezone-aware
-  ``datetime`` wandelt.
+- ``zeitstempel_to_datetime`` — for ``MeasurementCreate.zeitstempel``
+  and any other field that converts an ISO string into a timezone-aware
+  ``datetime``.
 
-Gilt ebenso fuer ``StationRead.erste_messung`` / ``letzte_messung``
-(``Optional[str]`` im Schema, ``DateTime(timezone=True)`` im ORM).
+Also applies to ``StationRead.erste_messung`` / ``letzte_messung``
+(``Optional[str]`` in the schema, ``DateTime(timezone=True)`` in the ORM).
 """
 
 from datetime import datetime, timezone
@@ -18,16 +18,16 @@ from typing import Optional
 
 
 def zeitstempel_to_datetime(s: str) -> Optional[datetime]:
-    """Wandelt einen ISO-8601-String in ein timezone-aware datetime.
+    """Converts an ISO 8601 string into a timezone-aware datetime.
 
-    Regeln:
-    - ``Z`` am Ende wird zu ``+00:00`` ersetzt.
-    - String mit Offset (``+HH:MM`` / ``-HH:MM``) wird direkt geparst.
-    - Naiver String (kein Offset, kein Z) wird als UTC interpretiert.
-    - Bei unbrauchbarem String (leer, falsches Format) wird ``None``
-      zurueckgegeben — kein Crash an der Persistenzgrenze.
+    Rules:
+    - A trailing ``Z`` is replaced with ``+00:00``.
+    - A string with an offset (``+HH:MM`` / ``-HH:MM``) is parsed directly.
+    - A naive string (no offset, no Z) is interpreted as UTC.
+    - For an unusable string (empty, wrong format) ``None``
+      is returned — no crash at the persistence boundary.
 
-    Beispiele::
+    Examples::
 
         >>> zeitstempel_to_datetime("2026-12-04T11:40:00Z")
         datetime(2026, 12, 4, 11, 40, tzinfo=timezone.utc)
@@ -45,7 +45,7 @@ def zeitstempel_to_datetime(s: str) -> Optional[datetime]:
     if not s:
         return None
 
-    # "Z" → "+00:00" (fromisoformat versteht "Z" erst ab Python 3.11)
+    # "Z" → "+00:00" (fromisoformat only understands "Z" from Python 3.11 on)
     if s.endswith("Z"):
         s = s[:-1] + "+00:00"
 
@@ -54,7 +54,7 @@ def zeitstempel_to_datetime(s: str) -> Optional[datetime]:
     except (ValueError, TypeError):
         return None
 
-    # Naiv → UTC annehmen
+    # Naive → assume UTC
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
 

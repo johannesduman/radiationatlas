@@ -1,19 +1,19 @@
 """
-Rohdaten-Archiv — speichert jede empfangene Quellen-Antwort.
+Raw data archive — stores every source response received.
 
-Jeder Adapter-Ruf von ``BaseAdapter.fetch()`` liefert die Original-Antwort
-(JSON/XML/CSV/Bytes). ``RawArchiver.archive()`` schreibt sie gzip-komprimiert
-und datumsstrukturiert auf die Platte:
+Every adapter call of ``BaseAdapter.fetch()`` returns the original response
+(JSON/XML/CSV/bytes). ``RawArchiver.archive()`` writes it to disk
+gzip-compressed and structured by date:
 
     <root>/<source_id>/<YYYY-MM-DD>/<HHMMSS>Z_<source_id>.<ext>.gz
 
-Append-only, keine Aufbewahrungsbegrenzung — so bleiben
-die empfangenen Daten nachvollziehbar. Bei mehreren Abrufen derselben
-Sekunde wird ein Zähler angehängt (Kollisionsschutz).
+Append-only, no retention limit — this keeps
+the received data traceable. If there are several fetches in the same
+second, a counter is appended (collision protection).
 
-Schreibfehler (volle Platte, Berechtigungen) werden geloggt und NICHT
-weitergereicht: ein Archivierungsproblem darf den Ingest nicht blockieren
-(die normalisierten Messungen sind das Primärziel; das Archiv ist Bonus).
+Write errors (full disk, permissions) are logged and NOT
+propagated: an archiving problem must not block the ingest
+(the normalized measurements are the primary goal; the archive is a bonus).
 """
 
 import gzip
@@ -24,19 +24,19 @@ from typing import Optional, Union
 
 logger = logging.getLogger(__name__)
 
-# Rohdaten-Typ: httpx liefert str (Text) oder bytes (z. B. EPA Zip-Binär).
+# Raw data type: httpx returns str (text) or bytes (e.g. EPA zip binary).
 RawData = Union[str, bytes]
 
 
 class RawArchiver:
-    """Schreibt Quell-Rohantworten datumsstrukturiert + gzip-komprimiert weg."""
+    """Writes raw source responses to disk, structured by date + gzip-compressed."""
 
     def __init__(self, root: Union[str, Path]) -> None:
         self.root = Path(root)
 
     @staticmethod
     def _detect_ext(raw: RawData, content_type: Optional[str]) -> str:
-        """Erkennt das Format am ersten Zeichen / am Content-Type."""
+        """Detects the format from the first character / the content type."""
         if content_type:
             ct = content_type.lower()
             if "json" in ct:
@@ -47,7 +47,7 @@ class RawArchiver:
                 return "csv"
             if "html" in ct:
                 return "html"
-        # Am ersten Nicht-Whitespace-Zeichen erkennen.
+        # Detect from the first non-whitespace character.
         peek = b""
         if isinstance(raw, str):
             peek = raw.lstrip()[:1].encode("utf-8", "ignore")
@@ -67,16 +67,16 @@ class RawArchiver:
         content_type: Optional[str] = None,
     ) -> Optional[Path]:
         """
-        Archiviert ``raw`` und gibt den Pfad zurück (oder None bei Fehler).
+        Archives ``raw`` and returns the path (or None on error).
 
-        ``source_id`` wird als Verzeichnisname verwendet — nur sichere
-        Zeichen (Bindestrich/Unterstrich/Alphanumerik) erlaubt, um Path
-        Traversal zu verhindern.
+        ``source_id`` is used as a directory name — only safe
+        characters (hyphen/underscore/alphanumeric) are allowed, to prevent path
+        traversal.
         """
         if not source_id or not raw:
             return None
-        # Path-Traversal-Schutz: source_id ist FK aus sources.id, aber
-        # defensiv prüfen (keine ../ oder Slashes).
+        # Path traversal protection: source_id is an FK from sources.id, but
+        # check defensively (no ../ or slashes).
         safe = "".join(c for c in source_id if c.isalnum() or c in "-_")
         if not safe:
             safe = "unknown"
@@ -103,7 +103,7 @@ class RawArchiver:
                            date_dir, exc)
             return None
 
-        # Kollisionsschutz: mehrere Abrufe in derselben Sekunde → Zähler.
+        # Collision protection: several fetches in the same second → counter.
         path = date_dir / fname_base
         counter = 1
         while path.exists():

@@ -1,5 +1,5 @@
 """
-Pydantic-Schema fuer die Einstufung.
+Pydantic schema for the classification.
 """
 
 from typing import Optional
@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 
 class ClassificationRead(BaseModel):
-    """Einstufung eines Messwerts relativ zur Stations-Basislinie."""
+    """Classification of a reading relative to the station baseline."""
 
     station_id: int
     messung_id: Optional[int] = None

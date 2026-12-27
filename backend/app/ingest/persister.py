@@ -1,40 +1,40 @@
 """
-MeasurementPersister — schreibt Adapter-Ergebnisse in die DB.
+MeasurementPersister — writes adapter results to the DB.
 
-Der Scheduler erzeugt je Lauf ein IngestRunRecord und eine
-List[MeasurementCreate]. Der Persister uebernimmt den DB-Schreibpfad in einer
-Transaktion:
+Per run, the scheduler creates an IngestRunRecord and a
+List[MeasurementCreate]. The persister handles the DB write path in one
+transaction:
 
-  1. IngestRun-Zeile anlegen (flush → ingest_run_id)
-  2. einmalig alle vorhandenen (station_id, zeitstempel)-Schluessel des
-     Batch-Zeitraums vorladen (ein SELECT statt N Einzelqueries)
-  3. je Measurement: INSERT ... ON CONFLICT (station_id, zeitstempel,
-     source_id) DO UPDATE — ersetzt seit 2026-12-24 die Query-first-Logik.
-     Damals war sessionmaker(autoflush=False) dafuer verantwortlich, dass
-     der Dedup-Lookup noch nicht geflushte Inserts desselben Batches nicht
-     sah → 2.444 doppelte BfS-Zeilen.
-     ON CONFLICT ist race-sicher und braucht den Prefetch nur fuer die
-     neu/aktualisiert-Zaehler.
-  4. IngestRun.anzahl_neu / anzahl_aktualisiert / anzahl_uebersprungen setzen
-  5. commit, danach ggf. Mail-Alarm ueber NEUE rejected_outlier-Zeilen
-     (app/ingest/mailer.py; fire-and-forget, nie fatal fuer den Ingest).
+  1. Create the IngestRun row (flush → ingest_run_id)
+  2. preload all existing (station_id, zeitstempel) keys of the
+     batch period once (one SELECT instead of N individual queries)
+  3. per measurement: INSERT ... ON CONFLICT (station_id, zeitstempel,
+     source_id) DO UPDATE — replaces the query-first logic since 2026-12-24.
+     Back then, sessionmaker(autoflush=False) was the reason that
+     the dedup lookup did not see inserts of the same batch that had not
+     been flushed yet → 2,444 duplicate BfS rows.
+     ON CONFLICT is race-safe and needs the prefetch only for the
+     new/updated counters.
+  4. Set IngestRun.anzahl_neu / anzahl_aktualisiert / anzahl_uebersprungen
+  5. commit, then a mail alarm about NEW rejected_outlier rows if applicable
+     (app/ingest/mailer.py; fire-and-forget, never fatal for the ingest).
 
-Messungen ohne station_id (NOT NULL) oder ohne gueltigen Zeitstempel werden
-uebersprungen und im Zaehler anzahl_uebersprungen gefuehrt — vorher war ein
-solcher Lauf (z. B. EPA RadNet ohne Stationskoordinaten) aeusserlich
-„erfolgreich" mit 0/0 und der Totalausfall unsichtbar.
+Measurements without station_id (NOT NULL) or without a valid timestamp are
+skipped and tracked in the counter anzahl_uebersprungen — previously, such a
+run (e.g. EPA RadNet without station coordinates) was outwardly
+"successful" with 0/0 and the total failure was invisible.
 
-Voraussetzung: UNIQUE-Index uq_measurements_station_zeit_source aus
-Migration 0005 (sonst wirft ON CONFLICT beim Start).
+Prerequisite: UNIQUE index uq_measurements_station_zeit_source from
+migration 0005 (otherwise ON CONFLICT raises at startup).
 
-Transaktion: persist() nutzt die uebergebene Session und committed sie.
-Der Aufrufer oeffnet/schliesst die Session und sorgt fuer rollback bei Fehlern
-ausserhalb von persist() (z. B. wenn adapter.run() selbst scheitert).
+Transaction: persist() uses the session passed in and commits it.
+The caller opens/closes the session and takes care of the rollback on errors
+outside of persist() (e.g. if adapter.run() itself fails).
 
-Synchron: persist() ist sync (SQLAlchemy sync). Der Scheduler ruft es aus dem
-async-Kontext heraus auf — fuer stuendlichen Ingest mit wenigen Tausend
-Messungen ist das kurze Blockieren akzeptabel; ein Thread-Offload ist eine
-spaetere Optimierung.
+Synchronous: persist() is sync (SQLAlchemy sync). The scheduler calls it from the
+async context — for hourly ingest with a few thousand
+measurements the brief blocking is acceptable; a thread offload is a
+later optimization.
 """
 
 import logging
@@ -47,7 +47,7 @@ from app.schemas.measurement import MeasurementCreate
 
 logger = logging.getLogger(__name__)
 
-# Felder, die bei einem Update eines vorhandenen Messwerts ueberschrieben werden
+# Fields that are overwritten when an existing reading is updated
 _UPDATE_FIELDS = (
     "rohwert",
     "roheinheit",
@@ -59,7 +59,7 @@ _UPDATE_FIELDS = (
 
 
 class MeasurementPersister(Protocol):
-    """Schnittstelle: schreibt Lauf + Messungen und fuellt die echten Zaehler."""
+    """Interface: writes run + measurements and fills in the real counters."""
 
     def persist(
         self,
@@ -72,7 +72,7 @@ class MeasurementPersister(Protocol):
 
 
 class DbPersister:
-    """Produktions-Persister gegen PostGIS (sync SQLAlchemy)."""
+    """Production persister against PostGIS (sync SQLAlchemy)."""
 
     def __init__(self, session_factory: Callable[[], Session]) -> None:
         self._session_factory = session_factory
@@ -82,7 +82,7 @@ class DbPersister:
         return self._session_factory
 
     def open_session(self) -> Session:
-        """Oeffnet eine neue Session. Aufrufer schliesst sie."""
+        """Opens a new session. The caller closes it."""
         return self._session_factory()
 
     def persist(
@@ -112,12 +112,12 @@ class DbPersister:
             http_status=run.http_status,
         )
         session.add(orm_run)
-        session.flush()  # sorgt fuer orm_run.id
+        session.flush()  # makes orm_run.id available
         run_id = orm_run.id
 
-        # Vorbereitung: Zeitstempel konvertieren, ungueltige zaehlen als
-        # uebersprungen. Nur Messungen mit station_id + gueltigem ts kommen
-        # in den Batch.
+        # Preparation: convert timestamps, count invalid ones as
+        # skipped. Only measurements with station_id + valid ts go
+        # into the batch.
         batch: List[Tuple[int, Any, MeasurementCreate]] = []
         uebersprungen = 0
         for m in measurements:
@@ -130,7 +130,7 @@ class DbPersister:
                 continue
             batch.append((m.station_id, ts, m))
 
-        # Einmalig vorhandene Schluessel vorladen (fuer die Zaehler).
+        # Preload existing keys once (for the counters).
         vorhanden: set = set()
         if batch:
             min_ts = min(ts for _, ts, _ in batch)
@@ -198,7 +198,7 @@ class DbPersister:
         run.anzahl_aktualisiert = aktualisiert
         run.anzahl_uebersprungen = uebersprungen
 
-        # Mail-Alarm ueber neue rejected_outlier — nach commit, nie fatal.
+        # Mail alarm about new rejected_outlier — after commit, never fatal.
         if neue_outlier:
             self._alarmiere_outlier(source_id, neue_outlier, session)
 
@@ -210,10 +210,10 @@ class DbPersister:
         outliers: List[MeasurementCreate],
         session: Session,
     ) -> None:
-        """Sendet eine Mail je Lauf mit allen NEUEN rejected_outlier-Zeilen.
+        """Sends one mail per run with all NEW rejected_outlier rows.
 
-        Fire-and-forget: jeder Fehler wird geloggt, der Ingest laeuft weiter.
-        Stationnamen werden aus der DB geholt (Best-Effort, sonst station_id).
+        Fire-and-forget: every error is logged, the ingest continues.
+        Station names are fetched from the DB (best effort, otherwise station_id).
         """
         from app.ingest.mailer import sende_outlier_alarm
 

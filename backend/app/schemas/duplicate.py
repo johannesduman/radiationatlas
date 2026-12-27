@@ -1,5 +1,5 @@
 """
-Pydantic-Schema fuer duplicate_links.
+Pydantic schema for duplicate_links.
 """
 
 from datetime import datetime
@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 
 class DuplicateLinkCreate(BaseModel):
-    """Von der Duplikat-Erkennung erzeugt."""
+    """Created by the duplicate detection."""
 
     station_a: int
     station_b: int
@@ -19,7 +19,7 @@ class DuplicateLinkCreate(BaseModel):
 
 
 class DuplicateLinkRead(BaseModel):
-    """Von der API zurueckgegeben."""
+    """Returned by the API."""
 
     id: int
     station_a: int

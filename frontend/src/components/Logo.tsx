@@ -1,4 +1,4 @@
-/** „Globus mit Ausschlag": folgt dem Farbschalter der Seite (--logo-grau, --logo-akzent). */
+/** "Globe with spike": follows the page's color switch (--logo-grau, --logo-akzent). */
 export function Logo() {
   return (
     <svg className="logo" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">

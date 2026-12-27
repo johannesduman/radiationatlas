@@ -1,23 +1,23 @@
 """
-STUK/FMI-Adapter fuer RadiationAtlas.
+STUK/FMI adapter for RadiationAtlas.
 
-Quelle: Säteilyturvakeskus (STUK) / Ilmatieteen laitos (FMI), Finnland.
-Endpunkt: WFS 2.0.0 — storedquery stuk::observations::external-radiation::latest::simple
+Source: Säteilyturvakeskus (STUK) / Ilmatieteen laitos (FMI), Finland.
+Endpoint: WFS 2.0.0 — storedquery stuk::observations::external-radiation::latest::simple
 
-Einheiten-Ableitung (aus sources.yaml, Feld ``hinweis``):
-    Das XML enthaelt *kein* explizites Einheiten-Feld. Die Einheit µSv/h ist
-    aus dem FMI-Dokumentationstitel „dose rate of external radiation" und der
-    Wertelage (typisch 0.05–0.30, entsprechend dem finnischen Hintergrund)
-    als µSv/h abgeleitet. Siehe sources.yaml id:stuk_fmi, Felder ``einheit``
-    und ``hinweis``.
+Unit derivation (from sources.yaml, field ``hinweis``):
+    The XML contains *no* explicit unit field. The unit µSv/h is
+    derived from the FMI documentation title "dose rate of external radiation" and
+    the range of the values (typically 0.05–0.30, matching the Finnish background).
+    See sources.yaml id:stuk_fmi, fields ``einheit``
+    and ``hinweis``.
 
-CRS-Hinweis:
-    STUK/FMI liefert Koordinaten in EPSG:4258 (ETRS89). Die Datenbank-Spalte
-    verwendet EPSG:4326 (WGS84). In Europa sind beide Referenzsysteme
-    praktisch identisch (Abweichung < 1 m). Eine explizite
-    Konversion findet nicht statt.
+CRS note:
+    STUK/FMI provides coordinates in EPSG:4258 (ETRS89). The database column
+    uses EPSG:4326 (WGS84). In Europe the two reference systems are
+    practically identical (deviation < 1 m). No explicit
+    conversion takes place.
 
-Lizenz: CC BY 4.0 (https://en.ilmatieteenlaitos.fi/open-data-licence)
+License: CC BY 4.0 (https://en.ilmatieteenlaitos.fi/open-data-licence)
 """
 
 from typing import Any, Dict, List
@@ -28,14 +28,14 @@ from app.adapters.base import BaseAdapter
 from app.schemas.measurement import MeasurementCreate
 from app.schemas.station import StationCreate
 
-# WFS-2.0- und GML-3.2-Namespaces
+# WFS 2.0 and GML 3.2 namespaces
 NS = {
     "wfs": "http://www.opengis.net/wfs/2.0",
     "gml": "http://www.opengis.net/gml/3.2",
     "BsWfs": "http://xml.fmi.fi/schema/wfs/2.0",
 }
 
-# Default-Endpoint aus sources.yaml (id: stuk_fmi)
+# Default endpoint from sources.yaml (id: stuk_fmi)
 DEFAULT_ENDPOINT = (
     "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0"
     "&request=GetFeature"
@@ -48,43 +48,43 @@ DOSIS_PARAMETER = "DR_PT10M_avg"
 
 class StukFmiAdapter(BaseAdapter):
     """
-    Adapter fuer STUK/FMI-WFS-Daten (Finnland, externe Strahlung).
+    Adapter for STUK/FMI WFS data (Finland, external radiation).
 
-    Parst WFS-2.0-GML-XML in Roh-Messungen und normalisiert sie zu
-    MeasurementCreate. Die Werte liegen bereits in µSv/h vor.
+    Parses WFS 2.0 GML XML into raw measurements and normalizes them to
+    MeasurementCreate. The values are already in µSv/h.
     """
 
     source_id: str = "stuk_fmi"
     endpoint: str = DEFAULT_ENDPOINT
 
-    # fetch() wird von BaseAdapter geerbt — kein redundanter Override noetig.
+    # fetch() is inherited from BaseAdapter — no redundant override needed.
 
     def parse(self, raw: Any) -> List[Dict[str, Any]]:
         """
-        Parst WFS-2.0-GML-XML in eine Liste von Roh-Messungen.
+        Parses WFS 2.0 GML XML into a list of raw measurements.
 
-        Jedes ``wfs:member`` enthaelt ein ``BsWfs:BsWfsElement`` mit:
+        Each ``wfs:member`` contains a ``BsWfs:BsWfsElement`` with:
         - ``BsWfs:Location`` / ``gml:Point`` / ``gml:pos`` (lat lon, EPSG:4258)
         - ``BsWfs:Time`` (ISO-8601)
-        - ``BsWfs:ParameterName`` (z. B. DR_PT10M_avg)
-        - ``BsWfs:ParameterValue`` (float, z. B. 0.108)
+        - ``BsWfs:ParameterName`` (e.g. DR_PT10M_avg)
+        - ``BsWfs:ParameterValue`` (float, e.g. 0.108)
 
-        Gibt ein Dict je Feature zurueck.
+        Returns one dict per feature.
         """
         if isinstance(raw, str):
             raw_bytes = raw.encode("utf-8")
         else:
             raw_bytes = raw
 
-        # Leerer Body — kein XML zum Parsen, konsistent mit BfS-Verhalten.
+        # Empty body — no XML to parse, consistent with BfS behavior.
         if not raw_bytes or not raw_bytes.strip():
             return []
 
         try:
             root = ET.fromstring(raw_bytes)
         except ET.ParseError:
-            # Defusedxml wirft bei ungueltigem XML eine ParseError.
-            # Leere Liste statt Crash — konsistent mit BfS-Adapter.
+            # Defusedxml raises a ParseError on invalid XML.
+            # Empty list instead of a crash — consistent with the BfS adapter.
             return []
 
         results: List[Dict[str, Any]] = []
@@ -94,7 +94,7 @@ class StukFmiAdapter(BaseAdapter):
             if element is None:
                 continue
 
-            # Koordinaten aus gml:pos
+            # Coordinates from gml:pos
             location = element.find("BsWfs:Location", NS)
             lat: float | None = None
             lon: float | None = None
@@ -108,7 +108,7 @@ class StukFmiAdapter(BaseAdapter):
                             lat = float(parts[0])
                             lon = float(parts[1])
 
-            # Zeit
+            # Time
             time_el = element.find("BsWfs:Time", NS)
             zeitstempel = time_el.text.strip() if time_el is not None and time_el.text else ""
 
@@ -127,15 +127,15 @@ class StukFmiAdapter(BaseAdapter):
                 else ""
             )
 
-            # Fehlender oder leerer ParameterValue: Feature ueberspringen.
-            # Ein Default "0" wuerde eine nicht-existente Messung vortaeuschen.
-            # Ohne Messwert gibt es nichts zu normalisieren.
+            # Missing or empty ParameterValue: skip the feature.
+            # A default of "0" would fake a non-existent measurement.
+            # Without a reading there is nothing to normalize.
             if not parameter_value_str:
                 continue
 
-            # Nur die Dosisleistung uebernehmen. DRS1_PT10M_avg ist laut
-            # FMI-Metadaten "Relative uncertainty", keine Messung — gespeichert
-            # wuerde sie den Messwert derselben Station/Zeit ueberschreiben.
+            # Only take the dose rate. According to the FMI metadata, DRS1_PT10M_avg is
+            # "Relative uncertainty", not a measurement — if stored,
+            # it would overwrite the reading of the same station/time.
             if parameter_name != DOSIS_PARAMETER:
                 continue
 
@@ -153,12 +153,12 @@ class StukFmiAdapter(BaseAdapter):
 
     def extract_stations(self, parsed: List[Dict[str, Any]]) -> List[StationCreate]:
         """
-        Extrahiert eindeutige Stationen aus STUK-Roh-Messungen.
+        Extracts unique stations from raw STUK measurements.
 
-        STUK/FMI liefert im Simple-Format keine Stations-ID und keinen Namen,
-        nur Koordinaten (lat/lon, EPSG:4258). Station_key = formatierter
-        Koordinaten-String. Mehrere Messungen pro Station (verschiedene
-        Zeiten/Parameter) werden ueber den Schluessel dedupliziert.
+        In the simple format, STUK/FMI provides no station ID and no name,
+        only coordinates (lat/lon, EPSG:4258). Station_key = formatted
+        coordinate string. Multiple measurements per station (different
+        times/parameters) are deduplicated via the key.
         """
         seen = set()
         stations: List[StationCreate] = []
@@ -184,18 +184,18 @@ class StukFmiAdapter(BaseAdapter):
 
     def normalize(self, raw_measurement: Any) -> MeasurementCreate:
         """
-        Normalisiert eine Roh-Messung zu MeasurementCreate.
+        Normalizes a raw measurement to MeasurementCreate.
 
         - rohwert = float(ParameterValue)
-        - roheinheit = "µSv/h" (aus FMI-Doku abgeleitet, nicht im XML)
-        - wert_usvh = rohwert (bereits µSv/h, Faktor 1:1)
+        - roheinheit = "µSv/h" (derived from the FMI docs, not in the XML)
+        - wert_usvh = rohwert (already µSv/h, factor 1:1)
         - qualitaetsflag = "raw_ok"
         - messgroesse = "Dosisleistung externer Strahlung (<parameter_name> = 10-Min-Mittel)"
-          Der Parameter-Name wird dynamisch eingesetzt (DR_PT10M_avg oder
-          DRS1_PT10M_avg), damit die Messgroesse zum echten Parameter passt.
+          The parameter name is inserted dynamically (DR_PT10M_avg or
+          DRS1_PT10M_avg) so that the measured quantity matches the actual parameter.
         - source_id = "stuk_fmi"
-        - station_key = Koordinaten-String (keine Stations-ID im Simple-Format);
-          der Resolver traegt station_id ein.
+        - station_key = coordinate string (no station ID in the simple format);
+          the resolver fills in station_id.
         """
         rohwert = float(raw_measurement["parameter_value"])
         zeitstempel = raw_measurement["time"]

@@ -1,9 +1,9 @@
 /**
- * Stationsdetail (/station/:id).
+ * Station detail (/station/:id).
  *
- * Offene Seitenstruktur mit feinen 1px-Trennlinien statt verschachtelter Cards:
- * Kopfzeile → 4er-Kennzahlenband → 30-Tage-Verlauf → zweispaltige Quellen- & Lizenz-Sektion.
- * Deckt Loading, Success/Normal, Warning (> 50 µSv/h / Verlauf fehlt) und Error sauber ab.
+ * Open page structure with fine 1px dividers instead of nested cards:
+ * header → band of 4 key figures → 30-day history → two-column source & license section.
+ * Cleanly covers Loading, Success/Normal, Warning (> 50 µSv/h / history missing) and Error.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -190,9 +190,9 @@ export function Stationsdetail() {
         <p className="seite-meta">{metaStuecke.join(" · ")}</p>
       </div>
 
-      {/* Offenes Kennzahlenband mit vertikalen 1px-Linien */}
+      {/* Open key figure band with vertical 1px lines */}
       <div className="kpi-streifen">
-        {/* .card bleibt für Kompatibilität mit Tests; optisch eine offene Zelle. */}
+        {/* .card remains for compatibility with tests; visually an open cell. */}
         <div className="kpi-zelle card">
           <span className="kpi-label">{t("detail.aktueller")}</span>
           <p className="kpi-wert einheit">
@@ -241,7 +241,7 @@ export function Stationsdetail() {
         </StatusHinweis>
       )}
 
-      {/* 30-Tage-Verlauf direkt auf der offenen Fläche */}
+      {/* 30-day history directly on the open surface */}
       {aktuell && (
         <section className="seite-band" aria-labelledby="verlauf-titel">
           <h2 id="verlauf-titel">{t("detail.diagramm.titel")}</h2>
@@ -261,7 +261,7 @@ export function Stationsdetail() {
         </section>
       )}
 
-      {/* Quelle / Lizenz / Attribution zweispaltig mit feiner Trennlinie */}
+      {/* Source / license / attribution in two columns with a fine divider */}
       <section className="seite-band" aria-labelledby="quelle-titel">
         <h2 id="quelle-titel">{t("detail.quelle.titel")}</h2>
         {source ? (

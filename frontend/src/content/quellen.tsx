@@ -1,6 +1,6 @@
 /**
- * Quellenvermerke je Quelle und die amtliche Stelle des
- * Landes. Links als [Text](Adresse).
+ * Attribution notices per source and the official authority of the
+ * country. Links as [Text](Adresse).
  */
 import type { Locale } from "../i18n";
 
@@ -9,7 +9,7 @@ const DL = "[dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)";
 const CCBY = "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)";
 const OGL = "[Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)";
 const HC = "https://open.canada.ca/data/en/dataset/f0d1c3a9-cf78-4b07-af55-9e8d4303449e";
-// Pflichtsätze für Taiwan: in beiden Sprachen im Originalwortlaut. Jahr jährlich anpassen.
+// Mandatory sentences for Taiwan: original wording in both languages. Adjust the year annually.
 const TW = "Radiation Monitoring Center, Nuclear Safety Commission 2026, [Environmental Radiation Monitoring](https://data.gov.tw/dataset/119233). The Open Data is made available to the public under the Open Government Data License, User can make use of it when complying to the condition and obligation of its terms. Open Government Data License: [https://data.gov.tw/license](https://data.gov.tw/license).";
 
 export const VERMERK: Record<string, Record<Locale, string>> = {
@@ -39,7 +39,7 @@ export const VERMERK: Record<string, Record<Locale, string>> = {
   },
 };
 
-/** Kurzname der Lizenz für die Stationskarte. */
+/** Short name of the license for the station card. */
 export const LIZENZ_KURZ: Record<string, string> = {
   bfs_odl: "dl-de/by-2-0",
   stuk_fmi: "CC BY 4.0",
@@ -57,8 +57,8 @@ interface QuelleText {
 }
 
 /**
- * Sprachabhängige Anzeigenamen für Registerfelder aus sources.yaml, damit auf
- * der englischen Seite keine deutschen Reste und keine internen Notizen erscheinen.
+ * Language-dependent display names for register fields from sources.yaml, so that
+ * no German remnants and no internal notes appear on the English page.
  */
 export const QUELLE_TEXT: Record<string, Record<Locale, QuelleText>> = {
   bfs_odl: {
@@ -167,7 +167,7 @@ export function quelleFeld(
   return QUELLE_TEXT[source.id]?.[locale]?.[feld] ?? (source[feld] ?? null);
 }
 
-/** Amtliche Stelle des Landes. Bürgernetze haben keine: dann die Übersichtsseite. */
+/** Official authority of the country. Citizen networks have none: then the overview page. */
 export const AMT: Record<string, Record<Locale, { name: string; url: string }>> = {
   bfs_odl: {
     de: { name: "BfS ODL-Info", url: "https://odlinfo.bfs.de/ODL/DE/home/home_node.html" },
@@ -191,7 +191,7 @@ export const AMT: Record<string, Record<Locale, { name: string; url: string }>> 
   },
 };
 
-/** Text mit [Text](Adresse) als Elemente. */
+/** Text with [Text](Adresse) as elements. */
 export function mitLinks(text: string) {
   return text.split(/(\[[^\]]+\]\([^)]+\))/).map((teil, i) => {
     const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(teil);

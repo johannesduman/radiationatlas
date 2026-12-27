@@ -7,13 +7,13 @@ const BASIS = "https://eigene.seite/";
 const stil = (modus: "hell" | "dunkel", locale: "de" | "en") =>
   kartenStil({ modus, locale, ansicht: "veraenderung", auswahl: null, basis: BASIS });
 
-// Dateiliste über Vite statt node:fs: das Projekt hat keine Node-Typen.
+// File list via Vite instead of node:fs: the project has no Node types.
 const SCHRIFTEN = Object.keys(import.meta.glob("/public/schriften/**/0-255.pbf", { query: "?url" }));
 
 describe("kartenStil", () => {
   it.each([["hell", "en"], ["dunkel", "de"]] as const)("%s/%s: keine fremden Adressen", (modus, locale) => {
     const s = stil(modus, locale);
-    for (const q of Object.values(s.sources)) delete (q as { attribution?: string }).attribution; // nur Links zum Anklicken
+    for (const q of Object.values(s.sources)) delete (q as { attribution?: string }).attribution; // only links to click on
     const adressen = JSON.stringify(s).match(/[a-z]+:\/\/[^"]*/g) ?? [];
     expect(adressen.length).toBeGreaterThan(0);
     for (const a of adressen) expect(a.startsWith(BASIS) || a.startsWith("pmtiles:///")).toBe(true);
@@ -56,7 +56,7 @@ describe("punkte", () => {
     expect(fc.features.map((f) => f.properties.raute)).toEqual([false, true, true]);
     expect(fc.features[0].properties.text).toBe("+20%");
     expect(fc.features[2].properties).not.toHaveProperty("v");
-    // In der Ansicht µSv/h werden CPM-Stationen ausgeblendet.
+    // In the µSv/h view, CPM stations are hidden.
     expect(punkte([station({ cpm: true, wert: 33 })], "messwert", "en").features).toEqual([]);
     expect(punkte([station({ wert: 0.12 })], "messwert", "en").features[0].properties).toMatchObject({ text: "0.120" });
   });

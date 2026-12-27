@@ -1,6 +1,6 @@
 """
-Tabelle: duplicate_links
-Verknuepfung von Duplikat-Stationen.
+Table: duplicate_links
+Links between duplicate stations.
 typ: gleicher_ort | werte_ueberlappend | koordinaten_nah
 """
 

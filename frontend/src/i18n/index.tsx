@@ -1,19 +1,19 @@
 /**
- * i18n — einfaches Dictionary (keine Library).
+ * i18n — simple dictionary (no library).
  *
- * WARUM: Vite+React SPA ohne Next.js; für ~5 Seiten mit statischem Text
- * reicht ein eigener Context + Hook + JSON-Dictionaries. Keine neue
- * Dependency (passt zur Selbsthost-Philosophie). EN ist Standard, DE dazu.
+ * WHY: Vite+React SPA without Next.js; for ~5 pages with static text,
+ * our own context + hook + JSON dictionaries are enough. No new
+ * dependency (fits the self-hosting philosophy). EN is the default, DE in addition.
  *
- * Nutzung in Komponenten:
+ * Usage in components:
  *   const { t, locale } = useI18n();
  *   <h1>{t("methodik.titel")}</h1>
  *   {t("quellen.aktive.titel", { n: 5 })}  → "Aktive Quellen (5)"
  *
- * Fallback-Reihenfolge: aktuelle Locale → DE → Roh-Key (fallthrough,
- * damit fehlende Keys im UI sichtbar sind und nicht stillschweigend leer).
+ * Fallback order: current locale → DE → raw key (fallthrough,
+ * so that missing keys are visible in the UI and not silently empty).
  *
- * Die Sprache kommt aus der Adresse (/de/… ist Deutsch), siehe seiten.ts.
+ * The language comes from the address (/de/… is German), see seiten.ts.
  */
 import {
   createContext,
@@ -33,19 +33,19 @@ const DICTS: Record<Locale, Record<string, string>> = { de, en };
 
 interface I18nContextValue {
   locale: Locale;
-  /** Übersetzt einen Key mit optionaler {var}-Interpolation. */
+  /** Translates a key with optional {var} interpolation. */
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function I18nProvider({ locale = "en", children }: { locale?: Locale; children: ReactNode }) {
-  // einstufung.ts (reine Funktionen, ohne React-Zugang) über die Locale
-  // informieren. Schon beim Rendern: Ein Effekt käme erst nach den Kindern dran,
-  // und deren Labels blieben in der alten Sprache stehen.
+  // Inform einstufung.ts (pure functions, without React access) about the
+  // locale. Already during rendering: an effect would only run after the children,
+  // and their labels would remain in the old language.
   setEinstufungLocale(locale);
 
-  // <html lang> synchron halten (Screenreader). Titel setzt das Layout je Seite.
+  // Keep <html lang> in sync (screen readers). The layout sets the title per page.
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);

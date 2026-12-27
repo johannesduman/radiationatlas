@@ -1,19 +1,19 @@
 """
-Mailer — versendet Alarm-Mails ueber SMTP.
+Mailer — sends alarm mails via SMTP.
 
-Anwendungsfall: der Persister meldet je Lauf alle NEUEN
-rejected_outlier-Messungen per Mail (Schwelle 50 µSv/h).
+Use case: per run, the persister reports all NEW
+rejected_outlier measurements by mail (threshold 50 µSv/h).
 
-Sicherheit:
-- Empfaenger sind NUR die in RADAR_ALERT_RECIPIENTS genannten Adressen.
-  sende_mail() verweigert jeden anderen Empfaenger mit ValueError, vor
-  jeglichem SMTP-Kontakt.
-- Absender/Login liegt in den Umgebungsvariablen RADAR_SMTP_* (siehe
-  app/config.py) — Zugangsdaten nie im Code/Repo.
-- Ohne SMTP-Konfiguration oder Empfaenger (Tests/DEV) wird nichts gesendet
-  und kein Fehler geworfen (disabled-Modus).
-- Fire-and-forget: SMTP-Fehler werden geloggt, der Ingest bricht nie wegen
-  einer Mail ab.
+Security:
+- Recipients are ONLY the addresses listed in RADAR_ALERT_RECIPIENTS.
+  sende_mail() refuses any other recipient with a ValueError, before
+  any SMTP contact.
+- Sender/login is in the environment variables RADAR_SMTP_* (see
+  app/config.py) — credentials never in code/repo.
+- Without SMTP configuration or recipients (tests/DEV), nothing is sent
+  and no error is raised (disabled mode).
+- Fire-and-forget: SMTP errors are logged, the ingest never aborts because
+  of a mail.
 """
 
 import logging
@@ -28,19 +28,19 @@ logger = logging.getLogger(__name__)
 
 
 def erlaubte_empfaenger() -> List[str]:
-    """Adressen aus RADAR_ALERT_RECIPIENTS (durch Komma getrennt)."""
+    """Addresses from RADAR_ALERT_RECIPIENTS (separated by commas)."""
     return [a.strip() for a in settings.alert_recipients.split(",") if a.strip()]
 
 
 def _smtp_konfiguriert() -> bool:
-    """True wenn Host + User + Passwort gesetzt sind (sonst disabled-Modus)."""
+    """True if host + user + password are set (otherwise disabled mode)."""
     return bool(
         settings.smtp_host and settings.smtp_user and settings.smtp_password
     )
 
 
 def _pruefe_empfaenger(empfaenger: str) -> None:
-    """Laesst nur erlaubte Empfaenger zu — vor jedem SMTP-Kontakt."""
+    """Allows only permitted recipients — before any SMTP contact."""
     if empfaenger not in erlaubte_empfaenger():
         raise ValueError(
             f"Empfaenger {empfaenger!r} ist nicht erlaubt "
@@ -53,10 +53,10 @@ def sende_mail(
     text: str,
     empfaenger: str,
 ) -> bool:
-    """Sendet eine Plaintext-UTF-8-Mail ueber SMTP (implizites TLS, kein STARTTLS).
+    """Sends a plaintext UTF-8 mail via SMTP (implicit TLS, no STARTTLS).
 
-    Rueckgabe: True bei Versand, False im disabled-Modus (keine SMTP-Config)
-    oder bei SMTP-Fehler (der wird geloggt). Nie fatal fuer den Aufrufer.
+    Returns: True when sent, False in disabled mode (no SMTP config)
+    or on an SMTP error (which is logged). Never fatal for the caller.
     """
     _pruefe_empfaenger(empfaenger)
 
@@ -69,7 +69,7 @@ def sende_mail(
         return False
 
     msg = EmailMessage()
-    msg["From"] = settings.smtp_user  # Absender = Postfach
+    msg["From"] = settings.smtp_user  # Sender = mailbox
     msg["To"] = empfaenger
     msg["Subject"] = betreff
     msg["Date"] = formatdate(localtime=False, usegmt=True)
@@ -90,10 +90,10 @@ def sende_mail(
 
 
 def sende_outlier_alarm(source_id: str, eintraege: List[dict]) -> bool:
-    """Alarm ueber neue rejected_outlier-Messungen eines Ingest-Laufs.
+    """Alarm about new rejected_outlier measurements of an ingest run.
 
-    eintraege: Liste von dicts mit Schluesseln station, zeitstempel,
-    rohwert, roheinheit, wert_usvh (siehe persister._alarmiere_outlier).
+    eintraege: list of dicts with the keys station, zeitstempel,
+    rohwert, roheinheit, wert_usvh (see persister._alarmiere_outlier).
     """
     if not eintraege:
         return False

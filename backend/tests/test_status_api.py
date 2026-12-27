@@ -1,4 +1,4 @@
-"""Tests fuer /status (InMemoryRepository)."""
+"""Tests for /status (InMemoryRepository)."""
 
 from datetime import datetime, timedelta, timezone
 

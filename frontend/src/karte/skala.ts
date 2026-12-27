@@ -1,11 +1,12 @@
 /**
- * Farbskalen der Karte.
+ * Color scales of the map.
  *
- * „veraenderung": Abweichung vom 30-Tage-Median in Prozent (zwei Farbrichtungen,
- * neutrales Grau bei 0). „messwert": µSv/h, jede Marke verdoppelt die vorige.
+ * "veraenderung": deviation from the 30-day median in percent (two color
+ * directions, neutral gray at 0). "messwert": µSv/h, each mark doubles the
+ * previous one.
  *
- * Zwischen den Marken verläuft die Farbe linear. Karte, Legende und Liste
- * benutzen dieselben Stützpunkte, damit die Farben überall übereinstimmen.
+ * Between the marks the color runs linearly. Map, legend and list use the same
+ * control points so that the colors match everywhere.
  */
 import type { ExpressionSpecification } from "maplibre-gl";
 import type { FarbModus } from "../einstufung";
@@ -19,8 +20,8 @@ interface Skala {
 
 export const SKALEN: Record<Ansicht, Skala> = {
   veraenderung: {
-    // Live-Daten 2026-12-24 (657.143 Werte): 98 % liegen zwischen −8 und +21 %.
-    // Die Marken liegen deshalb um 0 enger als außen.
+    // Live data 2026-12-24 (657,143 values): 98 % lie between −8 and +21 %.
+    // The marks are therefore closer together around 0 than further out.
     marken: [-30, -10, 0, 10, 30, 100],
     farben: {
       hell: ["#1b5aa6", "#6fa8dc", "#c9cdd1", "#f2ab66", "#d4650f", "#6e2c02"],
@@ -30,8 +31,9 @@ export const SKALEN: Record<Ansicht, Skala> = {
   messwert: {
     marken: [0.05, 0.1, 0.2, 0.4, 0.8],
     farben: {
-      // Marken-Petrol als Stützfarbe (hell #0f5c5c, dunkel #4fc3bd), streng
-      // monotone Helligkeit für Farbsehschwächen und guten Kontrast zur Grundkarte.
+      // Brand petrol as anchor color (light #0f5c5c, dark #4fc3bd), strictly
+      // monotonic lightness for color vision deficiencies and good contrast with the
+      // base map.
       hell: ["#a7dad7", "#5fb0ad", "#278483", "#0f5c5c", "#052c2e"],
       dunkel: ["#1a4d50", "#277274", "#379c99", "#4fc3bd", "#c8f7f3"],
     },
@@ -40,7 +42,7 @@ export const SKALEN: Record<Ansicht, Skala> = {
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** Position eines Werts auf der Legende, 0 bis 1 (Marken gleich weit entfernt). */
+/** Position of a value on the legend, 0 to 1 (marks equally spaced). */
 export function skalaPosition(ansicht: Ansicht, wert: number): number {
   const m = SKALEN[ansicht].marken;
   if (wert <= m[0]) return 0;
@@ -50,7 +52,7 @@ export function skalaPosition(ansicht: Ansicht, wert: number): number {
   return 1;
 }
 
-/** Farbe eines Werts; null = kein vergleichbarer Wert. */
+/** Color of a value; null = no comparable value. */
 export function skalaFarbe(ansicht: Ansicht, wert: number | null, modus: FarbModus): string | null {
   if (wert === null) return null;
   const f = SKALEN[ansicht].farben[modus];
@@ -64,7 +66,7 @@ export function skalaVerlauf(ansicht: Ansicht, modus: FarbModus): string {
   return `linear-gradient(to right, ${SKALEN[ansicht].farben[modus].join(", ")})`;
 }
 
-/** Gleiche Skala als MapLibre-Ausdruck auf der Eigenschaft `v`; fehlt sie, gilt `leer`. */
+/** Same scale as a MapLibre expression on the property `v`; if it is missing, `leer` applies. */
 export function skalaAusdruck(ansicht: Ansicht, modus: FarbModus, leer: string): ExpressionSpecification {
   const { marken, farben } = SKALEN[ansicht];
   return [

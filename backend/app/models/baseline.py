@@ -1,6 +1,6 @@
 """
-Tabelle: station_baselines
-Basislinie je Station: Median und MAD der letzten 30 Tage.
+Table: station_baselines
+Baseline per station: median and MAD of the last 30 days.
 """
 
 from sqlalchemy import BigInteger, Column, DateTime, Double, ForeignKey, Index, Integer

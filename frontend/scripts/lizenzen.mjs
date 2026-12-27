@@ -1,13 +1,13 @@
 /**
- * Schreibt public/third-party-notices.txt aus den installierten Paketen.
- * Nach Paketwechseln neu ausführen: node scripts/lizenzen.mjs
+ * Writes public/third-party-notices.txt from the installed packages.
+ * Run again after package changes: node scripts/lizenzen.mjs
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const PAKETE = [
   "react", "react-dom", "scheduler", "react-router", "react-router-dom", "cookie", "set-cookie-parser",
   "maplibre-gl", "pmtiles", "@protomaps/basemaps", "fflate",
-  // in maplibre-gl gebündelt
+  // bundled in maplibre-gl
   "@mapbox/point-geometry", "@maplibre/geojson-vt", "@maplibre/maplibre-gl-style-spec", "earcut", "kdbush", "potpack",
   "quickselect", "tinyqueue", "@mapbox/tiny-sdf", "@mapbox/unitbezier", "@mapbox/vector-tile", "pbf",
   "@maplibre/vt-pbf", "bidi-js", "gl-matrix", "murmurhash-js", "zustand", "@maplibre/mlt",
@@ -28,7 +28,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 
-// Diese Pakete liefern keine Lizenzdatei mit.
+// These packages do not ship a license file.
 const OHNE_DATEI = {
   "pmtiles": BSD3("Copyright (c) 2021, Protomaps LLC"),
   "@protomaps/basemaps": BSD3("Copyright (c) 2019-2023, Protomaps LLC, Kelso Cartography\nTile schema adapted from Tilezen (MIT)."),
