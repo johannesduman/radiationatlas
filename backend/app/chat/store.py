@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional, Protocol
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import sessionmaker
 
 from app.models.chat import ChatMessage, ChatSession, ChatState
@@ -104,6 +104,8 @@ class ChatStore(Protocol):
     def list_due_escalations(self, cutoff: datetime) -> list[SessionRecord]: ...
 
     def count_unanswered_sessions(self) -> int: ...
+
+    def delete_sessions_before(self, cutoff: datetime) -> int: ...
 
     def get_state(self, key: str) -> Optional[str]: ...
 
@@ -301,6 +303,14 @@ class InMemoryChatStore:
             return sum(
                 1 for s in self._sessions.values() if s.unanswered_since is not None
             )
+
+    def delete_sessions_before(self, cutoff: datetime) -> int:
+        with self._lock:
+            old = {k for k, s in self._sessions.items() if s.updated_at < cutoff}
+            for key in old:
+                del self._sessions[key]
+            self._messages = [m for m in self._messages if m.session_id not in old]
+            return len(old)
 
     def get_state(self, key: str) -> Optional[str]:
         with self._lock:
@@ -547,6 +557,13 @@ class DbChatStore:
                 ChatSession.unanswered_since.is_not(None)
             )
             return int(db.scalar(stmt) or 0)
+
+    def delete_sessions_before(self, cutoff: datetime) -> int:
+        # Messages go with their session (ON DELETE CASCADE).
+        with self._session_factory() as db:
+            result = db.execute(delete(ChatSession).where(ChatSession.updated_at < cutoff))
+            db.commit()
+            return int(result.rowcount or 0)
 
     def get_state(self, key: str) -> Optional[str]:
         with self._session_factory() as db:

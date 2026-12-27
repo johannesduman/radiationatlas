@@ -564,3 +564,18 @@ async def test_late_visitor_email_after_timeout_sends_followup_email_and_telegra
     # Saving the same email again must NOT send a duplicate follow-up email
     await service.update_visitor_email(res.session_id, "late@example.org")
     assert len(emails) == 2
+
+
+@pytest.mark.asyncio
+async def test_chats_are_deleted_twelve_months_after_last_contact():
+    now = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+    service, store, _, _, current_time = _make_service(now)
+    old = await service.send_visitor_message(ChatSendMessageRequest(body="Old", locale="en"))
+    current_time[0] = now + timedelta(days=30)
+    recent = await service.send_visitor_message(ChatSendMessageRequest(body="New", locale="en"))
+
+    assert service.delete_expired_sessions(now + timedelta(days=364)) == 0
+    assert service.delete_expired_sessions(now + timedelta(days=366)) == 1
+    assert store.get_session(old.session_id) is None
+    assert store.list_messages(old.session_id) == []
+    assert store.get_session(recent.session_id) is not None

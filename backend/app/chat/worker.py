@@ -3,6 +3,7 @@ Background worker for the creator chat bridge:
 1. Periodically escalates unanswered chats past the reply timeout via email.
 2. Long-polls Telegram getUpdates (when configured) to ingest owner replies
    and /away, /online, /status commands without requiring a public webhook.
+3. Deletes chats once a day after the retention period (12 months).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from app.chat.service import ChatService
 logger = logging.getLogger(__name__)
 
 ESCALATION_TICK_SEC = 30
+RETENTION_TICK_SEC = 24 * 3600
 TELEGRAM_POLL_TIMEOUT_SEC = 25
 TELEGRAM_ERROR_BACKOFF_SEC = 5
 
@@ -28,11 +30,14 @@ class ChatWorker:
         self._service = service
         self._escalation_task: Optional[asyncio.Task] = None
         self._telegram_task: Optional[asyncio.Task] = None
+        self._retention_task: Optional[asyncio.Task] = None
 
     def start(self) -> None:
         """Start background tasks inside the active asyncio event loop."""
         if self._escalation_task is None:
             self._escalation_task = asyncio.create_task(self._escalation_loop())
+        if self._retention_task is None:
+            self._retention_task = asyncio.create_task(self._retention_loop())
         if self._service.is_telegram_configured() and self._telegram_task is None:
             self._telegram_task = asyncio.create_task(self._telegram_poll_loop())
             logger.info("Creator chat Telegram polling worker started.")
@@ -44,7 +49,7 @@ class ChatWorker:
 
     async def stop(self) -> None:
         """Cancel and await running background tasks on shutdown."""
-        for task in (self._escalation_task, self._telegram_task):
+        for task in (self._escalation_task, self._telegram_task, self._retention_task):
             if task is not None:
                 task.cancel()
                 try:
@@ -53,6 +58,7 @@ class ChatWorker:
                     pass
         self._escalation_task = None
         self._telegram_task = None
+        self._retention_task = None
 
     async def _escalation_loop(self) -> None:
         logger.info(
@@ -70,6 +76,16 @@ class ChatWorker:
                 break
             except Exception:  # noqa: BLE001
                 logger.exception("Error in chat escalation loop (will retry).")
+
+    async def _retention_loop(self) -> None:
+        while True:
+            try:
+                count = await asyncio.to_thread(self._service.delete_expired_sessions)
+                if count:
+                    logger.info("Deleted %d chat session(s) after retention period.", count)
+            except Exception:  # noqa: BLE001
+                logger.exception("Error deleting expired chats (will retry).")
+            await asyncio.sleep(RETENTION_TICK_SEC)
 
     async def _telegram_poll_loop(self) -> None:
         telegram = self._service.telegram

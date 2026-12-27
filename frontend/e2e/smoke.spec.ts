@@ -296,6 +296,13 @@ test("Impressum ist von der Karte in einem Schritt erreichbar, am Handy in zwei"
   await expect(page).toHaveURL(/legal-notice/);
 });
 
+test("Impressum öffnet den Chat", async ({ page }) => {
+  await apiErsetzen(page);
+  await page.goto("/de/impressum");
+  await page.getByRole("button", { name: "Chat öffnen" }).click();
+  await expect(page.getByRole("dialog", { name: "Chat mit dem Creator" })).toBeVisible();
+});
+
 test("Feste Überschrift auf der Kartenseite", async ({ page }) => {
   await oeffnen(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Live environmental radiation map");

@@ -18,6 +18,9 @@ import {
 } from "../api/chat";
 import "./CreatorCorner.css";
 
+/** Window event with which other pages (legal notice) open the chat. */
+export const CHAT_OPEN_EVENT = "ra-chat-open";
+
 const DEFAULT_GITHUB_URL = "https://github.com/johannesduman";
 const OPEN_POLL_INTERVAL_MS = 4000;
 const CLOSED_POLL_INTERVAL_MS = 30000;
@@ -83,6 +86,12 @@ export function CreatorCorner({ isMapPage = false }: CreatorCornerProps) {
     setChat(cached);
     setEmailInput(cached.visitorEmail);
     setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    const openChat = () => setOpen(true);
+    window.addEventListener(CHAT_OPEN_EVENT, openChat);
+    return () => window.removeEventListener(CHAT_OPEN_EVENT, openChat);
   }, []);
 
   // Persist to localStorage only once the visitor actively uses the chat;

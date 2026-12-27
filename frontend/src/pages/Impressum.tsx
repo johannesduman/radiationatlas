@@ -1,5 +1,6 @@
 /** Legal notice (/legal-notice, /de/impressum). Needs no backend. */
 import { BETREIBER } from "../betreiber";
+import { CHAT_OPEN_EVENT } from "../components/CreatorCorner";
 import { useI18n } from "../i18n";
 
 export function Impressum() {
@@ -12,6 +13,12 @@ export function Impressum() {
       <p style={{ whiteSpace: "pre-line" }}>{t("methodik.impressum.anschrift")}</p>
       <p>{t("methodik.impressum.kontakt")}</p>
       {/* Second contact channel according to § 5 DDG */}
+      <p>
+        {t("impressum.chat.text")}{" "}
+        <button type="button" className="knopf" onClick={() => window.dispatchEvent(new Event(CHAT_OPEN_EVENT))}>
+          {t("impressum.chat.knopf")}
+        </button>
+      </p>
       {BETREIBER.formular && (
         <p>
           <a href={BETREIBER.formular} target="_blank" rel="noopener noreferrer">

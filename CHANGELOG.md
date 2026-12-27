@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Legal notice names the direct chat as second contact option and opens it.
+- Chats are deleted automatically 12 months after the last contact.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

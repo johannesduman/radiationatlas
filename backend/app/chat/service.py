@@ -41,6 +41,9 @@ _SHORT_CODE_RE = re.compile(r"^#([a-zA-Z0-9]{4,16})\s+(.+)$", re.DOTALL)
 RATE_LIMIT_MAX_MESSAGES = 10
 RATE_LIMIT_WINDOW_SEC = 60.0
 
+# Retention promised in the privacy policy: 12 months after the last contact.
+RETENTION = timedelta(days=365)
+
 
 class ChatRateLimitError(Exception):
     """Raised when a visitor exceeds the message rate limit."""
@@ -635,6 +638,10 @@ class ChatService:
             escalated_count += 1
 
         return escalated_count
+
+    def delete_expired_sessions(self, now: Optional[datetime] = None) -> int:
+        """Delete chats whose last contact is longer ago than RETENTION."""
+        return self._store.delete_sessions_before((now or self._clock()) - RETENTION)
 
     async def handle_telegram_update(
         self, update: dict[str, Any], now: Optional[datetime] = None
