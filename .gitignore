@@ -42,3 +42,21 @@ playwright-report/
 # Keys
 *.pem
 *.key
+
+# Database dumps (not *.sql: migrations are tracked)
+*.sql.gz
+*.dump
+*.db
+
+# SSH keys
+id_ed25519*
+id_rsa*
+
+# Coding agent files
+.claude/
+.planning/
+.impeccable/
+CLAUDE.md
+task_plan.md
+findings.md
+progress.md
