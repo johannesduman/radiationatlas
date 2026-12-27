@@ -70,7 +70,8 @@ test("Karte lädt mit einem Datenabruf und ohne Fehlermeldung", async ({ page })
   // The map fills its area regardless of the order in which the CSS files load.
   const [karte, flaeche] = await Promise.all([".karte-map", ".karte-flaeche"].map((x) => page.locator(x).boundingBox()));
   expect(karte).toEqual(flaeche);
-  expect([...anfragen].sort()).toEqual(["/map/stations", "/sources"]);
+  // The chat widget fetches its availability once on page load.
+  expect([...anfragen].sort()).toEqual(["/chat/status", "/map/stations", "/sources"]);
   expect(fremd).toEqual([]);
 });
 
