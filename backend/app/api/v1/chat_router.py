@@ -102,12 +102,19 @@ async def send_chat_message(
 async def update_chat_email(
     session_id: str,
     payload: ChatUpdateEmailRequest,
+    request: Request,
     service: ChatService = Depends(get_chat_service),
 ):
     """Attach or clear an optional visitor email address on an existing chat session."""
     if len(session_id) < 16 or len(session_id) > 64:
         raise HTTPException(status_code=400, detail="Invalid session_id length.")
-    session = service.update_visitor_email(session_id, payload.visitor_email)
+    key = _client_rate_key(request)
+    try:
+        session = await service.update_visitor_email(
+            session_id, payload.visitor_email, client_key=key
+        )
+    except ChatRateLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     if session is None:
         raise HTTPException(status_code=404, detail="Chat session not found.")
     return session

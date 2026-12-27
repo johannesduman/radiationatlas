@@ -201,7 +201,20 @@ export function CreatorCorner({ isMapPage = false }: CreatorCornerProps) {
     setChat((prev) => ({ ...prev, visitorEmail: trimmed }));
     if (chat.sessionId) {
       try {
-        await updateChatEmail(chat.sessionId, trimmed || null);
+        const updated = await updateChatEmail(chat.sessionId, trimmed || null);
+        if (updated) {
+          setStatus(updated.status);
+          setChat((prev) => {
+            const merged = mergeChatMessages(prev.messages, updated.messages);
+            const latestId = merged.length > 0 ? merged[merged.length - 1].id : prev.lastSeenId;
+            return {
+              ...prev,
+              visitorEmail: updated.visitor_email ?? trimmed,
+              messages: merged,
+              lastSeenId: latestId,
+            };
+          });
+        }
       } catch {
         // Email stays stored locally and will be sent with the next message.
       }

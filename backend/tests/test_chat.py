@@ -407,8 +407,8 @@ def test_chat_http_endpoints_and_rate_limit():
         assert r_get.status_code == 200
         assert len(r_get.json()["messages"]) == 1
 
-        # Rate limit triggers 429 on 11th message within 60s
-        for i in range(9):
+        # Rate limit triggers 429 on 11th write (1 POST + 1 email PATCH + 8 POST = 10 allowed)
+        for i in range(8):
             ok = client.post(
                 "/api/v1/chat/messages",
                 json={"session_id": sid, "body": f"msg {i}", "locale": "en"},
@@ -515,3 +515,52 @@ async def test_forum_supergroup_creates_separate_topic_per_inquiry():
     )
     assert len(telegram.topics_closed) == 1
     assert telegram.topics_closed[0]["message_thread_id"] == topic_a
+
+
+@pytest.mark.asyncio
+async def test_late_visitor_email_after_timeout_sends_followup_email_and_telegram_note():
+    now = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+    group_id = "-1001234567890"
+    service, _, telegram, emails, current_time = _make_service(
+        now, telegram_owner_chat_id=group_id
+    )
+
+    # Visitor sends a message without providing an email address
+    res = await service.send_visitor_message(
+        ChatSendMessageRequest(body="Question without email", locale="de", page_path="/de/")
+    )
+    topic_id = telegram.topics_created[0]["message_thread_id"]
+
+    # 10 minutes pass -> initial timeout email goes out with reply_to=None
+    current_time[0] = now + timedelta(minutes=11)
+    assert await service.escalate_timed_out_sessions() == 1
+    assert len(emails) == 1
+    assert emails[0]["reply_to"] is None
+
+    # Now the visitor reads the notice and adds their email address afterwards
+    current_time[0] = now + timedelta(minutes=12)
+    updated = await service.update_visitor_email(res.session_id, "late@example.org")
+    assert updated is not None
+    assert updated.visitor_email == "late@example.org"
+
+    # Follow-up email is sent immediately with Reply-To and original message context
+    assert len(emails) == 2
+    assert emails[1]["reply_to"] == "late@example.org"
+    assert emails[1]["subject"].startswith(f"Re: [RadiationAtlas Chat #{res.short_code}]")
+    assert "Question without email" in emails[1]["body"]
+
+    # Telegram topic also receives a silent note with the visitor's email
+    assert any(
+        m["message_thread_id"] == topic_id and "late@example.org" in m["text"]
+        for m in telegram.sent
+    )
+
+    # Chat displays confirmation notice to the visitor
+    assert any(
+        m.sender == "system" and "late@example.org" in m.body
+        for m in updated.messages
+    )
+
+    # Saving the same email again must NOT send a duplicate follow-up email
+    await service.update_visitor_email(res.session_id, "late@example.org")
+    assert len(emails) == 2

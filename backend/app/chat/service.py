@@ -302,13 +302,70 @@ class ChatService:
             messages=[_to_message_read(m) for m in messages],
         )
 
-    def update_visitor_email(
-        self, session_id: str, visitor_email: Optional[str]
+    async def update_visitor_email(
+        self,
+        session_id: str,
+        visitor_email: Optional[str],
+        client_key: str = "anonymous",
     ) -> Optional[ChatSessionRead]:
         now_utc = self._clock()
+        existing = self._store.get_session(session_id)
+        if existing is None:
+            return None
+
+        email_changed = bool(visitor_email and visitor_email != existing.visitor_email)
+        if email_changed:
+            self._check_rate_limit(client_key)
+
         session = self._store.update_session_email(session_id, visitor_email, now_utc)
         if session is None:
             return None
+
+        if email_changed and visitor_email:
+            if self.is_telegram_configured() and self._telegram is not None:
+                topic_id = session.telegram_topic_id
+                tg_note = (
+                    f"Contact email added: {visitor_email}"
+                    if topic_id is not None
+                    else f"Contact email added for [#{session.short_code}]: {visitor_email}"
+                )
+                await self._telegram.send_message(
+                    chat_id=self._cfg.telegram_owner_chat_id,
+                    text=tg_note,
+                    disable_notification=True,
+                    message_thread_id=topic_id,
+                )
+
+            if session.email_escalated_at is not None:
+                all_messages = self._store.list_messages(session.id)
+                if session.last_owner_reply_at is not None:
+                    recent_messages = [
+                        m
+                        for m in all_messages
+                        if m.created_at >= session.last_owner_reply_at
+                        and m.sender == "visitor"
+                    ]
+                else:
+                    recent_messages = [m for m in all_messages if m.sender == "visitor"]
+                if not recent_messages:
+                    recent_messages = all_messages[-5:]
+
+                emailed = self._send_session_email(
+                    session, recent_messages, trigger="email_added"
+                )
+                if emailed:
+                    confirm_text = (
+                        f"Danke! Deine E-Mail-Adresse ({visitor_email}) wurde zu deiner Anfrage nachgereicht."
+                        if session.locale == "de"
+                        else f"Thanks! Your email address ({visitor_email}) has been forwarded with your enquiry."
+                    )
+                    self._store.add_message(
+                        session_id=session.id,
+                        sender="system",
+                        body=confirm_text,
+                        now=now_utc,
+                    )
+
         messages = self._store.list_messages(session_id)
         return ChatSessionRead(
             session_id=session.id,
@@ -388,9 +445,11 @@ class ChatService:
             "timeout": "Unanswered timeout",
             "email_only": "Live chat offline",
             "telegram_error": "Telegram delivery failed",
+            "email_added": "Contact email added",
         }.get(trigger, trigger)
 
-        subject = f"[RadiationAtlas Chat #{session.short_code}] {trigger_label}"
+        subject_prefix = "Re: " if trigger == "email_added" else ""
+        subject = f"{subject_prefix}[RadiationAtlas Chat #{session.short_code}] {trigger_label}"
         lines = [
             f"Session: #{session.short_code} ({session.id})",
             f"Reason: {trigger_label}",
