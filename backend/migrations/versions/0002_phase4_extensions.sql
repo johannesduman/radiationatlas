@@ -1,14 +1,14 @@
--- 0002_phase4_extensions.sql — Schemaerweiterungen
+-- 0002_phase4_extensions.sql — Schema extensions
 --
--- Erweitert das Schema aus 0001_initial.sql um:
+-- Extends the schema from 0001_initial.sql with:
 --   1. sources.quellentyp       — amtlich | Buergernetz | Forschung | Aggregator
 --   2. stations.station_typ     — fest | mobile | unbekannt
---   3. stations.bestaetigt      — true (amtlich) / false (Buergernetz)
---   4. measurements.devicetype_id — Safecast-Geraetetyp (None=mobile, "Pointcast V1"=fixed)
+--   3. stations.bestaetigt      — true (official) / false (citizen network)
+--   4. measurements.devicetype_id — Safecast device type (None=mobile, "Pointcast V1"=fixed)
 --
--- Ausfuehrung: psql -d radiationatlas -f 0002_phase4_extensions.sql
+-- Usage: psql -d radiationatlas -f 0002_phase4_extensions.sql
 
--- 1. sources: quellentyp ergaenzen
+-- 1. sources: add quellentyp
 ALTER TABLE sources
     ADD COLUMN IF NOT EXISTS quellentyp VARCHAR(32) NOT NULL DEFAULT 'amtlich';
 
@@ -19,7 +19,7 @@ ALTER TABLE sources
     ADD CONSTRAINT ck_sources_quellentyp
     CHECK (quellentyp IN ('amtlich','Buergernetz','Forschung','Aggregator'));
 
--- 2. stations: station_typ und bestaetigt ergaenzen
+-- 2. stations: add station_typ and bestaetigt
 ALTER TABLE stations
     ADD COLUMN IF NOT EXISTS station_typ VARCHAR(32) DEFAULT 'unbekannt';
 
@@ -33,6 +33,6 @@ ALTER TABLE stations
     ADD CONSTRAINT ck_stations_station_typ
     CHECK (station_typ IN ('fest','mobile','unbekannt'));
 
--- 3. measurements: devicetype_id ergaenzen (Safecast, optional)
+-- 3. measurements: add devicetype_id (Safecast, optional)
 ALTER TABLE measurements
     ADD COLUMN IF NOT EXISTS devicetype_id VARCHAR(64);

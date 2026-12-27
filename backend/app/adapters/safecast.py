@@ -1,25 +1,26 @@
 """
-Safecast-Adapter fuer Buergermessdaten (Safecast AirVote / Geiger counter).
+Safecast adapter for citizen measurement data (Safecast AirVote / Geiger counter).
 
-Quelle: Safecast (https://safecast.org)
-Endpunkt: https://api.safecast.org/measurements.json
-Format: REST JSON, Liste von Messungs-Objekten.
-Einheit: CPM (Counts Per Minute) — Zaehlrate, NICHT µSv/h.
-    Keine Umrechnung inwert_usvh (nur relativer Verlauf).
-Lizenz: CC0 (Public Domain)
+Source: Safecast (https://safecast.org)
+Endpoint: https://api.safecast.org/measurements.json
+Format: REST JSON, list of measurement objects.
+Unit: mostly CPM (Counts Per Minute) — count rate, NOT µSv/h.
+    CPM is not converted to wert_usvh (relative trend only).
+    Values reported in µSv/h are stored as such.
+License: CC0 (Public Domain)
 
-CORS-Hinweis: Die Safecast-API beschraenkt CORS auf safecast.org.
-    Daher ist ein serverseitiger Abruf ueber dieses Backend noetig;
-    ein direkter Browser-Zugriff ist nicht moeglich.
-    Fuer Tests wird fetch() ueberschrieben (kein Netzwerk).
+CORS note: The Safecast API restricts CORS to safecast.org.
+    A server-side fetch via this backend is therefore necessary;
+    direct browser access is not possible.
+    For tests, fetch() is overridden (no network).
 
-Mobile vs. fixed: Safecast enthaelt auch Fahrt-Messungen (Moving).
-    Stationen werden ueber device_id gebildet
-    (station_key = str(device_id)). Einzelmessungen ohne device_id
-    oder ohne lat/lon erhalten station_key=None — der Resolver
-    ueberspringt sie, station_id bleibt None. Das ist dokumentiert
-    als "Buergermessung ohne feste Station". Eine Clustering-Heuristik
-    zur Trennung von mobilen und festen Stationen erfolgt ueber devicetype_id.
+Mobile vs. fixed: Safecast also contains measurements taken on the move (Moving).
+    Stations are formed via device_id
+    (station_key = str(device_id)). Individual measurements without device_id
+    or without lat/lon get station_key=None — the resolver
+    skips them, station_id stays None. This is documented
+    as "citizen measurement without a fixed station". A clustering heuristic
+    for separating mobile and fixed stations is based on devicetype_id.
 """
 
 import json
@@ -33,18 +34,18 @@ from app.schemas.measurement import MeasurementCreate
 from app.schemas.station import StationCreate
 
 
-# Abruffenster: etwas groesser als das Abrufintervall (1 h).
+# Fetch window: slightly larger than the fetch interval (1 h).
 FENSTER = timedelta(minutes=75)
-# Die API liefert auch Temperatur u. a.; nur Strahlungseinheiten speichern.
+# The API also returns temperature etc.; store only radiation units.
 STRAHLUNGS_EINHEITEN = ("cpm", "usv", "µsv/h", "usvh", "µsv", "µsievert/h")
 
-# Vermutlich ein Platzhalter der Geraete, von Safecast nicht bestaetigt: exakt
-# 9,99 µSv/h kam bis 2026-12-25 nur in Zeilen mit falschem Datum (2027) vor.
+# Presumably a placeholder used by the devices, not confirmed by Safecast: exactly
+# 9.99 µSv/h occurred up to 2026-12-25 only in rows with a wrong date (2027).
 FEHLWERT_USVH = 9.99
 
 
 def ohne_nutzernummer(daten: Any) -> Any:
-    """Kopie ohne den Schluessel ``user_id``, auch in verschachtelten Daten."""
+    """Copy without the key ``user_id``, including in nested data."""
     if isinstance(daten, dict):
         return {k: ohne_nutzernummer(v) for k, v in daten.items() if k != "user_id"}
     if isinstance(daten, list):
@@ -60,15 +61,15 @@ def _nur_strahlung(messungen: List[dict]) -> List[dict]:
 
 
 class SafecastAdapter(BaseAdapter):
-    """Adapter fuer Safecast CPM-Messungen (JSON-REST)."""
+    """Adapter for Safecast CPM measurements (JSON REST)."""
 
     source_id: str = "safecast"
     endpoint: str = "https://api.safecast.org/measurements.json"
 
     async def fetch(self) -> Any:
         """
-        Holt nur aktuelle Messungen. Ohne ``captured_after`` liefert die API
-        25 beliebige Altdaten (Test 2026-12-24: neueste von 2021).
+        Fetches only current measurements. Without ``captured_after`` the API returns
+        25 arbitrary old records (test 2026-12-24: newest from 2021).
         """
         seit = datetime.now(timezone.utc) - FENSTER
         async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
@@ -83,7 +84,7 @@ class SafecastAdapter(BaseAdapter):
             return response.text
 
     def fuer_archiv(self, raw: Any) -> Any:
-        """Entfernt die Nutzernummer. Nicht lesbare Antworten werden nicht archiviert."""
+        """Removes the user number. Unreadable responses are not archived."""
         try:
             return json.dumps(ohne_nutzernummer(json.loads(raw)), ensure_ascii=False)
         except (TypeError, ValueError):
@@ -91,11 +92,11 @@ class SafecastAdapter(BaseAdapter):
 
     def parse(self, raw: Any) -> List[dict]:
         """
-        Parst Safecast-JSON in eine Liste von Messungs-Dicts.
+        Parses Safecast JSON into a list of measurement dicts.
 
-        Erwarte entweder eine direkte Liste oder ein Dict mit Schluesseln
-        wie 'measurements', dessen Wert die Liste ist. Leerer oder
-        kaputter Body liefert eine leere Liste.
+        Expects either a direct list or a dict with keys
+        such as 'measurements' whose value is the list. An empty or
+        broken body yields an empty list.
         """
         if not raw:
             return []
@@ -107,7 +108,7 @@ class SafecastAdapter(BaseAdapter):
         if isinstance(data, list):
             return _nur_strahlung(data)
         if isinstance(data, dict):
-            # Falls die API ein Dict mit Messungs-Liste zurueckgibt.
+            # In case the API returns a dict with a list of measurements.
             for key in ("measurements", "results", "data"):
                 if key in data and isinstance(data[key], list):
                     return _nur_strahlung(data[key])
@@ -115,11 +116,11 @@ class SafecastAdapter(BaseAdapter):
 
     def extract_stations(self, parsed: List[dict]) -> List[StationCreate]:
         """
-        Extrahiert eindeutige Stationen aus Safecast-Messungen.
+        Extracts unique stations from Safecast measurements.
 
-        Nur Messungen mit device_id UND gueltigen lat/lon werden als
-        Station beruecksichtigt. station_key = str(device_id).
-        Deduplizierung nach station_key.
+        Only measurements with device_id AND valid lat/lon are
+        considered as a station. station_key = str(device_id).
+        Deduplication by station_key.
         """
         seen: set = set()
         stations: List[StationCreate] = []
@@ -141,16 +142,16 @@ class SafecastAdapter(BaseAdapter):
                 continue
             seen.add(key)
 
-            # Hoehe (height) ist optional; float-Konvertierung absichern.
+            # Elevation (height) is optional; guard the float conversion.
             height_raw = m.get("height")
             try:
                 hoehe = float(height_raw) if height_raw is not None else None
             except (TypeError, ValueError):
                 hoehe = None
 
-            # station_typ basierend auf devicetype_id setzen.
-            # devicetype_id vorhanden → feste Station (Pointcast/Solarcast).
-            # devicetype_id fehlt → mobiles bGeigie-Gerät.
+            # Set station_typ based on devicetype_id.
+            # devicetype_id present → fixed station (Pointcast/Solarcast).
+            # devicetype_id missing → mobile bGeigie device.
             raw_devicetype = m.get("devicetype_id")
             if raw_devicetype is not None and str(raw_devicetype).strip() != "":
                 station_typ = "fest"
@@ -166,26 +167,26 @@ class SafecastAdapter(BaseAdapter):
                     hoehe=hoehe,
                     station_key=key,
                     station_typ=station_typ,
-                    bestaetigt=False,  # Bürgernetz, nicht amtlich
+                    bestaetigt=False,  # Citizen network, not official
                 )
             )
         return stations
 
     def normalize(self, measurement: dict) -> MeasurementCreate:
         """
-        Normalisiert eine Safecast-Rohmessung zu MeasurementCreate.
+        Normalizes a raw Safecast measurement to MeasurementCreate.
 
-        Einheiten-spezifisch (Safecast liefert cpm, usv und status):
-        - unit='cpm': Zählrate → qualitaetsflag='cpm_relative', wert_usvh=None
-          (CPM nicht in µSv/h umrechenbar, nur relativer Verlauf).
+        Unit-specific (Safecast provides cpm, usv and status):
+        - unit='cpm': count rate → qualitaetsflag='cpm_relative', wert_usvh=None
+          (CPM cannot be converted to µSv/h, relative trend only).
         - unit='usv' (µSv/h): → qualitaetsflag='raw_ok', wert_usvh=rohwert.
-        - unit='status' (Geraetestatus, keine Strahlungsmessung):
+        - unit='status' (device status, not a radiation measurement):
           → qualitaetsflag='stale', wert_usvh=None.
-        - unbekannte Einheit: → 'stale'.
+        - unknown unit: → 'stale'.
 
-        Bei float-Fehler (KeyError/TypeError/ValueError) → 'stale'.
+        On float errors (KeyError/TypeError/ValueError) → 'stale'.
 
-        - station_key: str(device_id) falls vorhanden, sonst None.
+        - station_key: str(device_id) if present, otherwise None.
         """
         unit = (measurement.get("unit") or "").strip().lower()
         try:
@@ -217,20 +218,20 @@ class SafecastAdapter(BaseAdapter):
             roheinheit = "µSv/h"
             messgroesse = "Gamma-Dosisleistung (µSv/h)"
         else:
-            # 'status' und alle unbekannten Einheiten: keine Strahlungsmessung.
+            # 'status' and all unknown units: not a radiation measurement.
             qualitaetsflag = "stale"
             wert_usvh = None
             roheinheit = unit or "unbekannt"
             messgroesse = "Safecast (keine Strahlungsmessung)"
 
-        # Zeitstempel: captured_at ist ISO mit Z → direkt verwenden.
+        # Timestamp: captured_at is ISO with Z → use directly.
         zeitstempel = measurement.get("captured_at", "")
 
-        # station_key: str(device_id) falls device_id vorhanden.
+        # station_key: str(device_id) if device_id is present.
         device_id = measurement.get("device_id")
         station_key = str(device_id) if device_id is not None else None
 
-        # devicetype_id extrahieren (fest vs. mobil).
+        # Extract devicetype_id (fixed vs. mobile).
         devicetype_id = measurement.get("devicetype_id")
 
         return MeasurementCreate(

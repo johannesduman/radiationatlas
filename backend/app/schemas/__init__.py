@@ -1,1 +1,1 @@
-# Pydantic-API-Schemas (lesen)
+# Pydantic API schemas (read)

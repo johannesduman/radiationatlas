@@ -1,16 +1,16 @@
 """
-Pydantic-Schemas fuer measurements.
-MeasurementCreate wird vom Adapter befuellt.
+Pydantic schemas for measurements.
+MeasurementCreate is filled by the adapter.
 
-Konvertierungshilfe ``zeitstempel_to_datetime`` fuer die Persistenzgrenze
-liegt in ``app.schemas.converters``.
+The conversion helper ``zeitstempel_to_datetime`` for the persistence boundary
+lives in ``app.schemas.converters``.
 """
 
 from typing import Literal, Optional
 
 from pydantic import BaseModel
 
-# Die 9 erlaubten Werte — identisch zum CHECK-Constraint in
+# The 9 allowed values — identical to the CHECK constraint in
 # migrations/versions/0001_initial.sql.
 QUALITAETSFLAG_VALUES = (
     "raw_ok",
@@ -27,7 +27,7 @@ Qualitaetsflag = Literal[QUALITAETSFLAG_VALUES]  # type: ignore[valid-type]
 
 
 class MeasurementCreate(BaseModel):
-    """Wird vom Adapter befuellt (normalize → validate → persist)."""
+    """Filled by the adapter (normalize → validate → persist)."""
     station_id: Optional[int] = None
     station_key: Optional[str] = None
     zeitstempel: str

@@ -1,4 +1,4 @@
-/** Über das Projekt (/about, /de/ueber). */
+/** About the project (/about, /de/ueber). */
 import { Link } from "react-router-dom";
 import { useAnker } from "../anker";
 import { BETREIBER } from "../betreiber";

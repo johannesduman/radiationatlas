@@ -1,4 +1,4 @@
-/** Impressum (/legal-notice, /de/impressum). Braucht kein Backend. */
+/** Legal notice (/legal-notice, /de/impressum). Needs no backend. */
 import { BETREIBER } from "../betreiber";
 import { useI18n } from "../i18n";
 
@@ -11,7 +11,7 @@ export function Impressum() {
       <p style={{ fontWeight: 600 }}>{t("methodik.impressum.name")}</p>
       <p style={{ whiteSpace: "pre-line" }}>{t("methodik.impressum.anschrift")}</p>
       <p>{t("methodik.impressum.kontakt")}</p>
-      {/* Zweiter Kontaktweg nach § 5 DDG */}
+      {/* Second contact channel according to § 5 DDG */}
       {BETREIBER.formular && (
         <p>
           <a href={BETREIBER.formular} target="_blank" rel="noopener noreferrer">

@@ -1,15 +1,15 @@
 /**
- * Dev-Fixtures — Schema-konforme Beispieldaten für die UI-Entwicklung.
+ * Dev fixtures — schema-compliant sample data for UI development.
  *
- * WARUM: Ohne Live-DB liefert das Backend keine Daten. Für die
- * Entwicklung von Karte und Stationsdetail brauchen wir aber Daten, die alle
- * Schema-Fälle abdecken (Einstufungen, CPM-Schraffur, unbestätigte Bürgerwerte,
- * Duplikate). Diese Fixtures sind an realistischen Hintergrundstrahlungswerten orientiert.
+ * WHY: Without a live DB the backend provides no data. But to develop
+ * the map and station detail we need data that covers all schema
+ * cases (classifications, CPM hatching, unconfirmed citizen values,
+ * duplicates). These fixtures are modeled on realistic background radiation values.
  *
- * KEINE erfundenen Quellen/Lizenzen — die 6 Quellen sind die echten aktiven
- * Quellen (sources.yaml). Werte sind Demo-Werte, klar markiert.
+ * NO made-up sources/licenses — the 6 sources are the real active
+ * sources (sources.yaml). Values are demo values, clearly marked.
  *
- * Aktivierung: src/api/client.ts nutzt import.meta.env.DEV.
+ * Activation: src/api/client.ts uses import.meta.env.DEV.
  */
 
 import type {
@@ -20,7 +20,7 @@ import type {
   Station,
 } from "./types";
 
-// --- 6 echte Quellen (source_id + Lizenz aus sources.yaml) ---
+// --- 6 real sources (source_id + license from sources.yaml) ---
 
 export const fixtureSources: Source[] = [
   {
@@ -151,7 +151,7 @@ export const fixtureSources: Source[] = [
   },
 ];
 
-// --- Stationen (Beispielkoordinaten, verteilt über die 6 Quellen) ---
+// --- Stations (sample coordinates, spread across the 6 sources) ---
 
 export const fixtureStations: Station[] = [
   { id: 1, source_id: "bfs_odl", name: "Berlin-Mitte", lat: 52.52, lon: 13.405, hoehe: 34, aktiv: true, erste_messung: "2026-11-06T00:00:00Z", letzte_messung: "2026-12-06T09:00:00Z", station_typ: "fest", bestaetigt: true },
@@ -168,8 +168,8 @@ export const fixtureStations: Station[] = [
   { id: 12, source_id: "tw_aec", name: "Taipei", lat: 25.033, lon: 121.565, hoehe: 9, aktiv: true, erste_messung: "2026-11-06T00:00:00Z", letzte_messung: "2026-12-06T09:00:00Z", station_typ: "fest", bestaetigt: true },
 ];
 
-// --- Messungen (aktuelle Werte, verschiedene Flags/Einstufungen) ---
-// Berlin 0,115 µSv/h = Beispielwert. Normale Hintergrundstrahlung 0,05-0,20.
+// --- Measurements (current values, various flags/classifications) ---
+// Berlin 0.115 µSv/h = sample value. Normal background radiation 0.05-0.20.
 
 export const fixtureMeasurements: Measurement[] = [
   { id: 101, station_id: 1, zeitstempel: "2026-12-06T09:00:00Z", rohwert: 0.115, roheinheit: "µSv/h", wert_usvh: 0.115, einheit_usvh: "µSv/h", qualitaetsflag: "raw_ok", messgroesse: "Ortsdosisleistung", source_id: "bfs_odl", ingest_run_id: null, devicetype_id: null },
@@ -186,7 +186,7 @@ export const fixtureMeasurements: Measurement[] = [
   { id: 112, station_id: 12, zeitstempel: "2026-12-06T09:00:00Z", rohwert: 0.072, roheinheit: "µSv/h", wert_usvh: 0.072, einheit_usvh: "µSv/h", qualitaetsflag: "raw_ok", messgroesse: "Ortsdosisleistung", source_id: "tw_aec", ingest_run_id: null, devicetype_id: null },
 ];
 
-// --- Baselines (Median + MAD 30T, für Stationen mit ≥7 Werten) ---
+// --- Baselines (median + MAD 30d, for stations with ≥7 values) ---
 
 export const fixtureBaselines: Baseline[] = [
   { station_id: 1, median_30d: 0.108, mad_30d: 0.012, berechnet_am: "2026-12-06T09:00:00Z", n_werte: 30 },
@@ -195,9 +195,10 @@ export const fixtureBaselines: Baseline[] = [
   { station_id: 12, median_30d: 0.07, mad_30d: 0.008, berechnet_am: "2026-12-06T09:00:00Z", n_werte: 30 },
 ];
 
-// --- Classifications (Einstufung des aktuellsten Werts) ---
-// Berlin 0,115 vs median 0,108, MAD 0,012 → delta 0,007 < 3×MAD → normal.
-// München 0,18 vs median 0,155, MAD 0,015 → delta 0,025 > 5×MAD aber < 10× → deutlich_erhoeht.
+// --- Classifications (classification of the most recent value) ---
+// Berlin 0.115 vs median 0.108, MAD 0.012 → delta 0.007 < 3×MAD → normal.
+// München is set to deutlich_erhoeht by hand so that the level shows up in the sample data
+// (delta 0.025 is only about 1.7×MAD).
 
 export const fixtureClassifications: Classification[] = [
   { station_id: 1, messung_id: 101, einstufung: "normal", median_30d: 0.108, mad_30d: 0.012, n_werte: 30 },
@@ -209,15 +210,15 @@ export const fixtureClassifications: Classification[] = [
   { station_id: 12, messung_id: 112, einstufung: "normal", median_30d: 0.07, mad_30d: 0.008, n_werte: 30 },
 ];
 
-// --- Duplikate (ein gleicher_ort-Paar, ein koordinaten_nah-Paar) ---
+// --- Duplicates (one gleicher_ort pair, one koordinaten_nah pair) ---
 
 
 // --- Summary ---
 
 
 /**
- * Erzeugt eine 30-Tage-Messreihe für das Stationsdetail-Diagramm.
- * Ausgehend vom Median mit realistischen täglichen Schwankungen.
+ * Generates a 30-day measurement series for the station detail chart.
+ * Starting from the median with realistic daily fluctuations.
  */
 export function fixtureMessreihe(stationId: number, tage = 30): Measurement[] {
   const bl = fixtureBaselines.find((b) => b.station_id === stationId);
@@ -228,7 +229,7 @@ export function fixtureMessreihe(stationId: number, tage = 30): Measurement[] {
   for (let i = tage - 1; i >= 0; i--) {
     const d = new Date("2026-12-06T09:00:00Z");
     d.setUTCDate(d.getUTCDate() - i);
-    // Deterministische Schwankung um den Median (kein Zufall → reproduzierbar).
+    // Deterministic fluctuation around the median (no randomness → reproducible).
     const delta = Math.sin(i * 0.7) * (bl.mad_30d ?? median * 0.1);
     const wert = Math.max(0, median + delta);
     reihe.push({
@@ -239,7 +240,7 @@ export function fixtureMessreihe(stationId: number, tage = 30): Measurement[] {
       wert_usvh: latest.wert_usvh !== null ? Number(wert.toFixed(3)) : null,
     });
   }
-  // Letzter Punkt = echter aktueller Wert.
+  // Last point = real current value.
   reihe[reihe.length - 1] = latest;
   return reihe;
 }

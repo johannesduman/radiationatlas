@@ -1,6 +1,6 @@
 /**
- * Methodik (/radiation-levels-explained/methodology): wie erhoben, normalisiert
- * und eingestuft wird — im selben offenen Docs-Layout wie EinfachErklaert.
+ * Methodology (/radiation-levels-explained/methodology): how data is collected,
+ * normalized and classified — in the same open docs layout as EinfachErklaert.
  */
 import { useI18n } from "../i18n";
 import { useAnker } from "../anker";
@@ -40,7 +40,7 @@ export function Methodik() {
           <h1>{t("methodik.titel")}</h1>
           <p className="ungeprueft">{t("seite.ungeprueft")}</p>
 
-          {/* Methodik */}
+          {/* Methodology */}
           <section className="lern-karte" aria-labelledby="methodik-titel">
             <div id="methodik" className="lern-modul-kopf">
               <span className="nummer-badge">01</span>
@@ -85,7 +85,7 @@ export function Methodik() {
             </ul>
           </section>
 
-          {/* Kartenfarben */}
+          {/* Map colors */}
           <section className="lern-karte" aria-labelledby="kartenfarben-titel">
             <div id="kartenfarben" className="lern-modul-kopf">
               <span className="nummer-badge">02</span>

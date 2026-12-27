@@ -1,12 +1,12 @@
 #!/bin/zsh
-# hinweis — Hinweisbanner auf dem Server schalten, ohne Auslieferung.
-# Nutzung:
-#   tools/hinweis pruefen <datei.json>   nur prüfen, nichts senden
-#   tools/hinweis an <datei.json>        prüfen, nachfragen, einschalten oder ändern
-#   tools/hinweis aus                    ausschalten
-#   tools/hinweis zeigen                 aktuellen Hinweis anzeigen
-# Server: RA_SSH_HOST (SSH-Ziel), RA_DIR (Ordner, Standard /opt/radiationatlas).
-# Vorlagen: hinweis/vorlagen/. Kopieren, Text in eckigen Klammern ersetzen.
+# hinweis — switch the notice banner on the server, without a deployment.
+# Usage:
+#   tools/hinweis pruefen <datei.json>   only check, send nothing
+#   tools/hinweis an <datei.json>        check, ask for confirmation, switch on or change
+#   tools/hinweis aus                    switch off
+#   tools/hinweis zeigen                 show the current notice
+# Server: RA_SSH_HOST (SSH target), RA_DIR (folder, default /opt/radiationatlas).
+# Templates: hinweis/vorlagen/. Copy, replace the text in square brackets.
 set -euo pipefail
 
 ZIEL=${RA_DIR:-/opt/radiationatlas}/hinweis/hinweis.json

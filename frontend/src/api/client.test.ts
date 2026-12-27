@@ -1,10 +1,10 @@
 /**
- * Tests für den API-Client (DEV-Modus = Fixture-Stub).
+ * Tests for the API client (DEV mode = fixture stub).
  *
- * Im Vitest-Umfeld ist import.meta.env.DEV true (Vite setzt es), daher
- * liefern alle Methoden die Fixture-Daten aus src/api/dev-fixtures.ts
- * mit einer kurzen Latenz (80 ms). Wir nutzen Fake-Timer, um deterministisch
- * zu testen, ohne echtes setTimeout abzuwarten.
+ * In the Vitest environment import.meta.env.DEV is true (Vite sets it), so
+ * all methods return the fixture data from src/api/dev-fixtures.ts
+ * with a short latency (80 ms). We use fake timers to test
+ * deterministically without waiting for a real setTimeout.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -56,7 +56,7 @@ describe("API-Client DEV-Stub", () => {
     const p = getStations({ aktiv: true });
     await vi.advanceTimersByTimeAsync(200);
     const stations = await p;
-    // Alle Fixture-Stationen sind aktiv.
+    // All fixture stations are active.
     expect(stations).toHaveLength(12);
   });
 
@@ -69,8 +69,8 @@ describe("API-Client DEV-Stub", () => {
   });
 
   it("getStation wirft ApiError 404 bei unbekannter id", async () => {
-    // getStation rejected synchron (kein setTimeout im 404-Zweig) — try/catch
-    // vermeidet eine unhandled rejection aus doppeltem expect().rejects.
+    // getStation rejects synchronously (no setTimeout in the 404 branch) — try/catch
+    // avoids an unhandled rejection from a double expect().rejects.
     let err: unknown = undefined;
     try {
       await getStation(999_999_999);
@@ -86,7 +86,7 @@ describe("API-Client DEV-Stub", () => {
     await vi.advanceTimersByTimeAsync(200);
     const reihe = await p;
     expect(reihe).toHaveLength(30);
-    // Letzter Punkt = echter aktueller Wert (Berlin 0,115 µSv/h).
+    // Last point = real current value (Berlin 0.115 µSv/h).
     const last = reihe[reihe.length - 1];
     expect(last.station_id).toBe(1);
     expect(last.wert_usvh).toBe(0.115);

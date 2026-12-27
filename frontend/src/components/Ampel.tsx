@@ -1,9 +1,9 @@
 /**
- * Ampel — Farbkreis + Klartext-Label für eine Einstufung.
+ * Ampel (traffic light) — color circle + plain-text label for a classification.
  *
- * WCAG: Informationen nie nur durch Farbe. Der Farbkreis ist daher
- * `aria-hidden` (rein dekorativ) und das Klartext-Label trägt die
- * Aussage. Farbe + Text zusammen.
+ * WCAG: never convey information by color alone. The color circle is therefore
+ * `aria-hidden` (purely decorative) and the plain-text label carries the
+ * message. Color + text together.
  */
 import { einstufungToFarbe, einstufungToLabel } from "../einstufung";
 import { useTheme, type FarbModus } from "../theme";
@@ -11,7 +11,7 @@ import type { Einstufung } from "../api/types";
 
 interface AmpelProps {
   einstufung: Einstufung;
-  /** Visuelle Größe des Kreises in px (Default 28). */
+  /** Visual size of the circle in px (default 28). */
   groesse?: number;
 }
 

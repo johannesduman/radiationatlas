@@ -1,10 +1,10 @@
 /*
- * Karten-Seite. Drei Anordnungen:
- *   ab 900 px    Panel links, Karte rechts
- *   600–899 px   Karte oben, Panel unten (niedrige Querformate: nebeneinander)
- *   bis 599 px   Karte überall, Panel als ziehbares Blatt (Panel.tsx)
- * Flächen über der Karte sind deckend: Unschärfe über der Karte kostet beim
- * Verschieben viel Rechenzeit.
+ * Map page. Three layouts:
+ *   from 900 px    panel on the left, map on the right
+ *   600–899 px     map on top, panel below (low landscape formats: side by side)
+ *   up to 599 px   map everywhere, panel as a draggable sheet (Panel.tsx)
+ * Surfaces above the map are opaque: blur over the map costs a lot of
+ * computing time while panning.
  */
 
 .kartenseite {
@@ -22,13 +22,13 @@
   min-height: 0;
 }
 
-/* Zwei Klassen: maplibre-gl.css lädt später und setzt sonst position: relative. */
+/* Two classes: maplibre-gl.css loads later and would otherwise set position: relative. */
 .karte-flaeche .karte-map {
   position: absolute;
   inset: 0;
 }
 
-/* --- Bedienelemente --- */
+/* --- Controls --- */
 
 .kartenseite .knopf,
 .kartenseite .knopf-rund,
@@ -43,7 +43,7 @@
   font-size: var(--text-sm);
 }
 
-/* Unter 16 px zoomt iOS beim Antippen in das Feld hinein. */
+/* Below 16 px, iOS zooms into the field when it is tapped. */
 .kartenseite select,
 .kartenseite input:not([type="range"]) {
   width: 100%;
@@ -106,7 +106,7 @@
   outline-offset: -3px;
 }
 
-/* --- Über der Karte --- */
+/* --- Above the map --- */
 
 .ansicht-wahl,
 .suche input,
@@ -163,7 +163,7 @@
   padding: 0 0.9rem 0 2.6rem;
   color: var(--text);
   font: inherit;
-  font-size: 1rem; /* unter 16 px zoomt iOS beim Antippen */
+  font-size: 1rem; /* below 16 px, iOS zooms in on tap */
 }
 
 .suche-liste,
@@ -307,7 +307,7 @@
   border-radius: 3px;
 }
 
-/* Marken stehen genau unter ihrer Farbe: erste und letzte am Rand. */
+/* Marks sit exactly below their color: first and last at the edge. */
 .legende-marken {
   display: flex;
   justify-content: space-between;
@@ -485,7 +485,7 @@
   filter: invert(1);
 }
 
-/* --- Stationskarte --- */
+/* --- Station card --- */
 
 .stationskarte {
   position: absolute;
@@ -617,7 +617,7 @@
   color: var(--text-mute);
 }
 
-/* --- Panel und Liste --- */
+/* --- Panel and list --- */
 
 .panel {
   grid-area: 1 / 1;
@@ -821,7 +821,7 @@
   color: var(--text-mute);
 }
 
-/* Finger: auch Links im Fuß und in der Stationskarte 44 px hoch. */
+/* Touch: links in the footer and in the station card are 44 px high, too. */
 @media (pointer: coarse), (max-width: 599px) {
   .panel-fuss-links {
     display: block;
@@ -852,7 +852,7 @@
   }
 }
 
-/* Handy quer: für übereinander ist zu wenig Höhe. */
+/* Phone in landscape: not enough height for stacking. */
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
   .kartenseite {
     grid-template: minmax(0, 1fr) / 260px minmax(0, 1fr);
@@ -864,7 +864,7 @@
     grid-area: 1 / 1;
   }
   .karte-fuss {
-    bottom: 40px; /* Platz für die Kartenquelle darunter */
+    bottom: 40px; /* Space for the map attribution below */
   }
   .legende-hinweis,
   .legende-formen {
@@ -872,7 +872,7 @@
   }
 }
 
-/* --- Handy --- */
+/* --- Phone --- */
 
 @media (max-width: 599px) {
   .kartenseite {
@@ -881,7 +881,7 @@
 
   .panel {
     position: absolute;
-    grid-area: auto; /* sonst zählen die Prozenthöhen ab der Rasterzelle */
+    grid-area: auto; /* otherwise the percentage heights count from the grid cell */
     right: 0;
     bottom: 0;
     left: 0;
@@ -914,7 +914,7 @@
     -webkit-user-select: none;
   }
   .panel-kopf h2 {
-    font-size: 0.95rem; /* „1.826 Stationen im Ausschnitt" bleibt neben zwei Knöpfen einzeilig */
+    font-size: 0.95rem; /* „1.826 Stationen im Ausschnitt" stays on one line next to two buttons */
   }
   .panel-griff {
     display: block;
@@ -934,18 +934,18 @@
     display: grid;
     margin-left: auto;
   }
-  /* Zugeklappt: Inhalt weder sichtbar noch per Tastatur erreichbar. */
+  /* Collapsed: content neither visible nor reachable by keyboard. */
   .panel[data-stufe="zu"] .panel-inhalt {
     visibility: hidden;
     transition: visibility 0s 0.25s;
   }
 
-  /* Verdeckte Bedienelemente dürfen nicht per Tastatur oder Screenreader erreichbar bleiben. */
-  /* Sofort wieder sichtbar, auch bei „reduzierte Bewegung" (dort sonst erst im nächsten Bild). */
+  /* Covered controls must not remain reachable by keyboard or screen reader. */
+  /* Visible again immediately, also with "reduced motion" (otherwise only in the next frame there). */
   .kartenseite .karte-flaeche {
     transition: none !important;
   }
-  /* Nicht mit offener Stationskarte: sie muss sofort den Fokus annehmen können. */
+  /* Not with an open station card: it must be able to take focus immediately. */
   .kartenseite:has(.panel[data-stufe="voll"]) .karte-flaeche:not(:has(.stationskarte)) {
     visibility: hidden;
     transition: visibility 0s 0.25s !important;
@@ -999,7 +999,7 @@
   }
 }
 
-/* Safari ignoriert die Höhe nativer Auswahlfelder: eigenes Aussehen, 44 px. */
+/* Safari ignores the height of native select fields: custom appearance, 44 px. */
 .kartenseite select {
   appearance: none;
   min-height: 44px;
@@ -1012,7 +1012,7 @@
   background-repeat: no-repeat;
 }
 
-/* Suche und Umschalter stehen hier untereinander: Meldung darunter. */
+/* Search and toggle are stacked here: message below them. */
 @media (max-width: 1199px) {
   .karte-meldung {
     top: 128px;
@@ -1058,7 +1058,7 @@
   }
 }
 
-/* Startbild beim ersten Aufruf */
+/* Start image on the first visit */
 .startbild { position: fixed; inset: 0; z-index: 1000; transition: opacity 0.45s ease; }
 .startbild-grund {
   position: absolute;

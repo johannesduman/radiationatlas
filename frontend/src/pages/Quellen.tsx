@@ -1,6 +1,6 @@
 /**
- * Quellen & Lizenzen (/sources, /de/quellen) — offene Struktur mit 1px-Trennlinien,
- * KPI-Band, Loading/Error-Zuständen und einem einzelnen Petrol-Aktionsknopf.
+ * Sources & licenses (/sources, /de/quellen) — open structure with 1px dividers,
+ * KPI band, loading/error states and a single petrol action button.
  */
 import { useCallback, useEffect, useState } from "react";
 import { getSources } from "../api/client";
@@ -130,7 +130,7 @@ export function Quellen() {
         <p className="seite-intro">{t("quellen.intro")}</p>
       </div>
 
-      {/* Offenes Kennzahlenband */}
+      {/* Open key figure band */}
       <div className="kpi-streifen">
         <div className="kpi-zelle">
           <span className="kpi-label">{t("quellen.kpi.aktiv")}</span>
@@ -146,7 +146,7 @@ export function Quellen() {
         </div>
       </div>
 
-      {/* Aktive Quellen */}
+      {/* Active sources */}
       <section className="seite-band">
         <h2>{t("quellen.aktive.titel", { n: aktive.length })}</h2>
         <div className="tabelle-scroll" role="region" tabIndex={0} aria-label={t("quellen.aktive.aria")}>
@@ -204,7 +204,7 @@ export function Quellen() {
         )}
       </section>
 
-      {/* Ungeprüft */}
+      {/* Unverified */}
       {ungeprueft.length > 0 && (
         <section className="seite-band">
           <h2>{t("quellen.ungeprueft.titel", { n: ungeprueft.length })}</h2>

@@ -1,10 +1,10 @@
 /**
- * Lernbereich (/radiation-levels-explained, /de/strahlungswerte-erklaert).
+ * Learning section (/radiation-levels-explained, /de/strahlungswerte-erklaert).
  *
- * Acht sachliche Themenmodule mit eigenen SVG-Veranschaulichungen und drei
- * barrierefreien Verständnisspielen. Alle Zahlen und Aussagen stützen sich auf
- * verlinkte Primärquellen (BfS, ODLinfo, UNSCEAR 2024 Vol. II, STUK, StrlSchG).
- * Kein Warndienst, keine Panikmache.
+ * Eight factual topic modules with their own SVG illustrations and three
+ * accessible comprehension games. All numbers and statements are based on
+ * linked primary sources (BfS, ODLinfo, UNSCEAR 2024 Vol. II, STUK, StrlSchG).
+ * Not a warning service, no scaremongering.
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -35,7 +35,7 @@ const ABSCHNITTE = [
   { id: "glossar", labelKey: "einfach.nav.glossar" },
 ] as const;
 
-// Belege abgerufen am 2026-12-24.
+// References retrieved on 2026-12-24.
 const SKALEN_ANDERER = [
   { nameKey: "einfach.stufen.bfs", stufen: [0.08, 0.11, 0.14, 0.17, 0.2, 0.4, 0.6], url: "https://odlinfo.bfs.de/ODL/DE/home/home_node.html" },
   { nameKey: "einfach.stufen.stuk", stufen: [0.1, 0.2, 0.3, 0.4], url: "https://stuk.fi/en/radiation-today" },
@@ -49,7 +49,7 @@ const REGELN = [
   { key: "einfach.stufen.regel.bfs", linkKey: "einfach.stufen.regel.bfs.link", url: "https://odlinfo.bfs.de/ODL/DE/themen/was-ist-odl/was-ist-odl_node.html" },
 ];
 
-// Alle Primärquellen-URLs am 2026-12-26 per HTTP-Abruf verifiziert.
+// All primary source URLs verified by HTTP fetch on 2026-12-26.
 const BFS_EINFUEHRUNG_DE = "https://www.bfs.de/DE/themen/ion/einfuehrung/einfuehrung_node.html";
 const BFS_EINFUEHRUNG_EN = "https://www.bfs.de/EN/topics/ion/introduction/introduction_node.html";
 const BFS_UMWELT = "https://www.bfs.de/DE/themen/ion/umwelt/einfuehrung/einfuehrung_node.html";
@@ -118,7 +118,7 @@ export function EinfachErklaert() {
           <p className="seite-intro">{t("einfach.intro")}</p>
           <p className="ungeprueft">{t("seite.ungeprueft")}</p>
 
-          {/* Modul 1: Was ist ionisierende Strahlung? */}
+          {/* Module 1: What is ionizing radiation? */}
           <section className="lern-karte" aria-labelledby="strahlung-titel">
             <div id="strahlung" className="lern-modul-kopf">
               <span className="nummer-badge">01</span>
@@ -138,7 +138,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 2: Alpha, Beta, Gamma & Abschirmung */}
+      {/* Module 2: Alpha, beta, gamma & shielding */}
       <section className="lern-karte" aria-labelledby="arten-titel">
         <div id="arten" className="lern-modul-kopf">
           <span className="nummer-badge">02</span>
@@ -155,7 +155,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 3: Einheiten entwirrt: Bq, Gy, Sv und CPM */}
+      {/* Module 3: Units untangled: Bq, Gy, Sv and CPM */}
       <section className="lern-karte" aria-labelledby="einheiten-titel">
         <div id="einheiten" className="lern-modul-kopf">
           <span className="nummer-badge">03</span>
@@ -179,7 +179,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 4: Woher kommt die natürliche Jahresdosis? */}
+      {/* Module 4: Where does the natural annual dose come from? */}
       <section className="lern-karte" aria-labelledby="jahresdosis-titel">
         <div id="jahresdosis" className="lern-modul-kopf">
           <span className="nummer-badge">04</span>
@@ -200,7 +200,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 5: Warum schwanken Messwerte an einem Ort? */}
+      {/* Module 5: Why do readings fluctuate at one location? */}
       <section className="lern-karte" aria-labelledby="wetter-titel">
         <div id="wetter" className="lern-modul-kopf">
           <span className="nummer-badge">05</span>
@@ -217,7 +217,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 6: Dosisleistung vs. Gesamtdosis & Alltagsvergleiche */}
+      {/* Module 6: Dose rate vs. total dose & everyday comparisons */}
       <section className="lern-karte" aria-labelledby="vergleiche-titel">
         <div id="vergleiche" className="lern-modul-kopf">
           <span className="nummer-badge">06</span>
@@ -253,7 +253,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 7: Farbskalen & Behörden-Stufen */}
+      {/* Module 7: Color scales & authority levels */}
       <section className="lern-karte" aria-labelledby="stufen-titel">
         <div id="stufen" className="lern-modul-kopf">
           <span className="nummer-badge">07</span>
@@ -296,7 +296,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Modul 8: Wie messen die Sonden draußen? */}
+      {/* Module 8: How do the probes outside measure? */}
       <section className="lern-karte" aria-labelledby="sonden-titel">
         <div id="sonden" className="lern-modul-kopf">
           <span className="nummer-badge">08</span>
@@ -315,7 +315,7 @@ export function EinfachErklaert() {
         </p>
       </section>
 
-      {/* Wissen prüfen: alle drei interaktiven Verständnisspiele gebündelt */}
+      {/* Test your knowledge: all three interactive comprehension games together */}
       <section className="lern-karte" aria-labelledby="detektiv-bereich-titel">
         <div id="detektiv" className="lern-modul-kopf">
           <span className="nummer-badge">09</span>
@@ -464,7 +464,7 @@ export function EinfachErklaert() {
         </ul>
       </section>
 
-      {/* Glossar */}
+      {/* Glossary */}
       <section className="lern-karte" aria-labelledby="glossar-titel">
         <div id="glossar" className="lern-modul-kopf">
           <span className="nummer-badge">11</span>

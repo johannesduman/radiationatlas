@@ -1,9 +1,9 @@
 """
-Tests fuer den StationResolver.
+Tests for the StationResolver.
 
-Prueft: InMemoryStationResolver ist idempotent, dedupliziert pro Quelle,
-trennt verschiedene Quellen, und BaseAdapter.run() traegt station_id ein,
-wenn ein Resolver gesetzt ist.
+Checks: InMemoryStationResolver is idempotent, deduplicates per source,
+separates different sources, and BaseAdapter.run() fills in station_id
+if a resolver is set.
 """
 
 import pytest
@@ -39,7 +39,7 @@ def test_upsert_idempotent_gleiche_station_behaelt_id():
 
 
 def test_upsert_dedupliziert_pro_quelle():
-    """Zwei StationCreate mit gleichem station_key → nur eine ID."""
+    """Two StationCreate with the same station_key → only one ID."""
     r = InMemoryStationResolver()
     stations = [
         StationCreate(source_id="stuk_fmi", name="STUK A", lat=60.22, lon=25.17, station_key="60.2200,25.1700"),
@@ -51,11 +51,11 @@ def test_upsert_dedupliziert_pro_quelle():
 
 
 def test_upsert_trennt_quellen():
-    """Gleicher station_key in verschiedenen Quellen → zwei IDs."""
+    """Same station_key in different sources → two IDs."""
     r = InMemoryStationResolver()
     r.upsert_all("bfs_odl", [StationCreate(source_id="bfs_odl", name="X", lat=1, lon=1, station_key="K")])
     key2id = r.upsert_all("stuk_fmi", [StationCreate(source_id="stuk_fmi", name="X", lat=1, lon=1, station_key="K")])
-    assert key2id["K"] == 2  # zweite ID, weil andere Quelle
+    assert key2id["K"] == 2  # second ID, because different source
 
 
 def test_upsert_station_key_faellt_auf_name_zurueck():
@@ -70,16 +70,16 @@ def test_upsert_station_key_faellt_auf_name_zurueck():
 # ---------------------------------------------------------------------------
 
 def test_db_resolver_leerer_eingang_ohne_db():
-    """Leere Stationenliste → {} ohne DB-Beruehrung (auch ohne PostGIS)."""
+    """Empty station list → {} without touching the DB (even without PostGIS)."""
     r = DbStationResolver(session=None)  # type: ignore[arg-type]
     assert r.upsert_all("bfs_odl", []) == {}
 
 
 def test_db_resolver_braucht_session_fuer_echte_daten():
     """
-    Echte Stationen brauchen eine PostGIS-Session. Ohne Session (None)
-    schlagt beim ersten DB-Zugriff fehl — das ist der erwartete Vertrag,
-    weil der Schreibpfad PostGIS braucht.
+    Real stations need a PostGIS session. Without a session (None)
+    it fails on the first DB access — this is the expected contract,
+    because the write path needs PostGIS.
     """
     r = DbStationResolver(session=None)  # type: ignore[arg-type]
     st = [StationCreate(source_id="bfs_odl", name="X", lat=52.0, lon=8.0)]
@@ -88,14 +88,14 @@ def test_db_resolver_braucht_session_fuer_echte_daten():
 
 
 # ---------------------------------------------------------------------------
-# BaseAdapter.run() mit Resolver — station_id wird eingetragen
+# BaseAdapter.run() with resolver — station_id is filled in
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_bfs_run_traegt_station_id_ein():
     """
-    BfS.run() mit InMemoryResolver: jede Messung bekommt eine station_id,
-    die zur BfS-Kennung (kenn) passt. Ohne Resolver bleibt station_id None.
+    BfS.run() with InMemoryResolver: every measurement gets a station_id
+    that matches the BfS identifier (kenn). Without a resolver, station_id stays None.
     """
     from pathlib import Path
 
@@ -104,17 +104,17 @@ async def test_bfs_run_traegt_station_id_ein():
         pytest.skip("fixtures/bfs_odl_latest.json nicht gefunden")
     raw = fixture.read_text(encoding="utf-8")
 
-    # Mit Resolver
+    # With resolver
     resolver = InMemoryStationResolver()
     adapter = BfsAdapter(resolver=resolver)
-    # fetch ueberschreiben, um die Fixture zu nutzen (kein Netzwerk)
+    # override fetch to use the fixture (no network)
     async def _fake_fetch():
         return raw
     adapter.fetch = _fake_fetch  # type: ignore[assignment]
 
     results = await adapter.run()
     assert len(results) > 0
-    # Jede nicht-verworfene Messung sollte eine station_id haben.
+    # Every non-rejected measurement should have a station_id.
     for m in results:
         if m.qualitaetsflag not in ("stale", "rejected_negative", "rejected_future_ts"):
             assert m.station_id is not None, f"station_id None für {m.station_key}"
@@ -130,7 +130,7 @@ async def test_bfs_run_ohne_resolver_laesst_station_id_none():
         pytest.skip("fixtures/bfs_odl_latest.json nicht gefunden")
     raw = fixture.read_text(encoding="utf-8")
 
-    adapter = BfsAdapter()  # kein Resolver
+    adapter = BfsAdapter()  # no resolver
     async def _fake_fetch():
         return raw
     adapter.fetch = _fake_fetch  # type: ignore[assignment]

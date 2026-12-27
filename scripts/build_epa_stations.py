@@ -1,14 +1,14 @@
-"""Erzeugt sources/epa_stations.csv (EPA-RadNet-Stationsregister).
+"""Generates sources/epa_stations.csv (EPA RadNet station register).
 
-Quellen:
-- Stationsliste: https://www.epa.gov/radnet/radnet-csv-file-downloads
-- Koordinaten: US Census Gazetteer 2024 (Places, County Subdivisions) und USGS GNIS. Beides Werke der US-Bundesregierung.
+Sources:
+- Station list: https://www.epa.gov/radnet/radnet-csv-file-downloads
+- Coordinates: US Census Gazetteer 2024 (Places, County Subdivisions) and USGS GNIS. Both are works of the US federal government.
 
-EPA veroeffentlicht keine Sensorstandorte ("Exact sampling location within a
+EPA does not publish sensor locations ("Exact sampling location within a
 city is historically unknown", https://www.epa.gov/enviro/radnet-search-user-guide).
-Die Koordinaten sind Ortsmittelpunkte, NICHT der Standort des Messgeraets.
+The coordinates are the center points of the places, NOT the location of the instrument.
 
-Aufruf: python3 scripts/build_epa_stations.py   (Netzwerk noetig)
+Usage: python3 scripts/build_epa_stations.py   (network required)
 """
 
 import csv
@@ -26,7 +26,7 @@ GAZ = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/
 GNIS = "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_NM_Text.zip"
 OUT = Path(__file__).resolve().parent.parent / "sources" / "epa_stations.csv"
 
-# Namen, die nicht automatisch passen: (Staat, EPA-Ort) -> (Datei, Census/GNIS-Name)
+# Names that do not match automatically: (state, EPA place) -> (file, Census/GNIS name)
 SONDERFAELLE = {
     ("CA", "san bernardino county"): ("place", "San Bernardino city"),
     ("GA", "augusta"): ("place", "Augusta-Richmond County consolidated government (balance)"),
@@ -64,7 +64,7 @@ def norm(name: str) -> str:
 
 
 def location_name(pfad: str) -> str:
-    """LOCATION_NAME genau wie in der EPA-CSV (Jahre ohne Daten ueberspringen)."""
+    """LOCATION_NAME exactly as in the EPA CSV (skip years without data)."""
     for jahr in (2026, 2025, 2024):
         text = lade(f"{API}/{jahr}/fixed/{pfad}").decode("utf-8-sig")
         row = next(csv.DictReader(io.StringIO(text)), None)

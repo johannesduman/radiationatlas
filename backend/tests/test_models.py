@@ -1,21 +1,21 @@
 """
-Tests fuer die ORM-Modelle und Schema-Konvertierung.
+Tests for the ORM models and schema conversion.
 
-Keine Live-DB — prueft SQLAlchemy-Metadaten (Tabellen-Definition,
-ForeignKey-Constraints, CheckConstraints, Indexe, server_defaults)
-und die Konvertierungshilfe zeitstempel_to_datetime.
+No live DB — checks SQLAlchemy metadata (table definition,
+ForeignKey constraints, CheckConstraints, indexes, server_defaults)
+and the conversion helper zeitstempel_to_datetime.
 """
 
 import pytest
 from datetime import datetime, timezone
 
 # ---------------------------------------------------------------------------
-# ORM-Modell-Metadaten
+# ORM model metadata
 # ---------------------------------------------------------------------------
 
 
 class TestForeignKeys:
-    """MAJOR 1: ForeignKey-Constraints im ORM — 8 REFERENCES aus der Migration."""
+    """MAJOR 1: ForeignKey constraints in the ORM — 8 REFERENCES from the migration."""
 
     def test_station_source_fk(self):
         from app.models.station import Station
@@ -59,7 +59,7 @@ class TestForeignKeys:
 
 
 class TestCheckConstraints:
-    """MINOR 7: CHECK-Constraints im ORM, passend zur Migration."""
+    """MINOR 7: CHECK constraints in the ORM, matching the migration."""
 
     def test_station_lat_check(self):
         from app.models.station import Station
@@ -87,7 +87,7 @@ class TestCheckConstraints:
 
 
 class TestIndexes:
-    """MINOR 5: idx_ingest_gestartet mit DESC-Sortierung."""
+    """MINOR 5: idx_ingest_gestartet with DESC ordering."""
 
     def test_ingest_gestartet_desc(self):
         from app.models.ingest_run import IngestRun
@@ -97,7 +97,7 @@ class TestIndexes:
                 idx = i
                 break
         assert idx is not None, "idx_ingest_gestartet nicht gefunden"
-        # postgresql_ops sollte "DESC" fuer gestartet_am enthalten
+        # postgresql_ops should contain "DESC" for gestartet_am
         ops = idx.dialect_options.get("postgresql", {}).get("ops", {})
         assert ops.get("gestartet_am") == "DESC"
 
@@ -114,7 +114,7 @@ class TestIndexes:
 
 
 class TestServerDefaults:
-    """MAJOR 3: duplicate_links.erstellt_am hat server_default=now()."""
+    """MAJOR 3: duplicate_links.erstellt_am has server_default=now()."""
 
     def test_duplicate_erstellt_am_server_default(self):
         from app.models.duplicate import DuplicateLink
@@ -123,7 +123,7 @@ class TestServerDefaults:
 
 
 class TestUnusedImports:
-    """MAJOR 2: Ungenutzte Imports entfernt."""
+    """MAJOR 2: Unused imports removed."""
 
     def test_source_no_get_engine(self):
         import app.models.source as mod
@@ -142,7 +142,7 @@ class TestUnusedImports:
 
 
 class TestQualitaetsflagLiteral:
-    """MINOR 6: MeasurementCreate.qualitaetsflag ist Literal mit 9 Werten."""
+    """MINOR 6: MeasurementCreate.qualitaetsflag is a Literal with 9 values."""
 
     @pytest.mark.parametrize("flag", [
         "raw_ok",
@@ -180,12 +180,12 @@ class TestQualitaetsflagLiteral:
 
 
 # ---------------------------------------------------------------------------
-# Konvertierungshilfe: zeitstempel_to_datetime (MAJOR 4)
+# Conversion helper: zeitstempel_to_datetime (MAJOR 4)
 # ---------------------------------------------------------------------------
 
 
 class TestZeitstempelToDatetime:
-    """MAJOR 4: ISO-String → timezone-aware datetime."""
+    """MAJOR 4: ISO string → timezone-aware datetime."""
 
     def test_z_suffix(self):
         from app.schemas.converters import zeitstempel_to_datetime
@@ -226,7 +226,7 @@ class TestZeitstempelToDatetime:
         assert zeitstempel_to_datetime(None) is None  # type: ignore[arg-type]
 
     def test_result_is_always_timezone_aware(self):
-        """Alle gueltigen Ergebnisse haben tzinfo gesetzt."""
+        """All valid results have tzinfo set."""
         from app.schemas.converters import zeitstempel_to_datetime
         for s in [
             "2026-12-04T11:40:00Z",

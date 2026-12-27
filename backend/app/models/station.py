@@ -1,6 +1,6 @@
 """
-Tabelle: stations
-Messstationen mit GEOGRAPHY(POINT, 4326) fuer PostGIS.
+Table: stations
+Measuring stations with GEOGRAPHY(POINT, 4326) for PostGIS.
 """
 
 from sqlalchemy import (
@@ -42,8 +42,8 @@ class Station(Base):
     aktiv = Column(Boolean, nullable=False, server_default="true")
     erste_messung = Column(DateTime(timezone=True))
     letzte_messung = Column(DateTime(timezone=True))
-    # Stationstyp (fest/mobile/unbekannt) und Bestätigungsstatus.
-    # bestaetigt=true fuer amtliche Stationen, false fuer Buergermessnetze.
+    # Station type (fest/mobile/unbekannt) and confirmation status.
+    # bestaetigt=true for official stations, false for citizen networks.
     station_typ = Column(String(32), server_default="unbekannt")
     bestaetigt = Column(Boolean, nullable=False, server_default="true")
 

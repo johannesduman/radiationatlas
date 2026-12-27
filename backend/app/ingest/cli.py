@@ -1,19 +1,19 @@
 """
-Ingest-CLI — One-Shot-Lauf einer Quelle gegen die Live-DB.
+Ingest CLI — one-shot run of a source against the live DB.
 
-Aufruf (Backend-Container oder Host mit RADAR_DB_DSN)::
+Usage (backend container or host with RADAR_DB_DSN)::
 
     python -m app.ingest.cli bfs_odl
-    python -m app.ingest.cli --all          # alle aktiven Adapter
-    python -m app.ingest.cli --seed-only    # nur sources.yaml → DB
+    python -m app.ingest.cli --all          # all active adapters
+    python -m app.ingest.cli --seed-only    # only sources.yaml → DB
 
-Schritte:
-  1. sources.yaml in die sources-Tabelle seeden (seed_sources)
-  2. DbPersister + IngestScheduler aufbauen
-  3. Adapter registrieren, run_once ausfuehren
-  4. IngestRunRecord auf stdout ausgeben
+Steps:
+  1. Seed sources.yaml into the sources table (seed_sources)
+  2. Set up DbPersister + IngestScheduler
+  3. Register adapters, execute run_once
+  4. Print IngestRunRecord to stdout
 
-Ohne RADAR_DB_DSN bricht das Skript ab (Live-PostgreSQL Voraussetzung).
+Without RADAR_DB_DSN the script aborts (live PostgreSQL is a prerequisite).
 """
 
 import argparse
@@ -37,7 +37,7 @@ from app.ingest.seeder import seed_sources
 
 logger = logging.getLogger("ingest.cli")
 
-# Verfuegbare Adapter nach source_id. Nur diese haben eine Implementierung.
+# Available adapters by source_id. Only these have an implementation.
 ADAPTERS: Dict[str, Type[BaseAdapter]] = {
     "bfs_odl": BfsAdapter,
     "stuk_fmi": StukFmiAdapter,
@@ -62,16 +62,16 @@ def _ensure_db():
 async def _run(source_ids: list[str]) -> int:
     session_local = _ensure_db()
 
-    # 1. Quellen seeden (idempotent)
+    # 1. Seed sources (idempotent)
     with session_local() as session:
         n = seed_sources(session)
         print(f"sources: {n} Quellen geupserted.")
 
-    # 2. Scheduler mit Persister
+    # 2. Scheduler with persister
     persister = DbPersister(session_factory=session_local)
     sched = IngestScheduler(persister=persister)
 
-    # 3. Adapter registrieren
+    # 3. Register adapters
     unknown = [s for s in source_ids if s not in ADAPTERS]
     if unknown:
         print(f"FEHLER: unbekannte source_id(s): {unknown}", file=sys.stderr)
@@ -82,7 +82,7 @@ async def _run(source_ids: list[str]) -> int:
         adapter_cls = ADAPTERS[sid]
         sched.register(adapter_cls())
 
-    # 4. Laeufe ausfuehren
+    # 4. Execute runs
     exit_code = 0
     for sid in source_ids:
         adapter = sched.adapters[sid]

@@ -1,10 +1,10 @@
 """
-EPA-RadNet-Historie nachladen (einmalig oder zum Schliessen von Luecken).
+Backfill the EPA RadNet history (once or to close gaps).
 
-    python -m app.ingest.epa_backfill                # 2000 bis heute
+    python -m app.ingest.epa_backfill                # 2000 until today
     python -m app.ingest.epa_backfill --from 2025
 
-Idempotent (Upsert), commit je Station und Jahr; nach Abbruch neu starten.
+Idempotent (upsert), commit per station and year; restart after an abort.
 """
 
 import argparse
@@ -26,7 +26,7 @@ logger = logging.getLogger("ingest.epa_backfill")
 
 
 def schreibe_dosis(session, messungen) -> None:
-    """Gebuendeltes Upsert in measurements (braucht Index aus Migration 0005)."""
+    """Bulk upsert into measurements (needs the index from migration 0005)."""
     from sqlalchemy.dialects.postgresql import insert
 
     from app.models.measurement import Measurement
@@ -52,7 +52,7 @@ def schreibe_dosis(session, messungen) -> None:
 
 
 async def backfill(session_factory, von: int, adapter: EpaRadNetAdapter) -> List[str]:
-    """Laedt alle Stationen ab Jahr `von`. Gibt fehlgeschlagene Abrufe zurueck."""
+    """Loads all stations from year `von` onward. Returns failed fetches."""
     register = lade_register()
     with session_factory() as session:
         seed_sources(session)

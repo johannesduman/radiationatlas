@@ -1,11 +1,11 @@
-# RadiationAtlas — Produktions-Stack
-# Dienste: db (PostGIS), backend (FastAPI), caddy (Reverse Proxy + statisches Frontend).
-# Nur Caddy öffnet Ports nach außen (80/443). DB und Backend sind intern.
+# RadiationAtlas — production stack
+# Services: db (PostGIS), backend (FastAPI), caddy (reverse proxy + static frontend).
+# Only Caddy opens ports to the outside (80/443). DB and backend are internal.
 #
-# Vor dem ersten Start: .env aus .env.example anlegen und ausfüllen
-# (mindestens POSTGRES_PASSWORD und DOMAIN). Siehe docs/DEPLOYMENT.md.
+# Before the first start: create .env from .env.example and fill it in
+# (at least POSTGRES_PASSWORD and DOMAIN). See docs/DEPLOYMENT.md.
 
-# Protokolle begrenzen: höchstens 3 × 10 MB je Dienst.
+# Limit logs: at most 3 × 10 MB per service.
 x-logging: &logging
   driver: json-file
   options:
@@ -35,35 +35,35 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      # DSN wird aus den Postgres-Werten zusammengesetzt (+psycopg-Treiber).
+      # DSN is assembled from the Postgres values (+psycopg driver).
       RADAR_DB_DSN: postgresql+psycopg://${POSTGRES_USER:-ra}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-radiationatlas}
       RADAR_ADAPTER_DEFAULT_INTERVALL_SEC: "3600"
       RADAR_ADAPTER_DEFAULT_TIMEOUT_SEC: "30"
       RADAR_ADAPTER_DEFAULT_RETRY: "3"
       RADAR_ADAPTER_CIRCUIT_BREAKER_THRESHOLD: "5"
-      # sources.yaml im Container: per Volume gemountet, Pfad hier.
+      # sources.yaml in the container: mounted via volume, path here.
       RADAR_SOURCES_YAML_PATH: "/sources/sources.yaml"
-      # Rohdaten-Archiv: jeder Quellen-Abruf wird gzip-komprimiert
-      # unter /srv/raw-archive gespeichert (append-only, host-volume persistent).
+      # Raw data archive: every source fetch is stored gzip-compressed
+      # under /srv/raw-archive (append-only, persistent host volume).
       RADAR_RAW_ARCHIVE_DIR: "/srv/raw-archive"
-      # Alarm-Mails: Zugangsdaten und Empfaenger aus .env (leer = aus).
+      # Alert mails: credentials and recipients from .env (empty = off).
       RADAR_SMTP_HOST: ${RADAR_SMTP_HOST:-}
       RADAR_SMTP_PORT: ${RADAR_SMTP_PORT:-465}
       RADAR_SMTP_USER: ${RADAR_SMTP_USER:-}
       RADAR_SMTP_PASSWORD: ${RADAR_SMTP_PASSWORD:-}
       RADAR_ALERT_RECIPIENTS: ${RADAR_ALERT_RECIPIENTS:-}
     volumes:
-      # Quellen-Register live mountbar → Aenderungen ohne Image-Rebuild.
+      # Source register can be mounted live → changes without an image rebuild.
       - ./sources:/sources:ro
-      # Rohdaten-Archiv auf dem Host → überlebt Container-Rebuilds.
+      # Raw data archive on the host → survives container rebuilds.
       - ./raw-archive:/srv/raw-archive
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
     logging: *logging
-    # Ausgelegt auf 2 GB RAM: bei Speicherproblemen soll nur das Backend
-    # neu starten, nicht der ganze Server haengen.
+    # Designed for 2 GB RAM: on memory problems only the backend should
+    # restart, instead of the whole server hanging.
     mem_limit: 950m
     memswap_limit: 950m
     networks: [internal]
@@ -80,15 +80,15 @@ services:
         VITE_HOSTING_PROVIDER: ${VITE_HOSTING_PROVIDER:-}
         VITE_SUPERVISORY_AUTHORITY: ${VITE_SUPERVISORY_AUTHORITY:-}
     ports:
-      # Oeffentlich erreichbar; Zugang per Passwort (siehe Caddyfile).
+      # Publicly reachable; access by password (see Caddyfile).
       - "80:80"
       - "443:443"
     volumes:
-      # Caddyfile live mountbar → Config-Änderungen ohne Image-Rebuild.
+      # Caddyfile can be mounted live → config changes without an image rebuild.
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # Selbst gehostete PMTiles: ./pmtiles/*.pmtiles hier ablegen.
+      # Self-hosted PMTiles: put ./pmtiles/*.pmtiles here.
       - ./pmtiles:/srv/pmtiles:ro
-      # Hinweisbanner (tools/hinweis): Ordner statt Datei, damit Aenderungen sofort gelten.
+      # Notice banner (tools/hinweis): folder instead of file so that changes apply immediately.
       - ./hinweis:/srv/hinweis:ro
       - caddy_data:/data
       - caddy_config:/config

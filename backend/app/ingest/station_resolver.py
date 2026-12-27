@@ -1,14 +1,14 @@
 """
-StationResolver — ordnet Adapter-Stationen DB-IDs zu.
+StationResolver — maps adapter stations to DB IDs.
 
-Schnittpunkt zwischen Adapter und DB (Adapter liefern station_id=None). Pro Quelle ist
-eine Station ueber (source_id, name) eindeutig (UniqueConstraint
-uq_stations_source_name). Der Resolver upserted Stationen und gibt eine
-station_key -> id Map zurueck, die BaseAdapter.run() in die Messungen traegt.
+Interface point between adapter and DB (adapters return station_id=None).
+Within a source, a station is unique by (source_id, name) (UniqueConstraint
+uq_stations_source_name). The resolver upserts stations and returns a
+station_key -> id map, which BaseAdapter.run() writes into the measurements.
 
-Pattern: Interface (Protocol) + InMemory-Implementierung fuer Tests +
-DbStationResolver (echtes PostGIS-Upsert). Cross-Quelle-Dedup
-(duplicate_links) liegt in duplicate.py.
+Pattern: interface (Protocol) + in-memory implementation for tests +
+DbStationResolver (real PostGIS upsert). Cross-source dedup
+(duplicate_links) lives in duplicate.py.
 """
 
 from typing import Dict, List, Optional, Protocol, Tuple
@@ -25,15 +25,15 @@ logger = logging.getLogger(__name__)
 
 
 def _koordinaten_gueltig(lat: float, lon: float) -> bool:
-    """True wenn lat/lon im WGS84-Bereich liegen (PostGIS-CHECK-konform)."""
+    """True if lat/lon are within the WGS84 range (conforms to the PostGIS CHECK)."""
     return -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0
 
 
 class StationResolver(Protocol):
     """
-    Interface zum Upserten von Stationen pro Quelle.
+    Interface for upserting stations per source.
 
-    upsert_all liefert eine Map station_key -> int-ID. Adapter fuellen damit
+    upsert_all returns a map station_key -> int ID. Adapters use it to fill
     MeasurementCreate.station_id.
     """
 
@@ -41,20 +41,20 @@ class StationResolver(Protocol):
         self, source_id: str, stations: List[StationCreate]
     ) -> Dict[str, int]:
         """
-        Upserted alle Stationen einer Quelle.
+        Upserts all stations of a source.
 
-        Vorhandene Stationen (gleicher source_id + station_key) behalten ihre
-        ID; neue bekommen eine frische ID. Gibt station_key -> id zurueck.
+        Existing stations (same source_id + station_key) keep their
+        ID; new ones get a fresh ID. Returns station_key -> id.
         """
         ...
 
 
 class InMemoryStationResolver:
     """
-    Test-Implementierung ohne DB. Haelt (source_id, station_key) -> id vor.
+    Test implementation without a DB. Holds (source_id, station_key) -> id.
 
-    IDs sind fortlaufend ab 1. Gleiche Station bei wiederholtem upsert_all
-    behaltet ihre ID (idempotent).
+    IDs are sequential starting at 1. The same station keeps its ID on
+    repeated upsert_all calls (idempotent).
     """
 
     def __init__(self) -> None:
@@ -77,22 +77,22 @@ class InMemoryStationResolver:
 
 class DbStationResolver:
     """
-    Echt-Implementierung gegen PostGIS.
+    Real implementation against PostGIS.
 
-    Upsertet Stationen via ON CONFLICT auf den UniqueConstraint
-    uq_stations_source_name (source_id, name) und laedt die echte ID per
-    RETURNING. Die geo-Spalte wird aus lat/lon als
-    ``ST_GeogFromText('SRID=4326;POINT(lon lat)')`` gesetzt.
+    Upserts stations via ON CONFLICT on the UniqueConstraint
+    uq_stations_source_name (source_id, name) and loads the real ID via
+    RETURNING. The geo column is set from lat/lon as
+    ``ST_GeogFromText('SRID=4326;POINT(lon lat)')``.
 
-    Transaktionsverhalten: upsert_all fuehrt keine eigenen commits aus —
-    die Stationen werden in der uebergebenen Session angelegt/aktualisiert
-    und die IDs stehen sofort (postgres RETURNING) fuer nachfolgende
-    Messungen in derselben Transaktion zur Verfuegung. Der Aufrufer
-    (Scheduler/Persister) committed die Transaktion am Ende des Laufs.
+    Transaction behavior: upsert_all does not perform any commits of its own —
+    the stations are created/updated in the session passed in
+    and the IDs are immediately available (postgres RETURNING) for subsequent
+    measurements in the same transaction. The caller
+    (scheduler/persister) commits the transaction at the end of the run.
 
-    Dedup: wie InMemoryStationResolver wird vor dem Schreiben pro
-    station_key (Fallback: name) dedupliziert, damit wiederholte Stationen
-    in einem Lauf nicht zu doppelten Zeilen fuehren.
+    Dedup: like InMemoryStationResolver, entries are deduplicated by
+    station_key (fallback: name) before writing, so that repeated stations
+    in one run do not lead to duplicate rows.
     """
 
     def __init__(self, session: Session) -> None:
@@ -101,12 +101,12 @@ class DbStationResolver:
     def upsert_all(
         self, source_id: str, stations: List[StationCreate]
     ) -> Dict[str, int]:
-        # Leerer Eingang → keine DB-Beruehrung (auch ohne PostGIS sicher).
+        # Empty input → DB is not touched (safe even without PostGIS).
         if not stations:
             return {}
 
-        # Nach station_key (Fallback name) deduplizieren — erste Vorkunft
-        # gewinnt, analog zu InMemoryStationResolver.
+        # Deduplicate by station_key (fallback name) — first occurrence
+        # wins, analogous to InMemoryStationResolver.
         seen: Dict[str, StationCreate] = {}
         for st in stations:
             key = st.station_key or st.name
@@ -115,11 +115,11 @@ class DbStationResolver:
 
         key2id: Dict[str, int] = {}
         for key, st in seen.items():
-            # Guard: Stationen mit Koordinaten ausserhalb des WGS84-Bereichs
-            # ueberspringen (einzelne Quellen liefern z.T. projizierte oder
-            # fehlerhafte Werte). Sie werden nicht persistiert; ihre Messungen
-            # bekommen keine station_id und werden vom Persister uebersprungen.
-            # So bricht eine kaputte Station nicht den gesamten Lauf.
+            # Guard: skip stations with coordinates outside the WGS84 range
+            # (some sources occasionally deliver projected or
+            # faulty values). They are not persisted; their measurements
+            # get no station_id and are skipped by the persister.
+            # This way one broken station does not abort the entire run.
             if not _koordinaten_gueltig(st.lat, st.lon):
                 logger.warning(
                     "Station %r (%s): Koordinaten ausserhalb WGS84 "
@@ -127,7 +127,7 @@ class DbStationResolver:
                     st.name, source_id, st.lat, st.lon,
                 )
                 continue
-            # Geographie aus lon/lat: POINT(lon lat) — Reihenfolge X=lon, Y=lat.
+            # Geography from lon/lat: POINT(lon lat) — order X=lon, Y=lat.
             geo_expr = func.ST_GeogFromText(
                 f"SRID=4326;POINT({st.lon} {st.lat})"
             )

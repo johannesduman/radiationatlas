@@ -16,7 +16,7 @@ function Wurzel() {
   );
 }
 
-/** Dieselben Routen im Browser (nachladend) und beim Bauen (direkt). */
+/** The same routes in the browser (lazy-loaded) and at build time (direct). */
 export function routen(ansichten: Record<Ansicht, ComponentType>): RouteObject[] {
   const element = (a: Ansicht) => {
     const Seite = ansichten[a];
@@ -29,7 +29,7 @@ export function routen(ansichten: Record<Ansicht, ComponentType>): RouteObject[]
       errorElement: <FehlerGrenze />,
       children: [
         ...SEITEN_IDS.flatMap((id) => (["en", "de"] as const).map((l) => ({ path: pfad(id, l), element: element(id) }))),
-        // Weiterleitungen nach Umzug von Methodik in den Lernbereich.
+        // Redirects after moving the methodology page into the learning section.
         { path: "/methodology", element: <Navigate to={pfad("methodik", "en")} replace /> },
         { path: "/de/methodik", element: <Navigate to={pfad("methodik", "de")} replace /> },
         { path: "station/:id", element: element("station") },

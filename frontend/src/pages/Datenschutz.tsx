@@ -1,6 +1,6 @@
 /**
- * Datenschutzerklärung (/privacy, /de/datenschutz). Muster: Vor eigenem Betrieb
- * prüfen und anpassen. Angaben zum Betreiber setzt betreiber.ts ein.
+ * Privacy policy (/privacy, /de/datenschutz). Template: check and adapt before
+ * operating your own instance. betreiber.ts inserts the operator details.
  */
 import de from "../content/datenschutz.de.html?raw";
 import en from "../content/datenschutz.en.html?raw";
@@ -12,7 +12,7 @@ export function Datenschutz() {
   return (
     <div className="seite">
       <h1>{t("methodik.datenschutz.titel")}</h1>
-      {/* Eigener, fester Text — keine Nutzereingaben. */}
+      {/* Our own, fixed text — no user input. */}
       <div className="rechtstext" dangerouslySetInnerHTML={{ __html: betreiberEinsetzen({ de, en }[locale]) }} />
     </div>
   );

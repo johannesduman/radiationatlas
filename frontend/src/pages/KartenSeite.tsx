@@ -1,9 +1,9 @@
 /**
- * Karten-Seite (/): Karte bis zum Rand, daneben die Stationen im Ausschnitt.
+ * Map page (/): map up to the edge, next to it the stations in the viewport.
  *
- * Alle Stationen kommen in einem Abruf (/map/stations). Filtern, Zusammenfassen
- * und Sortieren passiert danach im Browser. Der 30-Tage-Verlauf wird erst
- * geladen, wenn man ihn startet.
+ * All stations arrive in one fetch (/map/stations). Filtering, grouping and
+ * sorting then happen in the browser. The 30-day history is only loaded when
+ * the user starts it.
  */
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -44,8 +44,8 @@ import { Zeitleiste } from "../karte/Zeitleiste";
 import { useTheme } from "../theme";
 import "../karte/karte.css";
 
-// MapLibre ist groß. Getrennt geladen erscheinen Legende, Liste und Bedienung
-// sofort; der Abruf startet schon hier und nicht erst beim Rendern.
+// MapLibre is large. Loaded separately, the legend, list and controls appear
+// immediately; the fetch starts right here and not only during rendering.
 const karteModul = import("../karte/Karte");
 const Karte = lazy(() => karteModul.then((m) => ({ default: m.Karte })));
 
@@ -75,13 +75,13 @@ export function KartenSeite() {
   const [verlauf, setVerlauf] = useState<KarteVerlauf | null>(null);
   const [tag, setTag] = useState<number | null>(null);
   const [meldung, setMeldung] = useState<{ text: string; stationId?: number } | null>(null);
-  // Solange das Startbild steht, bleibt die Karte leer: die Welle deckt die Sechsecke erst auf.
+  // While the start image is shown, the map stays empty: only the wave reveals the hexagons.
   const [gelandet, setGelandet] = useState(() => !startbildSteht());
 
   const laden = useCallback(() => {
     setFehler(null);
     getKarteStationen().then(setStationen, () => setFehler("daten"));
-    // Ohne Quellenliste fehlen nur Namen und Länderfilter.
+    // Without the source list, only names and the country filter are missing.
     getSources().then(setQuellen, () => {});
   }, []);
   useEffect(laden, [laden]);
@@ -97,7 +97,7 @@ export function KartenSeite() {
 
   const filterSetzen = (neu: KartenFilter) => {
     setFilter(neu);
-    // CPM gibt es nicht in der µSv/h-Ansicht: bei CPM-Filter auf Veränderung wechseln.
+    // CPM does not exist in the µSv/h view: with a CPM filter, switch to the change view.
     if (neu.einheit === "cpm" && ansicht === "messwert") setAnsicht("veraenderung");
   };
 
@@ -107,11 +107,11 @@ export function KartenSeite() {
       tag === null || !verlauf
         ? filtern(benannt, quellen, filter, karteJetzt(benannt))
         : standAmTag(filtern(benannt, quellen, { ...filter, zeit: "30t" }, karteJetzt(benannt)), verlauf, tag);
-    // In der Ansicht µSv/h werden reine CPM-Stationen (z. B. Safecast) ausgeblendet.
+    // In the µSv/h view, CPM-only stations (e.g. Safecast) are hidden.
     return ansicht === "messwert" ? basis.filter((s) => !s.cpm) : basis;
   }, [benannt, quellen, filter, verlauf, tag, ansicht]);
 
-  // Die Liste darf der Karte einen Moment hinterherlaufen.
+  // The list may lag behind the map for a moment.
   const listenDaten = useDeferredValue(gefiltert);
   const listenAusschnitt = useDeferredValue(ausschnitt);
   const imBlick = useMemo(
@@ -150,7 +150,7 @@ export function KartenSeite() {
     );
   };
 
-  /** Zum Ort springen und sagen, wie weit die nächste Station entfernt ist. */
+  /** Jump to the place and say how far away the nearest station is. */
   const ortZeigen = ({ lat, lon }: Pick<Ort, "lat" | "lon">) => {
     const n = naechsteStation({ lat, lon }, gefiltert);
     setAuswahl(null);
@@ -185,7 +185,7 @@ export function KartenSeite() {
 
   return (
     <div className="kartenseite">
-      {/* ausschnitt kommt mit dem load-Ereignis der Karte: dann ist sie gezeichnet. */}
+      {/* ausschnitt arrives with the map's load event: by then it is drawn. */}
       <Startbild
         geladen={fehler ? [true, true] : [stationen !== null, ausschnitt !== null]}
         ziele={() => {

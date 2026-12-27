@@ -1,8 +1,8 @@
 """
-Tests fuer die Schemaerweiterungen.
+Tests for the schema extensions.
 
-Prueft, dass die neuen Felder in ORM-Modellen und Pydantic-Schemas
-vorhanden sind und die Default-Werte korrekt sind.
+Checks that the new fields exist in the ORM models and Pydantic schemas
+and that the default values are correct.
 """
 
 from app.models.source import Source
@@ -17,7 +17,7 @@ from app.schemas.measurement import MeasurementCreate, MeasurementRead
 
 
 def test_source_model_has_quellentyp():
-    """Source-ORM hat die Spalte 'quellentyp' mit server_default 'amtlich'."""
+    """Source ORM has the column 'quellentyp' with server_default 'amtlich'."""
     col = Source.__table__.c.quellentyp
     assert col is not None
     assert col.server_default.arg == "amtlich"
@@ -25,7 +25,7 @@ def test_source_model_has_quellentyp():
 
 
 def test_source_read_schema_has_quellentyp():
-    """SourceRead hat Feld 'quellentyp' mit Default 'amtlich'."""
+    """SourceRead has the field 'quellentyp' with default 'amtlich'."""
     src = SourceRead(
         id="bfs_odl",
         name="BfS ODL",
@@ -43,7 +43,7 @@ def test_source_read_schema_has_quellentyp():
 
 
 def test_station_model_has_station_typ_and_bestaetigt():
-    """Station-ORM hat station_typ (server_default 'unbekannt') und bestaetigt (server_default true)."""
+    """Station ORM has station_typ (server_default 'unbekannt') and bestaetigt (server_default true)."""
     typ_col = Station.__table__.c.station_typ
     assert typ_col is not None
     assert typ_col.server_default.arg == "unbekannt"
@@ -55,7 +55,7 @@ def test_station_model_has_station_typ_and_bestaetigt():
 
 
 def test_station_create_defaults():
-    """StationCreate hat station_typ='unbekannt' und bestaetigt=True als Default."""
+    """StationCreate has station_typ='unbekannt' and bestaetigt=True as defaults."""
     st = StationCreate(
         source_id="bfs_odl",
         name="Test-Station",
@@ -67,7 +67,7 @@ def test_station_create_defaults():
 
 
 def test_station_create_with_buergernetz():
-    """StationCreate kann als unbestaegt (Buergernetz) erzeugt werden."""
+    """StationCreate can be created as unconfirmed (citizen network)."""
     st = StationCreate(
         source_id="safecast",
         name="Safecast device 65001",
@@ -81,7 +81,7 @@ def test_station_create_with_buergernetz():
 
 
 def test_station_read_has_new_fields():
-    """StationRead hat station_typ und bestaetigt."""
+    """StationRead has station_typ and bestaetigt."""
     st = StationRead(
         id=1,
         source_id="bfs_odl",
@@ -100,14 +100,14 @@ def test_station_read_has_new_fields():
 
 
 def test_measurement_model_has_devicetype_id():
-    """Measurement-ORM hat die Spalte 'devicetype_id' (optional)."""
+    """Measurement ORM has the column 'devicetype_id' (optional)."""
     col = Measurement.__table__.c.devicetype_id
     assert col is not None
     assert col.nullable is True
 
 
 def test_measurement_create_has_devicetype_id():
-    """MeasurementCreate hat devicetype_id als optionales Feld (Default None)."""
+    """MeasurementCreate has devicetype_id as an optional field (default None)."""
     m = MeasurementCreate(
         zeitstempel="2026-12-05T00:00:00Z",
         rohwert=0.1,
@@ -119,7 +119,7 @@ def test_measurement_create_has_devicetype_id():
 
 
 def test_measurement_create_with_devicetype():
-    """MeasurementCreate kann devicetype_id gesetzt werden."""
+    """devicetype_id can be set on MeasurementCreate."""
     m = MeasurementCreate(
         zeitstempel="2026-12-05T00:00:00Z",
         rohwert=46.0,
@@ -132,7 +132,7 @@ def test_measurement_create_with_devicetype():
 
 
 def test_measurement_read_has_devicetype_id():
-    """MeasurementRead hat devicetype_id."""
+    """MeasurementRead has devicetype_id."""
     m = MeasurementRead(
         id=1,
         station_id=1,

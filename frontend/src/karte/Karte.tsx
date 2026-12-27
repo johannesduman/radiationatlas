@@ -1,12 +1,12 @@
 /**
- * MapLibre-Karte: zeichnet Stationen, meldet Auswahl und Ausschnitt.
- * Alle Daten kommen als Props; beim Verschieben wird nichts nachgeladen.
+ * MapLibre map: draws stations, reports selection and viewport.
+ * All data comes in as props; nothing is loaded when panning.
  */
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-// Vite legt den Worker nur über ?url ins dist; ohne setWorkerUrl sucht MapLibre
-// ihn unter einem Pfad, den es im Build nicht gibt (leere Karte).
+// Vite only puts the worker into dist via ?url; without setWorkerUrl MapLibre looks
+// for it under a path that does not exist in the build (empty map).
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import type { FarbModus } from "../einstufung";
@@ -38,7 +38,7 @@ export interface KarteSteuerung {
   zoomen: (richtung: 1 | -1) => void;
   zeige: (lon: number, lat: number, minZoom: number) => void;
   standort: (lon: number, lat: number, zoom: number) => void;
-  /** Für die Welle im Startbild; null, solange es keine Karte gibt. */
+  /** For the wave in the start image; null as long as there is no map. */
   projektion: () => Projektion | null;
 }
 
@@ -62,11 +62,11 @@ function vorbereiten(): void {
   vorbereitet = true;
 }
 
-/** Letzter Ausschnitt: „Zurück zur Karte" landet dort, wo man war. */
+/** Last viewport: "Zurück zur Karte" returns to where you were. */
 let letzteKamera: { center: [number, number]; zoom: number } | null = null;
 
 const istSchmal = () => window.matchMedia("(max-width: 599px)").matches;
-/** Die Stationskarte verdeckt am Handy den unteren, am Tablet den rechten Teil: Ziel in den freien Teil rücken. */
+/** The station card covers the lower part on phones and the right part on tablets: move the target into the free part. */
 const versatz = (): [number, number] =>
   istSchmal() ? [0, -window.innerHeight * 0.2] : window.innerWidth < 1200 ? [-190, 0] : [0, 0];
 
@@ -82,7 +82,7 @@ export function Karte(props: Props) {
   const hexDaten = useMemo(() => sechsecke(stationen, ansicht), [stationen, ansicht]);
   const nachId = useMemo(() => new Map(stationen.map((s) => [s.id, s])), [stationen]);
 
-  // Kartenereignisse werden einmal registriert und lesen hier den neuesten Stand.
+  // Map events are registered once and read the latest state here.
   const aktuell = useRef({ ...props, t, locale, punktDaten, hexDaten, nachId });
   aktuell.current = { ...props, t, locale, punktDaten, hexDaten, nachId };
 
@@ -116,7 +116,7 @@ export function Karte(props: Props) {
         center: letzteKamera?.center ?? [15, 30],
         zoom: letzteKamera?.zoom ?? (istSchmal() ? 0.8 : 1.5),
         maxZoom: 14,
-        // Ohne Tippen lesbar (ODbL): nie eingeklappt.
+        // Readable without tapping (ODbL): never collapsed.
         attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,
@@ -125,7 +125,7 @@ export function Karte(props: Props) {
         locale: { "Map.Title": aktuell.current.t("karte.aria") },
       });
     } catch {
-      aktuell.current.onFehler(); // kein WebGL
+      aktuell.current.onFehler(); // no WebGL
       return;
     }
     map.touchZoomRotate.disableRotation();
@@ -147,10 +147,10 @@ export function Karte(props: Props) {
     });
     map.once("load", ausschnittMelden);
     map.on("moveend", ausschnittMelden);
-    // Einzelne Kachel- oder Schriftfehler sind nicht fatal: nur protokollieren.
+    // Individual tile or font errors are not fatal: only log them.
     map.on("error", (e) => console.error("[MapLibre]", e.error ?? e));
 
-    // Trefferfläche größer als das Symbol: Finger 44 px, Maus knapp.
+    // Hit area larger than the symbol: finger 44 px, mouse tight.
     const treffer = (p: maplibregl.Point, rand: number) => {
       const punkt = map
         .queryRenderedFeatures([[p.x - rand, p.y - rand], [p.x + rand, p.y + rand]], { layers: [LAYER_KREIS, LAYER_RAUTE] })
@@ -172,8 +172,8 @@ export function Karte(props: Props) {
       const id = x.id ?? x.hex?.id;
       if (id !== undefined) return aktuell.current.onAuswahl(id);
       if (!x.hex) return;
-      // In das Sechseck hinein, mindestens eine Stufe weiter; bei deckungsgleichen
-      // Koordinaten (z. B. gerundete Safecast-Orte) direkt auf die Einzelstationen.
+      // Into the hexagon, at least one level further; for coincident
+      // coordinates (e.g. rounded Safecast locations) directly to the individual stations.
       const { w, s, o, nord } = x.hex;
       const gleich = Math.abs(o - w) < 1e-6 && Math.abs(nord - s) < 1e-6;
       if (gleich) {
@@ -226,13 +226,13 @@ export function Karte(props: Props) {
       karte.current = null;
       map.remove();
     };
-    // Die Karte entsteht einmal; Änderungen laufen über die Effekte darunter.
+    // The map is created once; changes go through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(datenSetzen, [punktDaten, hexDaten]);
 
-  // Farben, Sprache oder Hell/Dunkel: Stil als Diff tauschen, dann Daten setzen.
+  // Colors, language or light/dark: swap the style as a diff, then set the data.
   const ersterStil = useRef(true);
   useEffect(() => {
     if (ersterStil.current) {
@@ -263,7 +263,7 @@ export function Karte(props: Props) {
         punkt: (lon, lat) => {
           const p = map.project([lon, lat]);
           const [x, y] = [rand.x + p.x, rand.y + p.y];
-          // Nichts auf Liste, Blatt oder Bedienelementen landen lassen.
+          // Do not let anything land on the list, sheet or controls.
           return map.getContainer().contains(document.elementFromPoint(x, y)) ? [x, y] : null;
         },
       };

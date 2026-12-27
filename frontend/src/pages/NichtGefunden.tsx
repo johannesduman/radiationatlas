@@ -1,6 +1,6 @@
 /**
- * 404-Fehlerseite: kurz, ruhig, mit invertierter 404-Kennzahl, klaren Wegen
- * zurück und Verweis auf amtliche Stellen.
+ * 404 error page: short, calm, with an inverted 404 figure, clear ways
+ * back and a reference to official authorities.
  */
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
