@@ -63,7 +63,7 @@ describe("CreatorCorner", () => {
     renderCorner("de");
 
     const githubLink = screen.getByRole("link", { name: /github/i });
-    expect(githubLink).toHaveAttribute("href", "https://github.com/Jo-ReverseLab");
+    expect(githubLink).toHaveAttribute("href", "https://github.com/johannesduman");
     expect(githubLink).toHaveAttribute("target", "_blank");
     expect(githubLink).toHaveAttribute("rel", "noopener noreferrer");
 

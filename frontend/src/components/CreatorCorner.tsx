@@ -18,7 +18,7 @@ import {
 } from "../api/chat";
 import "./CreatorCorner.css";
 
-const DEFAULT_GITHUB_URL = "https://github.com/Jo-ReverseLab";
+const DEFAULT_GITHUB_URL = "https://github.com/johannesduman";
 const OPEN_POLL_INTERVAL_MS = 4000;
 const CLOSED_POLL_INTERVAL_MS = 30000;
 const MAX_MESSAGE_LENGTH = 2000;

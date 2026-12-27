@@ -209,7 +209,7 @@ export const en: Record<keyof typeof de, string> = {
   "quellen.fehler": "Sources could not be loaded: {fehler}",
   "quellen.intro": "The data come from the operators listed here. For each active source you find operator, unit, licence and attribution. New networks are fetched only once licence and access are verified.",
   "quellen.mitmachen.titel": "Suggest a data source",
-  "quellen.mitmachen.text": "Know a public monitoring network with an open licence or want to help expand RadiationAtlas? Drop us a line or contribute on GitHub: github.com/Jo-ReverseLab/radiationatlas",
+  "quellen.mitmachen.text": "Know a public monitoring network with an open licence or want to help expand RadiationAtlas? Drop us a line or contribute on GitHub: github.com/johannesduman/radiationatlas",
   "quellen.mitmachen.mail": `Suggest a source (${BETREIBER.email})`,
   "quellen.legende.titel": "Status legend",
   "quellen.legende.aria": "Legend of source statuses",

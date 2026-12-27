@@ -210,7 +210,7 @@ export const de = {
   "quellen.fehler": "Quellen konnten nicht geladen werden: {fehler}",
   "quellen.intro": "Die Daten stammen von den hier genannten Betreibern. Zu jeder aktiven Quelle stehen Betreiber, Einheit, Lizenz und Quellenvermerk. Neue Netze werden erst abgerufen, wenn Lizenz und Zugang belegt sind.",
   "quellen.mitmachen.titel": "Weitere Datenquellen vorschlagen",
-  "quellen.mitmachen.text": "Du kennst ein öffentliches Messnetz mit freier Lizenz oder möchtest beim Ausbau von RadiationAtlas helfen? Schreib uns oder mach auf GitHub mit: github.com/Jo-ReverseLab/radiationatlas",
+  "quellen.mitmachen.text": "Du kennst ein öffentliches Messnetz mit freier Lizenz oder möchtest beim Ausbau von RadiationAtlas helfen? Schreib uns oder mach auf GitHub mit: github.com/johannesduman/radiationatlas",
   "quellen.mitmachen.mail": `Quelle vorschlagen (${BETREIBER.email})`,
   "quellen.legende.titel": "Status-Legende",
   "quellen.legende.aria": "Legende der Quellen-Status",

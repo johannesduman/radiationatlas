@@ -2,7 +2,7 @@
 
 Self-hosted map of environmental radiation readings from public monitoring networks, compared with what is usual at each place.
 
-[![CI](https://github.com/Jo-ReverseLab/radiationatlas/actions/workflows/ci.yml/badge.svg)](https://github.com/Jo-ReverseLab/radiationatlas/actions/workflows/ci.yml)
+[![CI](https://github.com/johannesduman/radiationatlas/actions/workflows/ci.yml/badge.svg)](https://github.com/johannesduman/radiationatlas/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 ![RadiationAtlas logo: Environmental radiation, compared with what is usual at each place](frontend/public/og.png)
@@ -53,7 +53,7 @@ are invented.
 You need Node.js 22. This starts the interface with invented sample data and no backend:
 
 ```sh
-git clone https://github.com/Jo-ReverseLab/radiationatlas.git
+git clone https://github.com/johannesduman/radiationatlas.git
 cd radiationatlas/frontend
 npm ci
 npm run dev
@@ -85,7 +85,7 @@ Code comments are in English, many identifiers are in German.
 ## Contributing
 
 Bug reports, translations and code are welcome, in English or German. Please read
-the [contributing guide](https://github.com/Jo-ReverseLab/.github/blob/main/CONTRIBUTING.md).
+the [contributing guide](https://github.com/johannesduman/.github/blob/main/CONTRIBUTING.md).
 New data sources need a licence that clearly allows reuse. Report security issues
 through the repository's **Security** tab.
 
