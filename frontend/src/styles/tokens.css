@@ -78,6 +78,7 @@
   --color-ink-muted: #525e60; /* > 6.4:1 on #fafafa (WCAG AA) */
   --color-line: #e5e8e9;
   --color-line-strong: #cfd6d8;
+  --color-field: #6f7b7e; /* Field border, >= 3:1 (WCAG 1.4.11) */
   --color-logo-grey: #7b838c;
 
   /* Brand petrol (<= 10 % highlight) */
@@ -148,6 +149,7 @@
   --color-ink-muted: #98a6a8; /* > 6.6:1 on #131617 (WCAG AA) */
   --color-line: rgba(255, 255, 255, 0.10);
   --color-line-strong: rgba(255, 255, 255, 0.18);
+  --color-field: #6b7779;
   --color-logo-grey: #8b949d;
 
   --color-accent: #4fc3bd; /* > 8.2:1 on #131617 */

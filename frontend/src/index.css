@@ -276,6 +276,15 @@ summary:focus-visible,
   padding: var(--space-8) var(--space-5);
 }
 
+/* Lesbare Zeilenlänge. :where, damit engere Regeln gewinnen. */
+:where(.seite) :where(p, li) {
+  max-width: 64ch;
+}
+
+.seite .ungeprueft {
+  max-width: none;
+}
+
 .seite--schmal {
   max-width: 720px;
 }
@@ -810,5 +819,55 @@ summary:focus-visible,
     animation-iteration-count: 1 !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Quellentabelle am Handy: je Quelle untereinander, nichts liegt außerhalb. */
+@media (max-width: 768px) {
+  .seite .tabelle-scroll table.quellen-tabelle,
+  .seite .tabelle-scroll table.quellen-tabelle > tbody,
+  .seite table.quellen-tabelle tr,
+  .seite table.quellen-tabelle th,
+  .seite table.quellen-tabelle td {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .seite .tabelle-scroll table.quellen-tabelle > thead {
+    display: none;
+  }
+  .seite table.quellen-tabelle tr {
+    padding: var(--space-3) 0;
+    border-bottom: var(--border-thin) solid var(--color-line-strong);
+  }
+  .seite table.quellen-tabelle tbody th,
+  .seite table.quellen-tabelle td {
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+  }
+  .seite table.quellen-tabelle td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-ink-muted);
+    font-size: var(--text-xs);
+  }
+}
+
+/* Schmalste Handys: Kopfzeile passt ohne seitliches Scrollen. */
+@media (max-width: 359px) {
+  .app-header {
+    padding: 0 var(--space-2);
+    gap: var(--space-1);
+  }
+  .sprach-toggle,
+  .theme-toggle,
+  .menue-knopf {
+    padding: 0 var(--space-2);
+  }
+  .app-header .marke {
+    font-size: var(--text-md);
+  }
+  .theme-toggle svg {
+    display: none;
   }
 }

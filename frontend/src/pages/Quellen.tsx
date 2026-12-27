@@ -150,7 +150,7 @@ export function Quellen() {
       <section className="seite-band">
         <h2>{t("quellen.aktive.titel", { n: aktive.length })}</h2>
         <div className="tabelle-scroll" role="region" tabIndex={0} aria-label={t("quellen.aktive.aria")}>
-          <table aria-label={t("quellen.aktive.aria")}>
+          <table className="quellen-tabelle" aria-label={t("quellen.aktive.aria")}>
             <thead>
               <tr>
                 <th scope="col">{t("quellen.spalte.land")}</th>
@@ -170,10 +170,10 @@ export function Quellen() {
                 return (
                   <tr key={src.id}>
                     <th scope="row">{src.land === "weltweit" ? t("quellen.land.weltweit") : src.land}</th>
-                    <td>{name}</td>
-                    <td>{betreiber}</td>
-                    <td className="zahl einheit">{einheit}</td>
-                    <td>
+                    <td data-label={t("quellen.spalte.quelle")}>{name}</td>
+                    <td data-label={t("quellen.spalte.betreiber")}>{betreiber}</td>
+                    <td data-label={t("quellen.spalte.einheit")} className="zahl einheit">{einheit}</td>
+                    <td data-label={t("quellen.spalte.lizenz")}>
                       {src.lizenz_url ? (
                         <a
                           href={src.lizenz_url}
@@ -187,7 +187,7 @@ export function Quellen() {
                         lizenz ?? "—"
                       )}
                     </td>
-                    <td>{VERMERK[src.id] ? mitLinks(VERMERK[src.id][locale]) : (src.attribution ?? "—")}</td>
+                    <td data-label={t("quellen.spalte.attribution")}>{VERMERK[src.id] ? mitLinks(VERMERK[src.id][locale]) : (src.attribution ?? "—")}</td>
                   </tr>
                 );
               })}
