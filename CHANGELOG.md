@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Added
 
 - First public version: world map with 30-day comparison, station pages, place
@@ -16,3 +18,6 @@ All notable changes to this project are documented here. The format follows
   (`localStorage`), live Telegram sync (Forum Topics per inquiry + `/away`,
   `/online`, `/status`, `/close`), and automatic email fallback during quiet
   hours, away mode, or unanswered timeouts.
+
+[Unreleased]: https://github.com/johannesduman/radiationatlas/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/johannesduman/radiationatlas/releases/tag/v0.1.0
