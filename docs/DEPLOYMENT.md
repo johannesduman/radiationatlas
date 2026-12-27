@@ -6,13 +6,12 @@ Runs with Docker Compose on a small Linux server (2 GB RAM is enough).
 
 1. Point the DNS records of your domain and `www.` to the server. Open ports 80 and 443.
 2. Copy `.env.example` to `.env` and fill it in.
-3. Create the password hash and put it into `.env` in single quotes:
+3. Optional password protection: add the `basic_auth` block described at the top of the
+   `Caddyfile`, create the hash and put it into `.env` in single quotes:
 
    ```sh
    docker run --rm -it caddy:2-alpine caddy hash-password
    ```
-
-   To run a public site without a password, delete the `basic_auth` block in the `Caddyfile`.
 4. Put the base map into `pmtiles/protomaps.pmtiles` (about 1.5 GB, needs the
    [pmtiles CLI](https://docs.protomaps.com/pmtiles/cli)):
 
@@ -72,7 +71,7 @@ direct chat window. Visitor messages are cached locally in the browser
    works too and routes replies via Telegram Reply or `#<code> <message>`.)*
 
 The backend uses outbound Telegram long-polling (`getUpdates`), so it works
-behind Caddy's `basic_auth` without exposing a public webhook.
+behind a password (`basic_auth`) without exposing a public webhook.
 
 ### Owner commands & automatic email fallback
 

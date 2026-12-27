@@ -1,11 +1,11 @@
 # RadiationAtlas — Caddyfile
 #
 # HTTPS with an automatic Let's Encrypt certificate. Domain from .env (DOMAIN).
-# Before go-live, protected by a password (basic_auth). User and password hash
-# come from .env on the server, never from the repository.
-# GO-LIVE: delete the basic_auth block, then
-#   docker compose up -d --force-recreate --no-deps caddy
-# If the hash is missing, Caddy does not start (site stays closed instead of open).
+# Public site without a password. To protect it (e.g. before launch), put this at
+# the start of the {$DOMAIN} block; user and hash come from .env:
+#   basic_auth {
+#     {$SITE_USER} {$SITE_PASSWORD_HASH}
+#   }
 
 {
 	admin off
@@ -29,10 +29,6 @@ www.{$DOMAIN} {
 }
 
 {$DOMAIN} {
-	basic_auth {
-		{$SITE_USER} {$SITE_PASSWORD_HASH}
-	}
-
 	# Compression (JS, CSS, JSON).
 	encode zstd gzip
 

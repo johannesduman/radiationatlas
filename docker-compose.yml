@@ -89,7 +89,7 @@ services:
         VITE_SUPERVISORY_AUTHORITY: ${VITE_SUPERVISORY_AUTHORITY:-}
         VITE_GITHUB_URL: ${VITE_GITHUB_URL:-}
     ports:
-      # Publicly reachable; access by password (see Caddyfile).
+      # Publicly reachable.
       - "80:80"
       - "443:443"
     volumes:
