@@ -129,7 +129,7 @@ app = FastAPI(
         "Backend-API fuer RadiationAtlas — weltweite Umweltradioaktivitaet "
         "auf einer Karte. FastAPI + PostGIS."
     ),
-    version="0.1.0",
+    version="0.2.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -144,4 +144,4 @@ app.include_router(v1_router, prefix="/api/v1")
 @app.get("/health")
 async def root_health():
     """Top-level health check."""
-    return {"status": "ok", "version": "0.1.0"}
+    return {"status": "ok", "version": "0.2.0"}
