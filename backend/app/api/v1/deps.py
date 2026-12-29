@@ -782,6 +782,6 @@ class InMemoryRepository(Repository):
 
 # ── FastAPI dependency ───────────────────────────────────────────────────────
 
-def get_repository(db: Session = Depends(get_db)) -> Repository:
+def get_repository(db: Session = Depends(get_db, scope="function")) -> Repository:
     """Returns DbRepository with the current session. Can be overridden in tests."""
     return DbRepository(db)

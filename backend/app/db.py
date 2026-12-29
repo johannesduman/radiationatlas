@@ -5,12 +5,18 @@ The engine is only created if DB_DSN is set.
 Without a DB (local tests), engine stays None.
 """
 
+import asyncio
 from typing import Optional
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
+
+# Pool: 5 + 10 = 15 connections. Requests may use at most 10 of them at once;
+# the rest stays free for chat and ingest, which open their own sessions.
+_REQUEST_SLOTS = 10
+_request_slots = asyncio.Semaphore(_REQUEST_SLOTS)
 
 _engine = None
 _SessionLocal: Optional[sessionmaker] = None
@@ -36,16 +42,22 @@ def get_session_local() -> Optional[sessionmaker]:
     return _SessionLocal
 
 
-def get_db():
-    """FastAPI dependency: yield one DB session per request."""
+async def get_db():
+    """FastAPI dependency: yield one DB session per request.
+
+    Deliberately `async`: surplus requests wait here without occupying a worker
+    thread. Waiting inside the pool instead stalls the whole API, because
+    requests that already hold a connection also need a thread to finish.
+    """
     session_local = get_session_local()
     if session_local is None:
         raise RuntimeError(
             "Datenbank nicht konfiguriert. RADAR_DB_DSN setzen oder "
             "Unit-Tests gegen Fixtures verwenden."
         )
-    db: Session = session_local()
-    try:
-        yield db
-    finally:
-        db.close()
+    async with _request_slots:
+        db: Session = session_local()
+        try:
+            yield db
+        finally:
+            db.close()

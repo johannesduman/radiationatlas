@@ -64,13 +64,13 @@ def _client_rate_key(request: Request) -> str:
 
 
 @router.get("/status", response_model=ChatStatusResponse)
-async def chat_status(service: ChatService = Depends(get_chat_service)):
+def chat_status(service: ChatService = Depends(get_chat_service)):
     """Return current creator availability (online, quiet hours, away, or email-only)."""
     return service.get_status()
 
 
 @router.get("/sessions/{session_id}", response_model=ChatSessionRead)
-async def get_chat_session(
+def get_chat_session(
     session_id: str,
     after_id: Optional[int] = Query(default=None, ge=0),
     service: ChatService = Depends(get_chat_service),
