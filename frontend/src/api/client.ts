@@ -115,7 +115,7 @@ const TTL_LONG = 5 * 60 * 1000; // 5 min: stable lists/aggregations
 // --- Endpoints ---
 
 export function getHealth(): Promise<{ status: string; version: string }> {
-  if (DEV) return fixture({ status: "ok", version: "0.1.0-dev" });
+  if (DEV) return fixture({ status: "ok", version: "0.2.0-dev" });
   return getJson("/health");
 }
 

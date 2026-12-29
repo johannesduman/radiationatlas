@@ -40,7 +40,7 @@ router.include_router(chat_router)
 @router.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse)
 async def health():
     """Health check."""
-    return HealthResponse(status="ok", version="0.1.0")
+    return HealthResponse(status="ok", version="0.2.0")
 
 
 # HEAD: monitoring services such as UptimeRobot check with HEAD.
